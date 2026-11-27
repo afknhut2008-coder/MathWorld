@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05010f">
+<title>Math Art 4K Studio — Hình nền từ phương trình</title>
+<style>
+:root{--cy:#00f2ff;--pk:#ff2d78;--pu:#bf5fff;--mid:#94a3b8}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(circle at 30% 20%,#0d1024,#03040a);color:#e2e8f0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+#cv{position:fixed;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 20px 60px rgba(0,0,0,.6)}
+.home{position:fixed;top:10px;right:12px;z-index:6;color:var(--cy);text-decoration:none;font-size:.82rem;padding:8px 14px;border-radius:20px;background:rgba(10,14,30,.55);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1px solid rgba(0,242,255,.25)}
+#P{position:fixed;z-index:5;left:0;right:0;bottom:0;max-height:60dvh;display:flex;flex-direction:column;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom);background:rgba(12,16,34,.55);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+@media(min-width:900px){#P{left:16px;top:16px;bottom:auto;right:auto;width:360px;max-height:calc(100dvh - 32px);border-radius:22px}}
+.hd{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;min-height:56px}
+h1{margin:0;font-size:.9rem;letter-spacing:2px;font-weight:800}h1 b{color:var(--cy);text-shadow:0 0 12px var(--cy)}
+button{font:inherit;color:inherit;cursor:pointer}
+#col{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);font-size:1.1rem;transition:transform .25s}
+#P.c #col{transform:rotate(180deg)}#P.c .bd{display:none}
+.bd{overflow:auto;padding:0 14px 14px;-webkit-overflow-scrolling:touch}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.t{min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);font-size:.8rem;font-weight:700}
+.t.on{background:linear-gradient(135deg,rgba(0,242,255,.3),rgba(191,95,255,.3));border-color:var(--cy);box-shadow:0 0 16px rgba(0,242,255,.25)}
+.eq{font:.72rem ui-monospace,Menlo,monospace;color:var(--mid);margin:10px 2px;line-height:1.5}
+.sl div{display:flex;justify-content:space-between;font-size:.78rem;margin-top:6px}.sl output{font:700 .82rem ui-monospace,monospace;color:var(--cy)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:38px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--cy) var(--p),rgba(255,255,255,.15) var(--p))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:rgba(255,255,255,.15)}input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--cy)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;margin-top:-10px;border:3px solid var(--cy);box-shadow:0 0 12px var(--cy)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--cy)}
+.lb{font-size:.68rem;letter-spacing:1.5px;color:var(--mid);margin:14px 0 8px}
+.pal{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.pal button{height:46px;border-radius:14px;border:2px solid transparent}.pal button.on{border-color:#fff;box-shadow:0 0 14px rgba(255,255,255,.4)}
+.btn{width:100%;min-height:50px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);font-weight:700;margin-top:10px}
+.ar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ar button{min-height:56px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);font-size:.72rem;line-height:1.3}
+.ar button.on{border-color:var(--cy);background:rgba(0,242,255,.15)}.ar small{display:block;color:var(--mid);font-size:.6rem}
+.dl{background:linear-gradient(135deg,var(--cy),var(--pu));color:#04050c;border:0;box-shadow:0 0 22px rgba(0,242,255,.35)}.dl:disabled{opacity:.6}
+#st{font-size:.72rem;color:var(--mid);min-height:1.2em;margin-top:6px;text-align:center}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<a class="home" href="index.html">← MathWorld</a>
+<aside id="P">
+ <div class="hd"><h1>MATH ART <b>4K</b> STUDIO</h1><button id="col" aria-label="Thu gọn / mở rộng">▾</button></div>
+ <div class="bd">
+  <div class="tabs" id="tabs"></div><div class="eq" id="eq"></div><div id="sls"></div>
+  <div class="lb">BẢNG MÀU GRADIENT</div><div class="pal" id="pal"></div><button class="btn" id="rnd">🎲 Ngẫu nhiên (Randomize)</button>
+  <div class="lb">TỶ LỆ KHUNG &amp; XUẤT ẢNH</div>
+  <div class="ar" id="ar"></div>
+  <button class="btn dl" id="dl">⬇ Tải Hình Nền 4K (PNG)</button><div id="st"></div>
+ </div>
+</aside>
+<script>
+(()=>{'use strict';
+const $=i=>document.getElementById(i),TAU=Math.PI*2,rad=d=>d*Math.PI/180;
+const PAL=[{n:'Cyberpunk Neon',bg:'#05010f',s:['#00f2ff','#bf5fff','#ff2d78']},{n:'Aurora Borealis',bg:'#020b14',s:['#00ff9d','#00c8ff','#7b5cff']},{n:'Sunset Gold',bg:'#12060a',s:['#ffe29a','#ff9f43','#e63946']},{n:'Deep Ocean',bg:'#01060f',s:['#0077b6','#00b4d8','#caf0f8']},{n:'Minimal Monochrome',bg:'#09090b',s:['#52525b','#a1a1aa','#fafafa']}];
+PAL.forEach(p=>{const c=document.createElement('canvas');c.width=256;c.height=1;const g=c.getContext('2d'),l=g.createLinearGradient(0,0,256,0);p.s.forEach((s,i)=>l.addColorStop(i/(p.s.length-1),s));g.fillStyle=l;g.fillRect(0,0,256,1);p.l=g.getImageData(0,0,256,1).data;p.rgb=[1,3,5].map(i=>parseInt(p.bg.substr(i,2),16))});
+const col=(p,t)=>{const i=Math.max(0,Math.min(255,t*255|0))*4;return`rgb(${p.l[i]},${p.l[i+1]},${p.l[i+2]})`};
+const TH=['Độ dày / mờ',0,100,1,30],DE=['Mật độ nét',0,100,1,40];
+const ALG=[{n:'Lissajous',eq:'x = sin(a·t + δ)\ny = sin(b·t)   (b = a + 1)',s:[['Tần số',1,20,.5,3],['Góc lệch (°)',0,360,1,90],DE,TH]},
+{n:'Spirograph',eq:'x = (R−r)cos t + d·cos((R−r)t/r)\ny = (R−r)sin t − d·sin((R−r)t/r)',s:[['Tần số k = R/r',2.5,24,.5,7],['Góc xoắn (°)',0,360,1,120],DE,TH]},
+{n:'Maurer Rose',eq:'r = sin(n·θ),  θ = k·d°\nnối các điểm k = 0…720',s:[['Số cánh n',1,12,1,6],['Góc d (°)',1,180,.5,71],DE,TH]},
+{n:'Clifford',eq:'xₙ₊₁ = sin(a·yₙ) + c·cos(a·xₙ)\nyₙ₊₁ = sin(b·xₙ) + d·cos(b·yₙ)',s:[['Tần số a',-2.5,2.5,.01,-1.4],['Tần số b',-2.5,2.5,.01,1.6],['Mật độ điểm',0,100,1,50],['Độ dày / mờ',0,100,1,50]]}];
+const AR=[{n:'📱 Điện thoại',s:'9:16',w:2160,h:3840},{n:'🖥 Máy tính',s:'16:9',w:3840,h:2160},{n:'⬛ Vuông',s:'1:1',w:3840,h:3840}];
+const S={alg:0,pal:0,ar:0,v:ALG.map(a=>a.s.map(s=>s[4])),c:1,d:.7};
+const cv=$('cv'),X=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);let dirty=true,inter=false,tm;
+function den(k){for(let m=1;m<=8;m++)if(Math.abs(k*m-Math.round(k*m))<1e-6)return m;return 8}
+function render(c,w,h,q){const p=PAL[S.pal],v=S.v[S.alg],u=Math.min(w,h)/1000,th=v[3]/100,qf=q<1?.5:1,cx=w/2,cy=h/2;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
+ const gr=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.7);gr.addColorStop(0,p.bg);gr.addColorStop(1,'#000');c.fillStyle=gr;c.fillRect(0,0,w,h);
+ if(S.alg===3)return clifford(c,w,h,q,p,v);
+ c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineWidth=(.5+th*5)*u;c.globalAlpha=.9-th*.65;
+ const L=S.alg===2?1+Math.round(v[2]/100*7):Math.max(3,Math.round((4+v[2]*.8)*(q<1?.6:1)));
+ for(let i=0;i<L;i++){const k=L>1?i/(L-1):0;c.strokeStyle=col(p,k);c.beginPath();
+  if(S.alg===0){const a=v[0],b=a+1,M=Math.round(2400*qf),dl=rad(v[1])+k*Math.PI/2;for(let j=0;j<=M;j++){const t=j/M*2*TAU,px=cx+w*.44*Math.sin(a*t+dl),py=cy+h*.44*Math.sin(b*t);j?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
+  else if(S.alg===1){const K=v[0],r=1/K,q2=den(K),d=r*(.6+.9*k),M=Math.round(Math.max(900,Math.min(9000,K*q2*50))*qf),sc=.47*Math.min(w,h)/(1+.5*r),rot=rad(v[1])*k;
+   for(let j=0;j<=M;j++){const t=j/M*TAU*q2,x0=(1-r)*Math.cos(t)+d*Math.cos((K-1)*t),y0=(1-r)*Math.sin(t)-d*Math.sin((K-1)*t),px=cx+sc*(x0*Math.cos(rot)-y0*Math.sin(rot)),py=cy+sc*(x0*Math.sin(rot)+y0*Math.cos(rot));j?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}
+  else{const n=v[0],d=v[1]+i*.4,R=.46*Math.min(w,h),K=720,ch=36;for(let s=0;s<ch;s++){c.strokeStyle=col(p,(s/ch)*.7+k*.3);c.beginPath();for(let j=s*K/ch;j<=(s+1)*K/ch;j++){const th2=rad(j*d),r=Math.sin(n*th2),px=cx+R*r*Math.cos(th2),py=cy-R*r*Math.sin(th2);j===s*K/ch?c.moveTo(px,py):c.lineTo(px,py)}c.stroke()}}
+ }
+ if(S.alg===2){c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=u;c.beginPath();const n=v[0],R=.46*Math.min(w,h);for(let j=0;j<=720;j++){const t=j/720*TAU,r=Math.sin(n*t),px=cx+R*r*Math.cos(t),py=cy-R*r*Math.sin(t);j?c.lineTo(px,py):c.moveTo(px,py)}c.stroke()}}
+function clifford(c,w,h,q,p,v){const a=v[0],b=v[1],cc=S.c,d=S.d;let x=.1,y=.1,x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+ for(let i=0;i<30000;i++){const nx=Math.sin(a*y)+cc*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>100){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
+ const s=Math.min(w/((x1-x0)||1),h/((y1-y0)||1))*1.15,mx=(x0+x1)/2,my=(y0+y1)/2,H=new Uint32Array(w*h),N=Math.round((.15e6+v[2]/100*1.05e6)*(w*h/1e6)*(q<1?.35:1));x=.1;y=.1;
+ for(let i=0;i<N;i++){const nx=Math.sin(a*y)+cc*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;const px=((x-mx)*s+w/2)|0,py=((y-my)*s+h/2)|0;if(px>=0&&px<w&&py>=0&&py<h)H[py*w+px]++}
+ let mxv=1;for(let i=0;i<H.length;i++)if(H[i]>mxv)mxv=H[i];const lm=Math.log1p(mxv),g=1.25-v[3]/100*.75,im=c.createImageData(w,h),D=im.data,B=p.rgb;
+ for(let i=0,o=0;i<H.length;i++,o+=4){const t=H[i]?Math.pow(Math.log1p(H[i])/lm,g):0,k=Math.min(1,t*1.2),ci=(t*255|0)*4;D[o]=B[0]+(p.l[ci]-B[0])*k;D[o+1]=B[1]+(p.l[ci+1]-B[1])*k;D[o+2]=B[2]+(p.l[ci+2]-B[2])*k;D[o+3]=255}c.putImageData(im,0,0)}
+function layout(){const vw=innerWidth,vh=innerHeight,cl=$('P').classList.contains('c'),wide=vw>=900;let x=12,y=50,w=vw-24,h;
+ if(wide){x=cl?16:392;w=vw-x-16;y=16;h=vh-32}else h=(cl?vh-76:$('P').getBoundingClientRect().top)-y-8;
+ const r=AR[S.ar].w/AR[S.ar].h;let fw=Math.min(w,h*r),fh=fw/r;if(fw<50||fh<50){fw=Math.max(50,fw);fh=fw/r}
+ const st=cv.style;st.left=x+(w-fw)/2+'px';st.top=y+(Math.max(h,fh)-fh)/2+'px';st.width=fw+'px';st.height=fh+'px';const pw=Math.round(fw*dpr),ph=Math.round(fh*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph}dirty=true}
+function loop(){requestAnimationFrame(loop);if(dirty){dirty=false;render(X,cv.width,cv.height,inter?.35:1)}}
+function poke(i){dirty=true;if(i){inter=true;clearTimeout(tm);tm=setTimeout(()=>{inter=false;dirty=true},220)}}
+const sls=$('sls'),R=[];
+function buildSliders(){sls.innerHTML='';ALG[S.alg].s.forEach((s,i)=>{const d=document.createElement('div');d.className='sl';d.innerHTML=`<div><span>${s[0]}</span><output></output></div><input type="range" min="${s[1]}" max="${s[2]}" step="${s[3]}">`;sls.appendChild(d);const r=d.querySelector('input'),o=d.querySelector('output');
+ R[i]=v=>{r.value=v;S.v[S.alg][i]=+r.value;o.textContent=(+r.value).toFixed(s[3]<1?(s[3]<.1?2:1):0);r.style.setProperty('--p',(r.value-s[1])/(s[2]-s[1])*100+'%')};R[i](S.v[S.alg][i]);r.addEventListener('input',()=>{R[i](r.value);poke(1)})});$('eq').textContent=ALG[S.alg].eq}
+ALG.forEach((a,i)=>{const b=document.createElement('button');b.className='t'+(i?'':' on');b.textContent=a.n;b.onclick=()=>{S.alg=i;[...$('tabs').children].forEach((z,j)=>z.classList.toggle('on',j===i));buildSliders();dirty=true};$('tabs').appendChild(b)});
+PAL.forEach((p,i)=>{const b=document.createElement('button');b.title=p.n;b.setAttribute('aria-label',p.n);b.className=i?'':'on';b.style.background=`linear-gradient(135deg,${p.s.join(',')})`;b.onclick=()=>setPal(i);$('pal').appendChild(b)});
+function setPal(i){S.pal=i;[...$('pal').children].forEach((z,j)=>z.classList.toggle('on',j===i));dirty=true}
+AR.forEach((a,i)=>{const b=document.createElement('button');b.className=i?'':'on';b.innerHTML=`${a.n}<br>${a.s}<small>${a.w}×${a.h}</small>`;b.onclick=()=>{S.ar=i;[...$('ar').children].forEach((z,j)=>z.classList.toggle('on',j===i));layout()};$('ar').appendChild(b)});
+const rr=(a,b)=>a+Math.random()*(b-a);
+function good(a,b,c,d){let x=.1,y=.1;const g=new Set();for(let i=0;i<4000;i++){const nx=Math.sin(a*y)+c*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>200)g.add((Math.floor(x*8)+100)*1000+Math.floor(y*8)+100)}return g.size>350}
+$('rnd').onclick=()=>{ALG[S.alg].s.forEach((s,i)=>{const lo=i===3?10:s[1],hi=i===3?80:s[2];R[i](Math.round((rr(lo,hi))/s[3])*s[3])});
+ if(S.alg===3)for(let t=0;t<30;t++){const a=rr(-2.3,2.3),b=rr(-2.3,2.3),c=rr(-1.8,1.8),d=rr(-1.8,1.8);if(good(a,b,c,d)){R[0](a.toFixed(2));R[1](b.toFixed(2));S.c=c;S.d=d;break}}
+ let p;do p=Math.floor(Math.random()*PAL.length);while(p===S.pal);setPal(p)};
+$('col').onclick=()=>{$('P').classList.toggle('c');layout()};
+$('dl').onclick=async()=>{const a=AR[S.ar],b=$('dl'),st=$('st');b.disabled=true;st.textContent='Đang render '+a.w+'×'+a.h+'…';await new Promise(r=>setTimeout(r,60));
+ let w=a.w,h=a.h,o=document.createElement('canvas');try{o.width=w;o.height=h;render(o.getContext('2d'),w,h,1)}catch(e){w>>=1;h>>=1;o.width=w;o.height=h;render(o.getContext('2d'),w,h,1);st.textContent='Thiết bị thiếu RAM — xuất '+w+'×'+h}
+ o.toBlob(bl=>{if(!bl){st.textContent='Không xuất được ảnh, hãy thử khung nhỏ hơn.'}else{const l=document.createElement('a');l.href=URL.createObjectURL(bl);l.download=`math-art-${ALG[S.alg].n.toLowerCase().replace(/\s/g,'-')}-${w}x${h}.png`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),15000);st.textContent='✓ Đã tạo '+w+'×'+h+' PNG'}b.disabled=false;o.width=o.height=1},'image/png')};
+new ResizeObserver(layout).observe($('P'));addEventListener('resize',layout);buildSliders();layout();loop();
+})();
+</script>
+</body>
+</html>
