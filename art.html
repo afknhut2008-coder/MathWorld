@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #col{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);font-size:1.1rem;transition:transform .25s}
 #P.c #col{transform:rotate(180deg)}#P.c .bd{display:none}
 .bd{overflow:auto;padding:0 14px 14px;-webkit-overflow-scrolling:touch}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.t{padding:0 6px}
 .t{min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);font-size:.8rem;font-weight:700}
 .t.on{background:linear-gradient(135deg,rgba(0,242,255,.3),rgba(191,95,255,.3));border-color:var(--cy);box-shadow:0 0 16px rgba(0,242,255,.25)}
 .eq{font:.72rem ui-monospace,Menlo,monospace;color:var(--mid);margin:10px 2px;line-height:1.5}
@@ -62,14 +62,21 @@ const TH=['Độ dày / mờ',0,100,1,30],DE=['Mật độ nét',0,100,1,40];
 const ALG=[{n:'Lissajous',eq:'x = sin(a·t + δ)\ny = sin(b·t)   (b = a + 1)',s:[['Tần số',1,20,.5,3],['Góc lệch (°)',0,360,1,90],DE,TH]},
 {n:'Spirograph',eq:'x = (R−r)cos t + d·cos((R−r)t/r)\ny = (R−r)sin t − d·sin((R−r)t/r)',s:[['Tần số k = R/r',2.5,24,.5,7],['Góc xoắn (°)',0,360,1,120],DE,TH]},
 {n:'Maurer Rose',eq:'r = sin(n·θ),  θ = k·d°\nnối các điểm k = 0…720',s:[['Số cánh n',1,12,1,6],['Góc d (°)',1,180,.5,71],DE,TH]},
-{n:'Clifford',eq:'xₙ₊₁ = sin(a·yₙ) + c·cos(a·xₙ)\nyₙ₊₁ = sin(b·xₙ) + d·cos(b·yₙ)',s:[['Tần số a',-2.5,2.5,.01,-1.4],['Tần số b',-2.5,2.5,.01,1.6],['Mật độ điểm',0,100,1,50],['Độ dày / mờ',0,100,1,50]]}];
+{n:'Clifford',eq:'xₙ₊₁ = sin(a·yₙ) + c·cos(a·xₙ)\nyₙ₊₁ = sin(b·xₙ) + d·cos(b·yₙ)',s:[['Tần số a',-2.5,2.5,.01,-1.4],['Tần số b',-2.5,2.5,.01,1.6],['Mật độ điểm',0,100,1,50],['Độ dày / mờ',0,100,1,50]]},
+{n:'Hoa hướng dương',eq:'θₙ = n·φ ,  rₙ = c·√n\n(φ ≈ 137,5° — góc vàng của tự nhiên)',s:[['Góc giữa 2 hạt (°)',90,180,.01,137.51],['Góc xoay (°)',0,360,1,0],['Số hạt',0,100,1,60],['Cỡ hạt / mờ',0,100,1,30]]},
+{n:'Harmonograph',eq:'x = Σ sin(fᵢt + φ)·e^(−dt)\nhai con lắc tắt dần vẽ nên hình',s:[['Tỉ lệ tần số',1.5,6,.01,3],['Pha (°)',0,360,1,90],['Độ dài nét vẽ',0,100,1,60],TH]},
+{n:'Superformula',eq:'r(θ) = (|cos(mθ/4)|^n₂ + |sin(mθ/4)|^n₃)^(−1/n₁)\nhình dạng sinh học: hoa, sao, vỏ ốc…',s:[['Số cạnh m',1,20,.5,6],['Độ phồng n',.2,5,.01,1.2],['Số lớp',0,100,1,50],TH]},
+{n:'Julia Fractal',eq:'zₙ₊₁ = zₙ² + c ,  c = |c|·e^(iα)\nđiểm càng thoát chậm càng sáng',s:[['Bán kính |c|',.2,1.1,.001,.7885],['Góc α của c (°)',0,360,.5,160],['Độ chi tiết',0,100,1,50],['Độ sáng viền / mờ',0,100,1,50]]},
+{n:'Giao thoa sóng',eq:'S = Σ cos(k·dᵢ)/N\nvân sáng khi cos(π·bands·S) = 1',s:[['Số nguồn sóng',2,12,1,5],['Bước sóng',20,200,1,70],['Mật độ vân',0,100,1,45],['Độ dày vân',0,100,1,40]]},
+{n:'Dòng chảy',eq:'dθ/ds = F(x, y)  (sin/cos)\nhàng nghìn hạt trôi theo trường vector',s:[['Tần số trường',.5,8,.1,3],['Góc xoay (°)',0,360,1,0],['Số đường',0,100,1,50],TH]}];
 const AR=[{n:'📱 Điện thoại',s:'9:16',w:2160,h:3840},{n:'🖥 Máy tính',s:'16:9',w:3840,h:2160},{n:'⬛ Vuông',s:'1:1',w:3840,h:3840}];
-const S={alg:0,pal:0,ar:0,v:ALG.map(a=>a.s.map(s=>s[4])),c:1,d:.7};
+const S={alg:0,pal:0,ar:0,v:ALG.map(a=>a.s.map(s=>s[4])),c:1,d:.7,seed:12345};
 const cv=$('cv'),X=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);let dirty=true,inter=false,tm;
 function den(k){for(let m=1;m<=8;m++)if(Math.abs(k*m-Math.round(k*m))<1e-6)return m;return 8}
 function render(c,w,h,q){const p=PAL[S.pal],v=S.v[S.alg],u=Math.min(w,h)/1000,th=v[3]/100,qf=q<1?.5:1,cx=w/2,cy=h/2;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
  const gr=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.7);gr.addColorStop(0,p.bg);gr.addColorStop(1,'#000');c.fillStyle=gr;c.fillRect(0,0,w,h);
  if(S.alg===3)return clifford(c,w,h,q,p,v);
+ if(S.alg>3)return[phyllo,harmo,superf,julia,interf,flow][S.alg-4](c,w,h,q,p,v,u,th);
  c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineWidth=(.5+th*5)*u;c.globalAlpha=.9-th*.65;
  const L=S.alg===2?1+Math.round(v[2]/100*7):Math.max(3,Math.round((4+v[2]*.8)*(q<1?.6:1)));
  for(let i=0;i<L;i++){const k=L>1?i/(L-1):0;c.strokeStyle=col(p,k);c.beginPath();
@@ -85,6 +92,30 @@ function clifford(c,w,h,q,p,v){const a=v[0],b=v[1],cc=S.c,d=S.d;let x=.1,y=.1,x0
  for(let i=0;i<N;i++){const nx=Math.sin(a*y)+cc*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;const px=((x-mx)*s+w/2)|0,py=((y-my)*s+h/2)|0;if(px>=0&&px<w&&py>=0&&py<h)H[py*w+px]++}
  let mxv=1;for(let i=0;i<H.length;i++)if(H[i]>mxv)mxv=H[i];const lm=Math.log1p(mxv),g=1.25-v[3]/100*.75,im=c.createImageData(w,h),D=im.data,B=p.rgb;
  for(let i=0,o=0;i<H.length;i++,o+=4){const t=H[i]?Math.pow(Math.log1p(H[i])/lm,g):0,k=Math.min(1,t*1.2),ci=(t*255|0)*4;D[o]=B[0]+(p.l[ci]-B[0])*k;D[o+1]=B[1]+(p.l[ci+1]-B[1])*k;D[o+2]=B[2]+(p.l[ci+2]-B[2])*k;D[o+3]=255}c.putImageData(im,0,0)}
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+let EXP=false;
+function pix(c,w,h,q,f){const k=q<1?.4:EXP?1:.65,ww=Math.max(2,Math.round(w*k)),hh=Math.max(2,Math.round(h*k)),im=c.createImageData(ww,hh);f(ww,hh,im.data);
+
+ if(k===1)c.putImageData(im,0,0);else{const o=document.createElement('canvas');o.width=ww;o.height=hh;o.getContext('2d').putImageData(im,0,0);c.imageSmoothingEnabled=true;c.drawImage(o,0,0,w,h)}}
+function phyllo(c,w,h,q,p,v,u,th){const N=Math.round((300+v[2]*57)*(q<1?.6:1)),R=.47*Math.min(w,h),k=R/Math.sqrt(N),sp=k*1.8,a=rad(v[0]),ro=rad(v[1]);c.globalCompositeOperation='lighter';c.globalAlpha=.95-th*.4;
+ for(let n=1;n<=N;n++){const r=k*Math.sqrt(n),t=n*a+ro;c.fillStyle=col(p,n/N);c.beginPath();c.arc(w/2+r*Math.cos(t),h/2+r*Math.sin(t),Math.max(.6*u,sp*(.12+th*.4)*(.4+.6*r/R)),0,TAU);c.fill()}}
+function harmo(c,w,h,q,p,v,u,th){const F=v[0],ph=rad(v[1]),T=30+v[2]*1.4,M=Math.round(T*(q<1?160:420)),d=3.2/T,C=90,sx=.46*w,sy=.46*h;c.globalCompositeOperation='lighter';c.lineWidth=(.4+th*3)*u;c.globalAlpha=.9-th*.45;c.lineJoin='round';
+ const P=j=>{const t=j/M*T,e=Math.exp(-d*t);return[w/2+sx*.5*(Math.sin(2*t+ph)+Math.sin(F*t))*e,h/2+sy*.5*(Math.sin(2.007*t)+Math.sin((F+.007)*t+ph))*e]};
+ for(let i=0;i<C;i++){c.strokeStyle=col(p,i/(C-1));c.beginPath();for(let j=Math.floor(i*M/C);j<=Math.floor((i+1)*M/C);j++){const[x,y]=P(j);j===Math.floor(i*M/C)?c.moveTo(x,y):c.lineTo(x,y)}c.stroke()}}
+function superf(c,w,h,q,p,v,u,th){const m=v[0],L=Math.max(2,Math.round((3+v[2]*.4)*(q<1?.6:1))),M=Math.round(3200*(q<1?.5:1)),R=.46*Math.min(w,h);c.globalCompositeOperation='lighter';c.lineWidth=(.5+th*4)*u;c.globalAlpha=.9-th*.5;c.lineJoin='round';
+ for(let i=0;i<L;i++){const k=i/(L-1),n1=v[1]*(1+.4*k),n2=1+2.5*k,n3=1+2.5*k,rs=[];let mx=0;for(let j=0;j<=M;j++){const t=j/M*TAU*8,r=Math.pow(Math.pow(Math.abs(Math.cos(m*t/4)),n2)+Math.pow(Math.abs(Math.sin(m*t/4)),n3),-1/n1);rs.push(r);if(r>mx)mx=r}
+  c.strokeStyle=col(p,k);c.beginPath();const sc=R*(.15+.85*k)/mx;for(let j=0;j<=M;j++){const t=j/M*TAU*8,x=w/2+sc*rs[j]*Math.cos(t),y=h/2+sc*rs[j]*Math.sin(t);j?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}}
+function julia(c,w,h,q,p,v,u,th){const cr=v[0]*Math.cos(rad(v[1])),ci=v[0]*Math.sin(rad(v[1])),mi=Math.round(40+v[2]*1.6),g=2.2-th*1.6;
+ pix(c,w,h,q,(ww,hh,D)=>{const sc=3.2/Math.min(ww,hh),B=p.rgb;for(let y=0,o=0;y<hh;y++){const zi0=(y-hh/2)*sc;for(let x=0;x<ww;x++,o+=4){let zr=(x-ww/2)*sc,zi=zi0,n=0,r2=0;while(n<mi&&(r2=zr*zr+zi*zi)<256){const t=zr*zr-zi*zi+cr;zi=2*zr*zi+ci;zr=t;n++}
+  let I=.18,ci2=0;if(n<mi){const mu=n+1-Math.log2(Math.log(r2)/2);I=Math.pow(Math.min(1,mu/(mi*.5)),g);let z=(mu*.045)%2;if(z>1)z=2-z;ci2=(z*255|0)*4}
+  D[o]=B[0]+(p.l[ci2]-B[0])*I;D[o+1]=B[1]+(p.l[ci2+1]-B[1])*I;D[o+2]=B[2]+(p.l[ci2+2]-B[2])*I;D[o+3]=255}}})}
+function interf(c,w,h,q,p,v,u,th){const N=Math.round(v[0]),bands=2+v[2]/7,g=7-th*6,CT=new Float32Array(4096);for(let i=0;i<4096;i++)CT[i]=Math.cos(i*TAU/4096);
+ pix(c,w,h,q,(ww,hh,D)=>{const fs=ww/w,k=TAU/(v[1]*u*fs)*(4096/TAU),sx=[],sy=[],d2=new Float64Array(N),B=p.rgb;for(let i=0;i<N;i++){const a=i*TAU/N-Math.PI/2;sx.push(ww/2+230*u*fs*Math.cos(a));sy.push(hh/2+230*u*fs*Math.sin(a))}
+  for(let y=0,o=0;y<hh;y++){for(let i=0;i<N;i++)d2[i]=(y-sy[i])*(y-sy[i]);for(let x=0;x<ww;x++,o+=4){let s=0;for(let i=0;i<N;i++){const dx=x-sx[i];s+=CT[((k*Math.sqrt(dx*dx+d2[i]))|0)&4095]}s/=N;const I=Math.min(1,1.15*Math.pow(.5+.5*Math.cos(s*Math.PI*bands),g)),ci=((s*.5+.5)*255|0)*4;
+   D[o]=B[0]+(p.l[ci]-B[0])*I;D[o+1]=B[1]+(p.l[ci+1]-B[1])*I;D[o+2]=B[2]+(p.l[ci+2]-B[2])*I;D[o+3]=255}}})}
+function flow(c,w,h,q,p,v,u,th){const f=v[0],tw=rad(v[1]),N=Math.round((200+v[2]*38)*(q<1?.4:1)),R=rng(S.seed),m=Math.min(w,h),st=m*.0035;c.globalCompositeOperation='lighter';c.lineWidth=(.4+th*2.6)*u;c.globalAlpha=.75-th*.4;c.lineCap='round';
+ const ang=(x,y)=>{x=(x-w/2)/m*f;y=(y-h/2)/m*f;return TAU*(Math.sin(x*2+Math.cos(y*3))+Math.cos(y*2-Math.sin(x*3)))*.5+tw};
+ for(let i=0;i<N;i++){let x=R()*w,y=R()*h;c.strokeStyle=col(p,R());c.beginPath();c.moveTo(x,y);for(let k=0;k<140;k++){const a=ang(x,y);x+=Math.cos(a)*st;y+=Math.sin(a)*st;c.lineTo(x,y)}c.stroke()}}
 function layout(){const vw=innerWidth,vh=innerHeight,cl=$('P').classList.contains('c'),wide=vw>=900;let x=12,y=50,w=vw-24,h;
  if(wide){x=cl?16:392;w=vw-x-16;y=16;h=vh-32}else h=(cl?vh-76:$('P').getBoundingClientRect().top)-y-8;
  const r=AR[S.ar].w/AR[S.ar].h;let fw=Math.min(w,h*r),fh=fw/r;if(fw<50||fh<50){fw=Math.max(50,fw);fh=fw/r}
@@ -100,13 +131,13 @@ function setPal(i){S.pal=i;[...$('pal').children].forEach((z,j)=>z.classList.tog
 AR.forEach((a,i)=>{const b=document.createElement('button');b.className=i?'':'on';b.innerHTML=`${a.n}<br>${a.s}<small>${a.w}×${a.h}</small>`;b.onclick=()=>{S.ar=i;[...$('ar').children].forEach((z,j)=>z.classList.toggle('on',j===i));layout()};$('ar').appendChild(b)});
 const rr=(a,b)=>a+Math.random()*(b-a);
 function good(a,b,c,d){let x=.1,y=.1;const g=new Set();for(let i=0;i<4000;i++){const nx=Math.sin(a*y)+c*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>200)g.add((Math.floor(x*8)+100)*1000+Math.floor(y*8)+100)}return g.size>350}
-$('rnd').onclick=()=>{ALG[S.alg].s.forEach((s,i)=>{const lo=i===3?10:s[1],hi=i===3?80:s[2];R[i](Math.round((rr(lo,hi))/s[3])*s[3])});
+$('rnd').onclick=()=>{S.seed=Math.random()*1e9|0;ALG[S.alg].s.forEach((s,i)=>{const lo=i===3?10:s[1],hi=i===3?80:s[2];R[i](Math.round((rr(lo,hi))/s[3])*s[3])});
  if(S.alg===3)for(let t=0;t<30;t++){const a=rr(-2.3,2.3),b=rr(-2.3,2.3),c=rr(-1.8,1.8),d=rr(-1.8,1.8);if(good(a,b,c,d)){R[0](a.toFixed(2));R[1](b.toFixed(2));S.c=c;S.d=d;break}}
  let p;do p=Math.floor(Math.random()*PAL.length);while(p===S.pal);setPal(p)};
 $('col').onclick=()=>{$('P').classList.toggle('c');layout()};
 $('dl').onclick=async()=>{const a=AR[S.ar],b=$('dl'),st=$('st');b.disabled=true;st.textContent='Đang render '+a.w+'×'+a.h+'…';await new Promise(r=>setTimeout(r,60));
- let w=a.w,h=a.h,o=document.createElement('canvas');try{o.width=w;o.height=h;render(o.getContext('2d'),w,h,1)}catch(e){w>>=1;h>>=1;o.width=w;o.height=h;render(o.getContext('2d'),w,h,1);st.textContent='Thiết bị thiếu RAM — xuất '+w+'×'+h}
- o.toBlob(bl=>{if(!bl){st.textContent='Không xuất được ảnh, hãy thử khung nhỏ hơn.'}else{const l=document.createElement('a');l.href=URL.createObjectURL(bl);l.download=`math-art-${ALG[S.alg].n.toLowerCase().replace(/\s/g,'-')}-${w}x${h}.png`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),15000);st.textContent='✓ Đã tạo '+w+'×'+h+' PNG'}b.disabled=false;o.width=o.height=1},'image/png')};
+ let w=a.w,h=a.h,o=document.createElement('canvas');EXP=true;try{o.width=w;o.height=h;render(o.getContext('2d'),w,h,1)}catch(e){w>>=1;h>>=1;o.width=w;o.height=h;render(o.getContext('2d'),w,h,1);st.textContent='Thiết bị thiếu RAM — xuất '+w+'×'+h}
+ EXP=false;o.toBlob(bl=>{if(!bl){st.textContent='Không xuất được ảnh, hãy thử khung nhỏ hơn.'}else{const l=document.createElement('a');l.href=URL.createObjectURL(bl);l.download=`math-art-${ALG[S.alg].n.toLowerCase().replace(/\s/g,'-')}-${w}x${h}.png`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),15000);st.textContent='✓ Đã tạo '+w+'×'+h+' PNG'}b.disabled=false;o.width=o.height=1},'image/png')};
 new ResizeObserver(layout).observe($('P'));addEventListener('resize',layout);buildSliders();layout();loop();
 })();
 </script>
