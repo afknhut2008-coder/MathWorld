@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 #col{width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);font-size:1.1rem;transition:transform .25s}
 #P.c #col{transform:rotate(180deg)}#P.c .bd{display:none}
 .bd{overflow:auto;padding:0 14px 14px;-webkit-overflow-scrolling:touch}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.t{padding:0 6px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}.t{flex:none;padding:0 14px;white-space:nowrap}
 .t{min-height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);font-size:.8rem;font-weight:700}
 .t.on{background:linear-gradient(135deg,rgba(0,242,255,.3),rgba(191,95,255,.3));border-color:var(--cy);box-shadow:0 0 16px rgba(0,242,255,.25)}
 .eq{font:.72rem ui-monospace,Menlo,monospace;color:var(--mid);margin:10px 2px;line-height:1.5}
@@ -68,7 +68,13 @@ const ALG=[{n:'Lissajous',eq:'x = sin(a·t + δ)\ny = sin(b·t)   (b = a + 1)',s
 {n:'Superformula',eq:'r(θ) = (|cos(mθ/4)|^n₂ + |sin(mθ/4)|^n₃)^(−1/n₁)\nhình dạng sinh học: hoa, sao, vỏ ốc…',s:[['Số cạnh m',1,20,.5,6],['Độ phồng n',.2,5,.01,1.2],['Số lớp',0,100,1,50],TH]},
 {n:'Julia Fractal',eq:'zₙ₊₁ = zₙ² + c ,  c = |c|·e^(iα)\nđiểm càng thoát chậm càng sáng',s:[['Bán kính |c|',.2,1.1,.001,.7885],['Góc α của c (°)',0,360,.5,160],['Độ chi tiết',0,100,1,50],['Độ sáng viền / mờ',0,100,1,50]]},
 {n:'Giao thoa sóng',eq:'S = Σ cos(k·dᵢ)/N\nvân sáng khi cos(π·bands·S) = 1',s:[['Số nguồn sóng',2,12,1,5],['Bước sóng',20,200,1,70],['Mật độ vân',0,100,1,45],['Độ dày vân',0,100,1,40]]},
-{n:'Dòng chảy',eq:'dθ/ds = F(x, y)  (sin/cos)\nhàng nghìn hạt trôi theo trường vector',s:[['Tần số trường',.5,8,.1,3],['Góc xoay (°)',0,360,1,0],['Số đường',0,100,1,50],TH]}];
+{n:'Dòng chảy',eq:'dθ/ds = F(x, y)  (sin/cos)\nhàng nghìn hạt trôi theo trường vector',s:[['Tần số trường',.5,8,.1,3],['Góc xoay (°)',0,360,1,0],['Số đường',0,100,1,50],TH]},
+{n:'∑ Mưa ký hiệu',eq:'Ký hiệu toán học rơi như "Ma trận"\n∑ ∫ π √ ∞ θ λ Δ ∇ ≈ ≠ ∈ ℝ …',s:[['Cỡ ký hiệu',8,60,1,26],['Góc nghiêng (°)',-45,45,1,0],['Mật độ cột',0,100,1,70],['Độ sáng / mờ',0,100,1,40]]},
+{n:'∫ Bảng công thức',eq:'Công thức nổi tiếng rải trên bảng đêm:\ne^(iπ)+1=0 · E=mc² · a²+b²=c² · Σ1/n²=π²/6 …',s:[['Cỡ chữ',14,80,1,34],['Độ nghiêng ngẫu nhiên (°)',0,90,1,25],['Số lượng',0,100,1,50],['Độ sáng / mờ',0,100,1,40]]},
+{n:'π Đường đi trên π',eq:'Mỗi chữ số của π = 3,14159… là một bước đi\nhướng = chữ số × góc',s:[['Góc mỗi chữ số (°)',5,72,.5,36],['Góc xoay (°)',0,360,1,0],['Số chữ số π',0,100,1,60],TH]},
+{n:'Bảng cửu chương',eq:'Nối điểm i với điểm k·i (mod n) trên đường tròn\nk=2: cardioid · k=3: nephroid',s:[['Hệ số nhân k',2,100,.05,34],['Góc xoay (°)',0,360,1,0],['Số điểm',0,100,1,60],TH]},
+{n:'Chaos Game',eq:'Chọn đỉnh ngẫu nhiên rồi nhảy tới: P ← V + r·(P − V)\nn=3, r=½: tam giác Sierpinski',s:[['Số đỉnh n',3,9,1,3],['Tỉ lệ co r',.3,.75,.005,.5],['Mật độ điểm',0,100,1,60],['Độ sáng / mờ',0,100,1,50]]},
+{n:'Hoa Sự Sống',eq:'Đường tròn bán kính ρ đặt trên lưới lục giác\nxếp chồng và xoay nhiều lớp',s:[['Số vòng',1,10,1,4],['Góc xoay (°)',0,60,.5,10],['Số lớp',0,100,1,40],TH]}];
 const AR=[{n:'📱 Điện thoại',s:'9:16',w:2160,h:3840},{n:'🖥 Máy tính',s:'16:9',w:3840,h:2160},{n:'⬛ Vuông',s:'1:1',w:3840,h:3840}];
 const S={alg:0,pal:0,ar:0,v:ALG.map(a=>a.s.map(s=>s[4])),c:1,d:.7,seed:12345};
 const cv=$('cv'),X=cv.getContext('2d'),dpr=Math.min(devicePixelRatio||1,2);let dirty=true,inter=false,tm;
@@ -76,7 +82,7 @@ function den(k){for(let m=1;m<=8;m++)if(Math.abs(k*m-Math.round(k*m))<1e-6)retur
 function render(c,w,h,q){const p=PAL[S.pal],v=S.v[S.alg],u=Math.min(w,h)/1000,th=v[3]/100,qf=q<1?.5:1,cx=w/2,cy=h/2;c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;
  const gr=c.createRadialGradient(cx,cy,0,cx,cy,Math.max(w,h)*.7);gr.addColorStop(0,p.bg);gr.addColorStop(1,'#000');c.fillStyle=gr;c.fillRect(0,0,w,h);
  if(S.alg===3)return clifford(c,w,h,q,p,v);
- if(S.alg>3)return[phyllo,harmo,superf,julia,interf,flow][S.alg-4](c,w,h,q,p,v,u,th);
+ if(S.alg>3)return[phyllo,harmo,superf,julia,interf,flow,rain,board,piwalk,times,chaos,flower][S.alg-4](c,w,h,q,p,v,u,th);
  c.globalCompositeOperation='lighter';c.lineJoin='round';c.lineWidth=(.5+th*5)*u;c.globalAlpha=.9-th*.65;
  const L=S.alg===2?1+Math.round(v[2]/100*7):Math.max(3,Math.round((4+v[2]*.8)*(q<1?.6:1)));
  for(let i=0;i<L;i++){const k=L>1?i/(L-1):0;c.strokeStyle=col(p,k);c.beginPath();
@@ -90,8 +96,7 @@ function clifford(c,w,h,q,p,v){const a=v[0],b=v[1],cc=S.c,d=S.d;let x=.1,y=.1,x0
  for(let i=0;i<30000;i++){const nx=Math.sin(a*y)+cc*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;if(i>100){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
  const s=Math.min(w/((x1-x0)||1),h/((y1-y0)||1))*1.15,mx=(x0+x1)/2,my=(y0+y1)/2,H=new Uint32Array(w*h),N=Math.round((.15e6+v[2]/100*1.05e6)*(w*h/1e6)*(q<1?.35:1));x=.1;y=.1;
  for(let i=0;i<N;i++){const nx=Math.sin(a*y)+cc*Math.cos(a*x);y=Math.sin(b*x)+d*Math.cos(b*y);x=nx;const px=((x-mx)*s+w/2)|0,py=((y-my)*s+h/2)|0;if(px>=0&&px<w&&py>=0&&py<h)H[py*w+px]++}
- let mxv=1;for(let i=0;i<H.length;i++)if(H[i]>mxv)mxv=H[i];const lm=Math.log1p(mxv),g=1.25-v[3]/100*.75,im=c.createImageData(w,h),D=im.data,B=p.rgb;
- for(let i=0,o=0;i<H.length;i++,o+=4){const t=H[i]?Math.pow(Math.log1p(H[i])/lm,g):0,k=Math.min(1,t*1.2),ci=(t*255|0)*4;D[o]=B[0]+(p.l[ci]-B[0])*k;D[o+1]=B[1]+(p.l[ci+1]-B[1])*k;D[o+2]=B[2]+(p.l[ci+2]-B[2])*k;D[o+3]=255}c.putImageData(im,0,0)}
+ tone(c,w,h,H,p,1.25-v[3]/100*.75)}
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 let EXP=false;
 function pix(c,w,h,q,f){const k=q<1?.4:EXP?1:.65,ww=Math.max(2,Math.round(w*k)),hh=Math.max(2,Math.round(h*k)),im=c.createImageData(ww,hh);f(ww,hh,im.data);
@@ -116,6 +121,33 @@ function interf(c,w,h,q,p,v,u,th){const N=Math.round(v[0]),bands=2+v[2]/7,g=7-th
 function flow(c,w,h,q,p,v,u,th){const f=v[0],tw=rad(v[1]),N=Math.round((200+v[2]*38)*(q<1?.4:1)),R=rng(S.seed),m=Math.min(w,h),st=m*.0035;c.globalCompositeOperation='lighter';c.lineWidth=(.4+th*2.6)*u;c.globalAlpha=.75-th*.4;c.lineCap='round';
  const ang=(x,y)=>{x=(x-w/2)/m*f;y=(y-h/2)/m*f;return TAU*(Math.sin(x*2+Math.cos(y*3))+Math.cos(y*2-Math.sin(x*3)))*.5+tw};
  for(let i=0;i<N;i++){let x=R()*w,y=R()*h;c.strokeStyle=col(p,R());c.beginPath();c.moveTo(x,y);for(let k=0;k<140;k++){const a=ang(x,y);x+=Math.cos(a)*st;y+=Math.sin(a)*st;c.lineTo(x,y)}c.stroke()}}
+const FONT='"Cambria Math","STIX Two Math","Noto Sans Math","Segoe UI Symbol","DejaVu Sans",serif',SYM=[...'∑∫πθλμσΩΔφψ√∞≈≠≤≥±∂∇∈∀∃∮⊕⊗∝ℝℂℕℤ∅0123456789+−×÷=xyzabc'];
+const FORM=['e^(iπ) + 1 = 0','a² + b² = c²','E = mc²','∫ eˣ dx = eˣ + C','sin²x + cos²x = 1','Σ 1/n² = π²/6','x = (−b ± √(b²−4ac)) / 2a','φ = (1 + √5) / 2','n! = n·(n−1)!','lim sin x / x = 1','∇·E = ρ/ε₀','f′(x) = lim [f(x+h) − f(x)]/h','e^(iθ) = cos θ + i sin θ','∮ F·dr = ∬ (∇×F)·dS','a/sin A = b/sin B = c/sin C','(a+b)² = a² + 2ab + b²','log(ab) = log a + log b','∂u/∂t = α∇²u','V − E + F = 2','i² = −1'];
+function tone(c,w,h,H,p,g,Cx){let mx=1;for(let i=0;i<H.length;i++)if(H[i]>mx)mx=H[i];const lm=Math.log1p(mx),im=c.createImageData(w,h),D=im.data,B=p.rgb;
+ for(let i=0,o=0;i<H.length;i++,o+=4){const t=H[i]?Math.pow(Math.log1p(H[i])/lm,g):0,k=Math.min(1,t*1.2),ci=(Cx?Cx[i]:(t*255|0))*4;D[o]=B[0]+(p.l[ci]-B[0])*k;D[o+1]=B[1]+(p.l[ci+1]-B[1])*k;D[o+2]=B[2]+(p.l[ci+2]-B[2])*k;D[o+3]=255}c.putImageData(im,0,0)}
+function rain(c,w,h,q,p,v,u,th){const fs=v[0]*u,R=rng(S.seed),D=Math.hypot(w,h),cols=Math.ceil(D/fs),rows=Math.ceil(D/fs),dens=.3+v[2]/100*.7;
+ c.save();c.translate(w/2,h/2);c.rotate(rad(v[1]));c.textAlign='center';c.textBaseline='middle';c.font=(th>.5?'700 ':'400 ')+Math.round(fs)+'px '+FONT;c.globalCompositeOperation='lighter';
+ for(let i=0;i<cols;i++){if(R()>dens)continue;const len=5+Math.floor(R()*rows*.45),head=Math.floor(R()*(rows+len)),x=-D/2+i*fs+fs/2,cc=i/cols;
+  for(let k=0;k<len;k++){const r=head-k;if(r<0||r>=rows)continue;const y=-D/2+r*fs+fs/2,s=SYM[(R()*SYM.length)|0];c.globalAlpha=.9*Math.pow(1-k/len,1.4);
+   if(k===0){c.fillStyle='#fff';if(q>=1){c.shadowColor=col(p,cc);c.shadowBlur=(4+th*22)*u}c.fillText(s,x,y);c.shadowBlur=0}else{c.fillStyle=col(p,cc);c.fillText(s,x,y)}}}c.restore()}
+function board(c,w,h,q,p,v,u,th){const R=rng(S.seed),N=Math.round((14+v[2]*.8)*(q<1?.6:1)),base=v[0]*u,tl=rad(v[1]);c.globalCompositeOperation='lighter';c.textAlign='center';c.textBaseline='middle';
+ for(let i=0;i<N;i++){const big=R()<.45,t=big?SYM[(R()*SYM.length)|0]:FORM[(R()*FORM.length)|0],sz=base*(big?1.8+R()*2.2:.5+R()*.9),cl=col(p,R()),ol=big&&R()<.5;c.save();c.translate(R()*w,R()*h);c.rotate((R()-.5)*2*tl);c.font=(R()<.3?'italic ':'')+Math.round(sz)+'px '+FONT;c.globalAlpha=.25+.7*R()*(1-th*.5);
+  c.shadowColor=cl;c.shadowBlur=q>=1?(4+th*20)*u:0;if(ol){c.strokeStyle=cl;c.lineWidth=1.6*u;c.strokeText(t,0,0)}else{c.fillStyle=cl;c.fillText(t,0,0)}c.restore()}}
+let PID='';function piDigits(n){if(PID.length>=n)return PID;const D=BigInt(n+12),sc=10n**D,at=x=>{let t=sc/x,s=t,x2=x*x,k=1n,sg=-1n;while(t>0n){t/=x2;s+=sg*(t/(2n*k+1n));sg=-sg;k++}return s};PID=(16n*at(5n)-4n*at(239n)).toString();return PID}
+function piwalk(c,w,h,q,p,v,u,th){const n=Math.round(500+v[2]*70),ds=piDigits(n),a0=rad(v[1]),da=rad(v[0]),X=[0],Y=[0];let x=0,y=0,x0=0,x1=0,y0=0,y1=0;
+ for(let i=0;i<n;i++){const a=a0+(+ds[i])*da;x+=Math.cos(a);y+=Math.sin(a);X.push(x);Y.push(y);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+ const s=Math.min(w*.9/((x1-x0)||1),h*.9/((y1-y0)||1)),mx=(x0+x1)/2,my=(y0+y1)/2,C=140;c.globalCompositeOperation='lighter';c.lineWidth=(.6+th*3)*u;c.globalAlpha=.9-th*.4;c.lineJoin='round';c.lineCap='round';
+ for(let k=0;k<C;k++){c.strokeStyle=col(p,k/(C-1));c.beginPath();const a=Math.floor(k*n/C),b=Math.floor((k+1)*n/C);for(let i=a;i<=b;i++){const px=w/2+(X[i]-mx)*s,py=h/2+(Y[i]-my)*s;i===a?c.moveTo(px,py):c.lineTo(px,py)}c.stroke()}}
+function times(c,w,h,q,p,v,u,th){const n=Math.round((120+v[2]*5)*(q<1?.6:1)),k=v[0],R=.47*Math.min(w,h),ro=rad(v[1])-Math.PI/2;c.globalCompositeOperation='lighter';c.lineWidth=(.4+th*2.5)*u;c.globalAlpha=.8-th*.5;
+ for(let i=0;i<n;i++){const a=ro+i/n*TAU,b=ro+i*k/n*TAU;c.strokeStyle=col(p,i/n);c.beginPath();c.moveTo(w/2+R*Math.cos(a),h/2+R*Math.sin(a));c.lineTo(w/2+R*Math.cos(b),h/2+R*Math.sin(b));c.stroke()}
+ c.globalAlpha=.25;c.strokeStyle=col(p,.5);c.lineWidth=u;c.beginPath();c.arc(w/2,h/2,R,0,TAU);c.stroke()}
+function chaos(c,w,h,q,p,v,u,th){const n=Math.round(v[0]),r=v[1],R=rng(S.seed),rd=.46*Math.min(w,h),vx=[],vy=[];for(let i=0;i<n;i++){const a=-Math.PI/2+i*TAU/n;vx.push(w/2+rd*Math.cos(a));vy.push(h/2+rd*Math.sin(a))}
+ const H=new Uint32Array(w*h),Cx=new Uint8Array(w*h),N=Math.round((.3e6+v[2]/100*2.2e6)*(w*h/1e6)*(q<1?.35:1));let x=w/2,y=h/2;
+ for(let i=0;i<N;i++){const k=(R()*n)|0;x=vx[k]+(x-vx[k])*r;y=vy[k]+(y-vy[k])*r;const px=x|0,py=y|0;if(i>20&&px>=0&&px<w&&py>=0&&py<h){const j=py*w+px;H[j]++;Cx[j]=(k/(n-1)*255)|0}}
+ tone(c,w,h,H,p,1.25-th*.75,Cx)}
+function flower(c,w,h,q,p,v,u,th){const n=Math.round(v[0]),L=1+Math.round(v[2]/100*5),R=.5*Math.max(w,h)*.95,rho=R/(n+1);c.globalCompositeOperation='lighter';c.lineWidth=(.5+th*3.5)*u;c.globalAlpha=.85-th*.4;
+ for(let l=0;l<L;l++){c.save();c.translate(w/2,h/2);c.rotate(rad(v[1])*l);c.scale(1-.1*l,1-.1*l);
+  for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++){const d=i*j>0?Math.abs(i+j):Math.max(Math.abs(i),Math.abs(j));if(d>n)continue;const x=rho*(i+j/2),y=rho*j*.8660254;c.strokeStyle=col(p,Math.min(1,Math.hypot(x,y)/R*.8+l/L*.2));c.beginPath();c.arc(x,y,rho,0,TAU);c.stroke()}c.restore()}}
 function layout(){const vw=innerWidth,vh=innerHeight,cl=$('P').classList.contains('c'),wide=vw>=900;let x=12,y=50,w=vw-24,h;
  if(wide){x=cl?16:392;w=vw-x-16;y=16;h=vh-32}else h=(cl?vh-76:$('P').getBoundingClientRect().top)-y-8;
  const r=AR[S.ar].w/AR[S.ar].h;let fw=Math.min(w,h*r),fh=fw/r;if(fw<50||fh<50){fw=Math.max(50,fw);fh=fw/r}
@@ -125,7 +157,7 @@ function poke(i){dirty=true;if(i){inter=true;clearTimeout(tm);tm=setTimeout(()=>
 const sls=$('sls'),R=[];
 function buildSliders(){sls.innerHTML='';ALG[S.alg].s.forEach((s,i)=>{const d=document.createElement('div');d.className='sl';d.innerHTML=`<div><span>${s[0]}</span><output></output></div><input type="range" min="${s[1]}" max="${s[2]}" step="${s[3]}">`;sls.appendChild(d);const r=d.querySelector('input'),o=d.querySelector('output');
  R[i]=v=>{r.value=v;S.v[S.alg][i]=+r.value;o.textContent=(+r.value).toFixed(s[3]<1?(s[3]<.1?2:1):0);r.style.setProperty('--p',(r.value-s[1])/(s[2]-s[1])*100+'%')};R[i](S.v[S.alg][i]);r.addEventListener('input',()=>{R[i](r.value);poke(1)})});$('eq').textContent=ALG[S.alg].eq}
-ALG.forEach((a,i)=>{const b=document.createElement('button');b.className='t'+(i?'':' on');b.textContent=a.n;b.onclick=()=>{S.alg=i;[...$('tabs').children].forEach((z,j)=>z.classList.toggle('on',j===i));buildSliders();dirty=true};$('tabs').appendChild(b)});
+ALG.forEach((a,i)=>{const b=document.createElement('button');b.className='t'+(i?'':' on');b.textContent=a.n;b.onclick=()=>{S.alg=i;[...$('tabs').children].forEach((z,j)=>z.classList.toggle('on',j===i));buildSliders();b.scrollIntoView({inline:'center',block:'nearest'});dirty=true};$('tabs').appendChild(b)});
 PAL.forEach((p,i)=>{const b=document.createElement('button');b.title=p.n;b.setAttribute('aria-label',p.n);b.className=i?'':'on';b.style.background=`linear-gradient(135deg,${p.s.join(',')})`;b.onclick=()=>setPal(i);$('pal').appendChild(b)});
 function setPal(i){S.pal=i;[...$('pal').children].forEach((z,j)=>z.classList.toggle('on',j===i));dirty=true}
 AR.forEach((a,i)=>{const b=document.createElement('button');b.className=i?'':'on';b.innerHTML=`${a.n}<br>${a.s}<small>${a.w}×${a.h}</small>`;b.onclick=()=>{S.ar=i;[...$('ar').children].forEach((z,j)=>z.classList.toggle('on',j===i));layout()};$('ar').appendChild(b)});
