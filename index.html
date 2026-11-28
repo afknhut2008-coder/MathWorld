@@ -197,6 +197,54 @@
             .footer { flex-direction: column; text-align: center; }
             .footer-links { justify-content: center; }
         }
+
+        /* ===== 2 KHU: TOÁN HỌC / GIẢI TRÍ ===== */
+        @property --ang { syntax:'<angle>'; initial-value:0deg; inherits:false; }
+        .mode-switch { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:640px; margin:6px auto 26px; padding:6px; background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:22px; position:sticky; top:50px; z-index:20; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+        .mode-btn { display:flex; align-items:center; justify-content:center; gap:12px; min-height:62px; padding:8px 14px; border:1px solid transparent; border-radius:16px; background:transparent; color:var(--text-mid); font:inherit; cursor:pointer; transition:.3s; text-align:left; }
+        .mode-btn:hover { background:rgba(255,255,255,.05); }
+        .mb-ico { font-size:1.7rem; transition:.3s; }
+        .mb-txt b { display:block; font-family:var(--font-orb); font-size:.95rem; letter-spacing:2px; }
+        .mb-txt small { font-size:.68rem; opacity:.75; }
+        .mode-btn.on { color:#fff; background:linear-gradient(135deg,rgba(0,242,255,.22),rgba(16,185,129,.18)); border-color:var(--border-bright); box-shadow:0 0 22px rgba(0,242,255,.2); }
+        .mode-btn.fun.on { background:linear-gradient(135deg,rgba(255,45,120,.25),rgba(191,95,255,.22)); border-color:rgba(255,45,120,.55); box-shadow:0 0 24px rgba(255,45,120,.28); }
+        .mode-btn.on .mb-ico { transform:scale(1.15) rotate(-6deg); }
+        .mode-panel { display:none; }
+        .mode-panel.on { display:block; animation:panelIn .5s cubic-bezier(.2,.8,.2,1); }
+        @keyframes panelIn { from{opacity:0;transform:translateY(18px) scale(.985)} to{opacity:1;transform:none} }
+        .mode-panel.on .category-card, .mode-panel.on .fun-card { animation:cardUp .6s cubic-bezier(.2,.8,.2,1) both; }
+        .mode-panel.on .category-card:nth-child(2), .mode-panel.on .fun-card:nth-child(2) { animation-delay:.09s; }
+        .mode-panel.on .category-card:nth-child(3), .mode-panel.on .fun-card:nth-child(3) { animation-delay:.18s; }
+        @keyframes cardUp { from{opacity:0;transform:translateY(34px)} to{opacity:1;transform:none} }
+        .sec-head { position:relative; margin:4px 0 6px; }
+        .sec-head h2 { margin:0 0 6px; font-family:var(--font-orb); font-size:clamp(1.05rem,3.4vw,1.5rem); letter-spacing:2px; color:#fff; text-shadow:0 0 18px rgba(0,242,255,.35); }
+        .sec-head p { margin:0 auto; max-width:560px; color:var(--text-mid); font-size:.85rem; line-height:1.7; }
+        .sec-head.fun h2 { background:linear-gradient(90deg,#ffe500,#ff2d78,#bf5fff,#00f2ff,#ffe500); background-size:300% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; text-shadow:none; animation:rainbow 6s linear infinite; }
+        @keyframes rainbow { to{background-position:300% 0} }
+        .fl { position:absolute; font-family:serif; font-size:1.8rem; opacity:.22; color:var(--neon-blue); animation:floaty 6s ease-in-out infinite; pointer-events:none; }
+        .f1{left:4%;top:0}.f2{right:6%;top:6px;animation-delay:-1s;color:#ff2d78}.f3{left:14%;top:70%;animation-delay:-2s;color:#ffe500}.f4{right:16%;top:62%;animation-delay:-3s;color:#00ff9d}.f5{left:46%;top:-14px;animation-delay:-4s;color:#bf5fff}
+        @keyframes floaty { 0%,100%{transform:translateY(0) rotate(-8deg)} 50%{transform:translateY(-14px) rotate(8deg)} }
+        .rnd-btn { margin-top:16px; min-height:46px; padding:0 22px; border-radius:30px; border:1px solid rgba(255,45,120,.5); background:rgba(255,45,120,.1); color:#ffb3cd; font:700 .8rem var(--font-orb); letter-spacing:1.5px; cursor:pointer; transition:.25s; }
+        .rnd-btn:hover { background:rgba(255,45,120,.25); box-shadow:0 0 20px rgba(255,45,120,.4); transform:translateY(-2px); }
+        .fun-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:24px; margin:26px 0 8px; }
+        .fun-card { --mx:50%; --my:0%; position:relative; display:flex; flex-direction:column; text-align:left; text-decoration:none; color:var(--text-mid); border-radius:26px; padding:14px 16px 18px; overflow:hidden; border:2px solid transparent; background:linear-gradient(#0a1024,#0a1024) padding-box, conic-gradient(from var(--ang),var(--ac),transparent 28%,var(--ac2) 55%,transparent 78%,var(--ac)) border-box; animation:spinAng 7s linear infinite; transition:transform .35s cubic-bezier(.2,.8,.2,1), box-shadow .35s; }
+        @keyframes spinAng { to{--ang:360deg} }
+        .fun-card:hover { transform:translateY(-10px) scale(1.015); box-shadow:0 18px 50px color-mix(in srgb,var(--ac) 30%,transparent); }
+        .fun-glow { position:absolute; inset:0; background:radial-gradient(260px circle at var(--mx) var(--my),color-mix(in srgb,var(--ac) 24%,transparent),transparent 70%); opacity:0; transition:opacity .3s; pointer-events:none; }
+        .fun-card:hover .fun-glow { opacity:1; }
+        .fun-top { border-radius:16px; overflow:hidden; background:radial-gradient(circle at 50% 120%,rgba(255,255,255,.07),transparent 70%),#050816; border:1px solid rgba(255,255,255,.08); }
+        .fun-cv { display:block; width:100%; height:130px; }
+        .fun-card h3 { margin:14px 0 6px; font-family:var(--font-orb); font-size:1.02rem; letter-spacing:1px; color:var(--ac); text-shadow:0 0 14px color-mix(in srgb,var(--ac) 50%,transparent); }
+        .fun-card p { margin:0 0 12px; font-size:.8rem; line-height:1.65; }
+        .fun-tags { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0 0 14px; padding:0; }
+        .fun-tags li { font-size:.68rem; padding:4px 10px; border-radius:20px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); }
+        .fun-cta { margin-top:auto; display:flex; align-items:center; justify-content:center; min-height:46px; border-radius:14px; font:800 .8rem var(--font-orb); letter-spacing:2px; color:#050816; background:linear-gradient(135deg,var(--ac),var(--ac2)); transition:.3s; }
+        .fun-card:hover .fun-cta { letter-spacing:3.5px; filter:brightness(1.15); }
+        .badge-new { position:absolute; top:22px; right:22px; z-index:2; font:800 .62rem var(--font-orb); letter-spacing:1.5px; padding:4px 10px; border-radius:20px; color:#050816; background:linear-gradient(135deg,#ffe500,#ff9f43); box-shadow:0 0 14px rgba(255,229,0,.6); animation:pulseDot 1.8s ease infinite; }
+        .burst { position:fixed; z-index:999; pointer-events:none; font-size:1.2rem; animation:burst .85s ease-out forwards; }
+        @keyframes burst { from{opacity:1;transform:translate(0,0) scale(.6)} to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(var(--rt))} }
+        @media (max-width:700px) { .mode-switch{top:46px} .mb-txt small{display:none} .mode-btn{min-height:56px} .fun-grid{grid-template-columns:1fr} }
+        @media (prefers-reduced-motion:reduce) { .fun-card,.fl,.sec-head.fun h2,.badge-new,.mode-panel.on,.mode-panel.on .category-card,.mode-panel.on .fun-card{animation:none!important} }
     </style>
 </head>
 <body>
@@ -217,15 +265,7 @@
             <a href="index.html" class="logo" style="text-decoration:none">
                 MATHWORLD <span>B2</span>
             </a>
-            <ul>
-                <li><a href="index.html" class="active">Trang Chủ</a></li>
-                <li><a href="probability.html">Xác suất</a></li>
-                <li><a href="integral.html">Tích phân</a></li>
-                <li><a href="geometry.html">Oxyz</a></li>
-                <li><a href="game.html">🎮 Game</a></li>
-                <li><a href="synth.html">🎹 Synth</a></li>
-                <li><a href="art.html">🎨 Art 4K</a></li>
-            </ul>
+            <ul class="nav-menu"><li><a href="index.html" class="active">🏠 <span class="hide-s">Trang chủ</span></a></li><li class="dd"><button class="dd-btn" type="button" aria-haspopup="true" aria-expanded="false">📚 <span class="l-long">Toán học</span><span class="l-short">Toán</span> <i>▼</i></button><div class="dd-menu"><a href="probability.html"><span>🎲</span>Xác suất<small>P(A|B)</small></a><a href="integral.html"><span>∫</span>Tích phân<small>∫f(x)dx</small></a><a href="geometry.html"><span>📐</span>Oxyz<small>n⃗·u⃗</small></a></div></li><li class="dd"><button class="dd-btn" type="button" aria-haspopup="true" aria-expanded="false">🎮 <span class="l-long">Giải trí</span><span class="l-short">Chơi</span> <i>▼</i></button><div class="dd-menu"><a href="game.html"><span>🎮</span>Game<small>x²+y²=r²</small></a><a href="synth.html"><span>🎹</span>Synth<small>sin(x)♪</small></a><a href="art.html"><span>🎨</span>Art 4K<small>z²+c</small></a></div></li></ul>
         </div>
     </nav>
 
@@ -246,11 +286,25 @@
                     <div class="ml-class-tag">MN · ĐỒNG HÀNH CÙNG BẠN</div>
                 </div>
                 <h1 class="hero-title">HỖ TRỢ GIẢI TOÁN TÍCH HỢP</h1>
-                <p class="hero-sub">Xác suất · Tích phân · Hình học Oxyz · Game — Công cụ hỗ trợ học tập </p>
+                <p class="hero-sub">📚 Toán học: Xác suất · Tích phân · Oxyz &nbsp;|&nbsp; 🎮 Giải trí: Game · Synth · Art 4K </p>
             </div>
 
-            <!-- CÁC CHUYÊN ĐỀ -->
-            <div class="category-grid">
+            <!-- ====== 2 KHU: TOÁN HỌC / GIẢI TRÍ ====== -->
+            <div class="mode-switch" role="tablist" aria-label="Chọn khu vực">
+                <button class="mode-btn on" data-mode="math" role="tab" aria-selected="true">
+                    <span class="mb-ico">📚</span><span class="mb-txt"><b>TOÁN HỌC</b><small>Xác suất · Tích phân · Oxyz</small></span>
+                </button>
+                <button class="mode-btn fun" data-mode="fun" role="tab" aria-selected="false">
+                    <span class="mb-ico">🎮</span><span class="mb-txt"><b>GIẢI TRÍ</b><small>Game · Synth · Art 4K</small></span>
+                </button>
+            </div>
+
+            <section class="mode-panel on" id="p-math" role="tabpanel">
+                <div class="sec-head">
+                    <h2>📚 Học &amp; Giải Toán</h2>
+                    <p>Công cụ tính toán có lời giải từng bước cho Xác suất, Tích phân và Hình học Oxyz.</p>
+                </div>
+                <div class="category-grid">
                 <!-- 1. XÁC SUẤT -->
                 <div class="category-card">
                     <button class="category-header" onclick="goToPage('probability.html')">
@@ -339,67 +393,43 @@
                         </button>
                     </div>
                 </div>
-
-                <!-- 4. GAME -->
-                <div class="category-card">
-                    <button class="category-header" onclick="goToPage('game.html')">
-                        <span class="category-icon">🎮</span>
-                        <span class="category-title gold">GAME GIẢI TRÍ</span>
-                    </button>
-                    <div class="category-desc">
-                        Phiêu lưu toán học với nhân vật lốp xe, trả lời câu hỏi để chiến đấu, mở khóa kỹ năng và trang bị.
-                    </div>
-                    <div class="tool-list">
-                        <button class="tool-item" onclick="goToPage('game.html')">
-                            <span>⚔️</span>
-                            <span class="tool-name">Phiêu lưu toán học</span>
-                            <span class="tool-arrow">→</span>
-                        </button>
-                        <button class="tool-item" onclick="goToPage('game.html')">
-                            <span>🧩</span>
-                            <span class="tool-name">Thử thách trí tuệ</span>
-                            <span class="tool-arrow">→</span>
-                        </button>
-                        <button class="tool-item" onclick="goToPage('game.html')">
-                            <span>🏆</span>
-                            <span class="tool-name">Bảng xếp hạng</span>
-                            <span class="tool-arrow">→</span>
-                        </button>
-                    </div>
                 </div>
+            </section>
 
-                <!-- 5. MATH SYNTH -->
-                <div class="category-card">
-                    <button class="category-header" onclick="goToPage('synth.html')">
-                        <span class="category-icon">🎹</span>
-                        <span class="category-title purple">MATH SYNTH</span>
-                    </button>
-                    <div class="category-desc">
-                        Biến đồ thị hàm số y = f(x) thành âm nhạc: f(x) điều khiển cao độ Pentatonic, độ dốc |f'(x)| điều khiển bộ lọc. Chạy offline.
-                    </div>
-                    <div class="tool-list">
-                        <button class="tool-item" onclick="goToPage('synth.html')">
-                            <span>🎼</span><span class="tool-name">Nghe đồ thị hàm số</span><span class="tool-arrow">→</span>
-                        </button>
-                    </div>
+            <section class="mode-panel" id="p-fun" role="tabpanel">
+                <div class="sec-head fun">
+                    <span class="fl f1">∑</span><span class="fl f2">π</span><span class="fl f3">∞</span><span class="fl f4">♪</span><span class="fl f5">√</span>
+                    <h2>🎮 Khu Giải Trí</h2>
+                    <p>Chơi game, nghe đồ thị hàm số, tạo hình nền nghệ thuật từ phương trình — toán học chưa bao giờ vui đến thế!</p>
+                    <button class="rnd-btn" id="rndFun" type="button">🎲 Bất ngờ cho tôi</button>
                 </div>
-
-                <!-- 6. MATH ART 4K -->
-                <div class="category-card">
-                    <button class="category-header" onclick="goToPage('art.html')">
-                        <span class="category-icon">🎨</span>
-                        <span class="category-title blue">MATH ART 4K</span>
-                    </button>
-                    <div class="category-desc">
-                        Tạo hình nền từ 16 kiểu toán học: đường cong, fractal, giao thoa sóng, mưa ký hiệu ∑∫π, bảng công thức, đường đi trên π… rồi xuất PNG 4K.
-                    </div>
-                    <div class="tool-list">
-                        <button class="tool-item" onclick="goToPage('art.html')">
-                            <span>🖼️</span><span class="tool-name">Studio hình nền 4K</span><span class="tool-arrow">→</span>
-                        </button>
-                    </div>
+                <div class="fun-grid">
+                    <a class="fun-card" href="game.html" style="--ac:#ffe500;--ac2:#ff2d78">
+                        <span class="fun-glow"></span>
+                        <div class="fun-top"><canvas class="fun-cv" data-kind="game"></canvas></div>
+                        <h3>🎮 GAME PHIÊU LƯU TOÁN</h3>
+                        <p>Nhân vật lốp xe, trả lời câu hỏi để chiến đấu, mở khóa kỹ năng, trang bị và thế giới mở nhiều người chơi.</p>
+                        <ul class="fun-tags"><li>⚔️ Chiến đấu</li><li>🧩 Thử thách</li><li>🏆 Xếp hạng</li></ul>
+                        <span class="fun-cta">CHƠI NGAY →</span>
+                    </a>
+                    <a class="fun-card" href="synth.html" style="--ac:#00f2ff;--ac2:#bf5fff">
+                        <span class="fun-glow"></span><span class="badge-new">MỚI</span>
+                        <div class="fun-top"><canvas class="fun-cv" data-kind="synth"></canvas></div>
+                        <h3>🎹 MATH SYNTH</h3>
+                        <p>Biến đồ thị hàm số thành âm nhạc: f(x) điều khiển cao độ Pentatonic, độ dốc điều khiển bộ lọc. 37 hàm mẫu, chạy offline.</p>
+                        <ul class="fun-tags"><li>🎼 Pentatonic</li><li>🎛️ Echo</li><li>📱 Cảm ứng</li></ul>
+                        <span class="fun-cta">NGHE THỬ →</span>
+                    </a>
+                    <a class="fun-card" href="art.html" style="--ac:#ff2d78;--ac2:#00ff9d">
+                        <span class="fun-glow"></span><span class="badge-new">MỚI</span>
+                        <div class="fun-top"><canvas class="fun-cv" data-kind="art"></canvas></div>
+                        <h3>🎨 MATH ART 4K</h3>
+                        <p>16 kiểu hình nền từ toán học: Lissajous, fractal, giao thoa sóng, mưa ký hiệu ∑∫π, đường đi trên π… rồi tải PNG 4K.</p>
+                        <ul class="fun-tags"><li>🖼️ 4K PNG</li><li>🎲 Ngẫu nhiên</li><li>🌈 5 bảng màu</li></ul>
+                        <span class="fun-cta">SÁNG TẠO →</span>
+                    </a>
                 </div>
-            </div>
+            </section>
 
             <!-- ====== FOOTER MỚI ====== -->
             <div class="footer">
@@ -429,7 +459,49 @@
             }
             window.location.href = page;
         }
+
+        // ===== Chuyển khu Toán học / Giải trí =====
+        (function(){
+            var btns=document.querySelectorAll('.mode-btn'), panels={math:document.getElementById('p-math'),fun:document.getElementById('p-fun')};
+            var reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+            function burst(el){
+                if(reduce)return; var r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,S=['∑','∫','π','√','∞','♪','✨','🎮','🎨','🎹'];
+                for(var i=0;i<14;i++){var e=document.createElement('span'),a=Math.random()*6.283,d=60+Math.random()*90;e.className='burst';e.textContent=S[i%S.length];
+                    e.style.left=cx+'px';e.style.top=cy+'px';e.style.setProperty('--dx',Math.cos(a)*d+'px');e.style.setProperty('--dy',Math.sin(a)*d+'px');e.style.setProperty('--rt',(Math.random()*360-180)+'deg');
+                    document.body.appendChild(e);setTimeout(function(x){x.remove()},900,e);}
+            }
+            function setMode(m,fx,el){
+                for(var k in panels)panels[k].classList.toggle('on',k===m);
+                btns.forEach(function(b){var on=b.dataset.mode===m;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+                try{localStorage.setItem('mwMode',m)}catch(e){}
+                if(history.replaceState)history.replaceState(null,'',m==='fun'?'#giai-tri':'#toan-hoc');
+                if(fx&&m==='fun')burst(el); startPreviews();
+            }
+            btns.forEach(function(b){b.addEventListener('click',function(){setMode(b.dataset.mode,true,b)})});
+            var init='math';try{init=localStorage.getItem('mwMode')||'math'}catch(e){}
+            if(location.hash==='#giai-tri')init='fun';else if(location.hash==='#toan-hoc')init='math';
+            setMode(init,false);
+            document.getElementById('rndFun').addEventListener('click',function(){var L=['game.html','synth.html','art.html'];burst(this);var t=L[Math.floor(Math.random()*L.length)];setTimeout(function(){location.href=t},350)});
+            document.querySelectorAll('.fun-card').forEach(function(c){c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')})});
+            // ===== Xem trước động trên thẻ giải trí =====
+            var cvs=[].slice.call(document.querySelectorAll('.fun-cv')),running=false,t0=performance.now(),vis=new Map();
+            function fit(c){var d=Math.min(devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;if(!w)return false;if(c.width!==Math.round(w*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}c.getContext('2d').setTransform(d,0,0,d,0,0);return true}
+            var DRAW={
+                synth:function(x,w,h,t){var f=function(v){return Math.sin(v+t*1.2)*.55+Math.sin(v*2.3-t*.7)*.28},bx=((t*.22)%1)*w;x.strokeStyle='rgba(191,95,255,.25)';x.lineWidth=1;for(var k=0;k<6;k++){x.beginPath();x.moveTo(0,h*(k+.5)/6);x.lineTo(w,h*(k+.5)/6);x.stroke()}
+                    var g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#00f2ff');g.addColorStop(.5,'#bf5fff');g.addColorStop(1,'#ff2d78');x.strokeStyle=g;x.lineWidth=2.5;x.shadowColor='#00f2ff';x.shadowBlur=12;x.beginPath();for(var i=0;i<=w;i+=3){var y=h/2-f(i/w*9)*h*.42;i?x.lineTo(i,y):x.moveTo(i,y)}x.stroke();x.shadowBlur=0;
+                    x.strokeStyle='#fff';x.shadowColor='#ff2d78';x.shadowBlur=14;x.beginPath();x.moveTo(bx,0);x.lineTo(bx,h);x.stroke();x.fillStyle='#ffe500';x.beginPath();x.arc(bx,h/2-f(bx/w*9)*h*.42,5,0,7);x.fill();x.shadowBlur=0},
+                art:function(x,w,h,t){x.globalCompositeOperation='lighter';x.lineWidth=1.1;for(var l=0;l<16;l++){var k=l/15;x.strokeStyle='hsl('+(170+k*160)+',100%,60%)';x.globalAlpha=.55;x.beginPath();for(var j=0;j<=240;j++){var a=j/240*12.566,px=w/2+w*.42*Math.sin(3*a+t*.5+k*1.4),py=h/2+h*.42*Math.sin(4*a)*Math.cos(t*.3);j?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()}x.globalAlpha=1;x.globalCompositeOperation='source-over'},
+                game:function(x,w,h,t){var gy=h*.78;x.strokeStyle='rgba(255,229,0,.5)';x.lineWidth=2;x.beginPath();x.moveTo(0,gy);x.lineTo(w,gy);x.stroke();var r=h*.2,cx=w*.28,cy=gy-r-Math.abs(Math.sin(t*3))*h*.08;
+                    x.save();x.translate(cx,cy);x.rotate(t*4);x.fillStyle='#111827';x.strokeStyle='#ffe500';x.lineWidth=3;x.shadowColor='#ffe500';x.shadowBlur=12;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.stroke();x.shadowBlur=0;x.strokeStyle='#ff2d78';for(var i=0;i<8;i++){x.rotate(.785);x.beginPath();x.moveTo(r*.45,0);x.lineTo(r*.85,0);x.stroke()}x.restore();
+                    var S=['+','−','×','÷','=','?','²','√'];x.font='700 20px sans-serif';x.textAlign='center';for(var k=0;k<5;k++){var p=((t*.18+k*.2)%1),px=w*(1.05-p*.7),py=h*.3+Math.sin(p*9+k)*h*.18;x.globalAlpha=Math.min(1,p*4)*.9;x.fillStyle=['#ffe500','#ff2d78','#00f2ff','#00ff9d','#bf5fff'][k];x.fillText(S[(k+Math.floor(t*.4))%8],px,py)}x.globalAlpha=1}
+            };
+            function frame(now){if(!running)return;var t=(now-t0)/1000,any=false;cvs.forEach(function(c){if(!vis.get(c)||!c.offsetParent)return;any=true;if(!fit(c))return;var x=c.getContext('2d');x.clearRect(0,0,c.clientWidth,c.clientHeight);DRAW[c.dataset.kind](x,c.clientWidth,c.clientHeight,t)});if(any&&!reduce)requestAnimationFrame(frame);else running=false}
+            var io=new IntersectionObserver(function(es){es.forEach(function(e){vis.set(e.target,e.isIntersecting)});startPreviews()},{threshold:.05});cvs.forEach(function(c){io.observe(c);vis.set(c,false)});
+            function startPreviews(){if(running)return;running=true;requestAnimationFrame(function(n){frame(n);if(reduce)running=false})}
+            window.startPreviews=startPreviews;addEventListener('resize',startPreviews);
+        })();
     </script>
     
+    <script src="nav.js"></script>
 </body>
 </html>
