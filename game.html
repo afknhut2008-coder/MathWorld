@@ -525,16 +525,21 @@
         return { dx, dy };
     }
 
-    // ================== CO-OP 2-4P MULTIPLAYER (WSS MQTT + PORT 443 + FIRESTORE BROKER SYNC) ==================
+    // ================== CO-OP 2-4P MULTIPLAYER (HYBRID WEBRTC UDP + ASIA EMQX + PORT 443 FALLBACK) ==================
     const COOP_BROKERS = [
-        'wss://mqtt.eclipseprojects.io:443/mqtt',
         'wss://broker.emqx.io:8084/mqtt',
+        'wss://mqtt.eclipseprojects.io:443/mqtt',
         'wss://broker.hivemq.com:8884/mqtt'
     ];
+    const RTC_ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
     const myPeerId = 'mt_' + Math.random().toString(36).slice(2, 9);
-    let coop = { active: false, isHost: false, code: '', mq: null, topic: '', mates: new Map(), netAcc: 0, enemyAcc: 0, nextEid: 1, hbTimer: null, brokerUrl: '', fxBuf: [] };
+    let coop = { active: false, isHost: false, code: '', mq: null, topic: '', mates: new Map(), peers: new Map(), netAcc: 0, enemyAcc: 0, nextEid: 1, hbTimer: null, brokerUrl: '', fxBuf: [], lastEnemySnapT: 0 };
     function pushCoopFx(entry) {
         if (coop.active && coop.fxBuf.length < 18) coop.fxBuf.push(entry);
+    }
+    function hasAnyUdp() {
+        for (const pr of coop.peers.values()) if (pr.dc && pr.dc.readyState === 'open') return true;
+        return false;
     }
 
     function getMyDisplayName() {
@@ -543,15 +548,68 @@
     function getMySkin() {
         return (window.MWAuth && MWAuth.get().skin) || (window.MWSkins ? MWSkins.DEFAULT_SKIN : {});
     }
-    function coopPub(msg) {
+    function coopPubMqtt(msg) {
         if (coop.active && coop.mq && coop.mq.connected && coop.topic) {
             try { coop.mq.publish(coop.topic, JSON.stringify({ ...msg, from: myPeerId }), { qos: 0 }); } catch(e) {}
         }
+    }
+    // Hybrid Publisher: sends high-frequency packets over WebRTC UDP DataChannel when open (10-25ms!), else MQTT!
+    function coopPub(msg) {
+        if (!coop.active) return;
+        const payload = JSON.stringify({ ...msg, from: myPeerId });
+        const fast = (msg.type === 'me' || msg.type === 'enemies' || msg.type === 'hit');
+        let allUdp = fast && coop.mates.size > 0;
+        if (fast) {
+            for (const mid of coop.mates.keys()) {
+                const pr = coop.peers.get(mid);
+                if (pr && pr.dc && pr.dc.readyState === 'open') {
+                    try { pr.dc.send(payload); } catch(e) { allUdp = false; }
+                } else {
+                    allUdp = false;
+                }
+            }
+        }
+        if (!allUdp && coop.mq && coop.mq.connected && coop.topic) {
+            try { coop.mq.publish(coop.topic, payload, { qos: 0 }); } catch(e) {}
+        }
+    }
+    function closeAllPeers() {
+        for (const pr of coop.peers.values()) {
+            try { if (pr.dc) pr.dc.close(); if (pr.pc) pr.pc.close(); } catch(e) {}
+        }
+        coop.peers.clear();
+    }
+    function setupRtcPeer(remoteId, isInitiator) {
+        if (typeof RTCPeerConnection === 'undefined' || coop.peers.has(remoteId)) return;
+        try {
+            const pc = new RTCPeerConnection(RTC_ICE);
+            const rec = { pc, dc: null };
+            coop.peers.set(remoteId, rec);
+            const bindDc = dc => {
+                rec.dc = dc;
+                dc.onmessage = ev => {
+                    try { handleCoopData(JSON.parse(ev.data)); } catch(e) {}
+                };
+            };
+            pc.onicecandidate = ev => {
+                if (ev.candidate) coopPubMqtt({ type: 'rtc_ice', to: remoteId, cand: ev.candidate });
+            };
+            if (isInitiator) {
+                const dc = pc.createDataChannel('mt_udp', { ordered: false, maxRetransmits: 0 });
+                bindDc(dc);
+                pc.createOffer().then(off => pc.setLocalDescription(off)).then(() => {
+                    coopPubMqtt({ type: 'rtc_offer', to: remoteId, sdp: pc.localDescription });
+                }).catch(() => {});
+            } else {
+                pc.ondatachannel = ev => bindDc(ev.channel);
+            }
+        } catch(e) {}
     }
     function coopDisconnect() {
         if (coop.active && coop.mq && coop.mq.connected && coop.topic) {
             try { coop.mq.publish(coop.topic, JSON.stringify({ type: 'bye', from: myPeerId, name: getMyDisplayName() }), { qos: 0 }); } catch(e) {}
         }
+        closeAllPeers();
         if (coop.hbTimer) { clearInterval(coop.hbTimer); coop.hbTimer = null; }
         if (coop.mq) { try { coop.mq.end(true); } catch(e) {} coop.mq = null; }
         coop.active = false; coop.isHost = false; coop.code = ''; coop.topic = ''; coop.brokerUrl = ''; coop.mates.clear();
@@ -633,94 +691,134 @@
                 c.on('message', (tp, buf) => {
                     if (tp !== coop.topic) return;
                     let d; try { d = JSON.parse(buf.toString()); } catch(e) { return; }
-                    if (!d || d.from === myPeerId) return;
-                    if (d.type === 'hello') {
-                        coop.mates.set(d.from, { id: d.from, name: d.name || 'Bạn bè', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, weapons: [] });
-                        if (coop.isHost) {
-                            coopPub({ type: 'roster', name: getMyDisplayName(), skin: getMySkin() });
-                            if (state.phase === 'wave') coopPub({ type: 'start', wave: state.wave || 1 });
-                        }
-                        updateCoopList();
-                    } else if (d.type === 'roster') {
-                        if (!coop.mates.has(d.from)) coop.mates.set(d.from, { id: d.from, name: d.name || 'Chủ phòng', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, weapons: [] });
-                        updateCoopList();
-                    } else if (d.type === 'start' && !coop.isHost) {
-                        if (state.phase === 'start' || state.phase === 'end') {
-                            startNewRun(true);
-                            if (d.wave && d.wave > 1) beginWave(d.wave);
-                        }
-                    } else if (d.type === 'next_wave' && !coop.isHost) {
-                        $('shopOv').classList.remove('show'); $('levelOv').classList.remove('show');
-                        beginWave(d.wave);
-                    } else if (d.type === 'bye') {
-                        const leftMate = coop.mates.get(d.from);
-                        if (leftMate) {
-                            coop.mates.delete(d.from);
-                            updateCoopList();
-                            if (state.phase === 'wave') showToast(`👋 ${leftMate.name || 'Đồng đội'} đã rời trận!`);
-                        }
-                    } else if (d.type === 'me') {
-                        const nowMs = performance.now();
-                        let m = coop.mates.get(d.from);
-                        if (!m) {
-                            m = { id: d.from, name: d.name || 'Đồng đội', skin: d.skin || {}, x: d.x, y: d.y, tx: d.x, ty: d.y, vx: 0, vy: 0, hp: d.hp, maxHp: d.maxHp, buf: [], simWs: [], lastSeen: nowMs };
-                            coop.mates.set(d.from, m);
-                        }
-                        m.lastSeen = nowMs;
-                        m.buf = m.buf || [];
-                        m.buf.push({ t: nowMs, x: d.x, y: d.y });
-                        if (m.buf.length > 8) m.buf.shift();
-                        m.tx = d.x; m.ty = d.y; m.vx = d.vx || 0; m.vy = d.vy || 0;
-                        m.hp = d.hp; m.maxHp = d.maxHp; m.moving = d.mv;
-                        if (d.skin) m.skin = d.skin;
-                        if (d.name) m.name = d.name;
-                        if (Array.isArray(d.ws)) {
-                            // Sync teammate's weapon specs while preserving smooth local aim & cooldowns!
-                            m.simWs = d.ws.map((spec, idx) => {
-                                const prev = (m.simWs && m.simWs[idx] && m.simWs[idx].ico === spec[0]) ? m.simWs[idx] : null;
-                                return {
-                                    ico: spec[0] || '🗡️',
-                                    tier: spec[1] || 1,
-                                    kind: spec[2] || 'ranged',
-                                    range: spec[3] || 220,
-                                    cdMax: spec[4] || 0.9,
-                                    ang: prev ? prev.ang : (spec[5] || 0),
-                                    cd: prev ? prev.cd : (idx * 0.15),
-                                    thrust: prev ? prev.thrust : 0
-                                };
-                            });
-                        }
-                        if (Array.isArray(d.fx) && state.phase === 'wave') {
-                            d.fx.forEach(f => {
-                                if (f[0] === 'p') {
-                                    state.projs.push({ kind: f[1], x: f[2], y: f[3], ox: f[2], oy: f[3], ang: f[4], speed: f[5], t: 0, maxT: f[6], dmg: 0, crit: false, frost: false, pierce: 1, aoe: f[8] || 0, color: f[7], hitIds: new Set(), visualOnly: true });
-                                } else if (f[0] === 'r') {
-                                    state.effects.push({ kind: 'ring', x: f[1], y: f[2], r: f[3], color: f[4], life: f[5], max: f[5] });
-                                } else if (f[0] === 'l') {
-                                    state.effects.push({ kind: 'line', x: f[1], y: f[2], x2: f[3], y2: f[4], color: f[5], life: f[6], max: f[6] });
-                                } else if (f[0] === 't') {
-                                    state.effects.push({ kind: 'text', x: f[1], y: f[2], text: f[3], color: f[4], life: f[5], max: f[5] });
-                                }
-                            });
-                        }
-                    } else if (d.type === 'enemies' && !coop.isHost) {
-                        if (state.phase === 'start') startNewRun(true);
-                        if (state.phase !== 'wave') return;
-                        state.waveTime = d.wt;
-                        const prev = new Map(state.enemies.map(e => [e.eid, e]));
-                        state.enemies = d.list.map(a => {
-                            const old = prev.get(a[0]);
-                            return { eid: a[0], sym: a[1], color: a[2], r: a[3], x: old ? old.x : a[4], y: old ? old.y : a[5], tx: a[4], ty: a[5], hp: a[6], maxHp: a[7], boss: !!a[8], dmg: a[9] || 8, spd: 0, vx: 0, vy: 0, flash: 0 };
-                        });
-                    } else if (d.type === 'hit' && coop.isHost && state.phase === 'wave') {
-                        const en = state.enemies.find(e => e.eid === d.eid);
-                        if (en) hitEnemy(en, d.dmg || 15, !!d.crit, 40, 0);
-                    }
+                    handleCoopData(d);
                 });
             });
             c.on('error', () => { if (!done) { clearTimeout(g); try { c.end(true); } catch(e) {} tryB(); } });
         }
         tryB();
+    }
+
+    function handleCoopData(d) {
+        if (!d || d.from === myPeerId) return;
+        if (d.to && d.to !== myPeerId) return;
+        if (d.type === 'rtc_offer') {
+            setupRtcPeer(d.from, false);
+            const pr = coop.peers.get(d.from);
+            if (pr && pr.pc) {
+                pr.pc.setRemoteDescription(new RTCSessionDescription(d.sdp))
+                    .then(() => pr.pc.createAnswer())
+                    .then(ans => pr.pc.setLocalDescription(ans))
+                    .then(() => coopPubMqtt({ type: 'rtc_answer', to: d.from, sdp: pr.pc.localDescription }))
+                    .catch(() => {});
+            }
+            return;
+        } else if (d.type === 'rtc_answer') {
+            const pr = coop.peers.get(d.from);
+            if (pr && pr.pc && pr.pc.signalingState === 'have-local-offer') {
+                pr.pc.setRemoteDescription(new RTCSessionDescription(d.sdp)).catch(() => {});
+            }
+            return;
+        } else if (d.type === 'rtc_ice') {
+            const pr = coop.peers.get(d.from);
+            if (pr && pr.pc && d.cand) pr.pc.addIceCandidate(new RTCIceCandidate(d.cand)).catch(() => {});
+            return;
+        }
+        if (d.type === 'hello') {
+            coop.mates.set(d.from, { id: d.from, name: d.name || 'Bạn bè', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, buf: [], simWs: [], lastSeen: performance.now() });
+            if (coop.isHost) {
+                coopPubMqtt({ type: 'roster', name: getMyDisplayName(), skin: getMySkin() });
+                if (state.phase === 'wave') coopPubMqtt({ type: 'start', wave: state.wave || 1 });
+                setupRtcPeer(d.from, true);
+            }
+            updateCoopList();
+        } else if (d.type === 'roster') {
+            if (!coop.mates.has(d.from)) coop.mates.set(d.from, { id: d.from, name: d.name || 'Chủ phòng', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, buf: [], simWs: [], lastSeen: performance.now() });
+            updateCoopList();
+        } else if (d.type === 'start' && !coop.isHost) {
+            if (state.phase === 'start' || state.phase === 'end') {
+                startNewRun(true);
+                if (d.wave && d.wave > 1) beginWave(d.wave);
+            }
+        } else if (d.type === 'next_wave' && !coop.isHost) {
+            $('shopOv').classList.remove('show'); $('levelOv').classList.remove('show');
+            beginWave(d.wave);
+        } else if (d.type === 'bye') {
+            const leftMate = coop.mates.get(d.from);
+            if (leftMate) {
+                coop.mates.delete(d.from);
+                const pr = coop.peers.get(d.from);
+                if (pr) { try { if (pr.dc) pr.dc.close(); if (pr.pc) pr.pc.close(); } catch(e) {} coop.peers.delete(d.from); }
+                updateCoopList();
+                if (state.phase === 'wave') showToast(`👋 ${leftMate.name || 'Đồng đội'} đã rời trận!`);
+            }
+        } else if (d.type === 'me') {
+            const nowMs = performance.now();
+            let m = coop.mates.get(d.from);
+            if (!m) {
+                m = { id: d.from, name: d.name || 'Đồng đội', skin: d.skin || {}, x: d.x, y: d.y, tx: d.x, ty: d.y, vx: 0, vy: 0, hp: d.hp, maxHp: d.maxHp, buf: [], simWs: [], lastSeen: nowMs };
+                coop.mates.set(d.from, m);
+            }
+            m.lastSeen = nowMs;
+            m.buf = m.buf || [];
+            m.buf.push({ t: nowMs, x: d.x, y: d.y });
+            if (m.buf.length > 8) m.buf.shift();
+            m.tx = d.x; m.ty = d.y; m.vx = d.vx || 0; m.vy = d.vy || 0;
+            m.hp = d.hp; m.maxHp = d.maxHp; m.moving = d.mv;
+            if (d.skin) m.skin = d.skin;
+            if (d.name) m.name = d.name;
+            if (Array.isArray(d.ws)) {
+                m.simWs = d.ws.map((spec, idx) => {
+                    const prev = (m.simWs && m.simWs[idx] && m.simWs[idx].ico === spec[0]) ? m.simWs[idx] : null;
+                    return {
+                        ico: spec[0] || '🗡️',
+                        tier: spec[1] || 1,
+                        kind: spec[2] || 'ranged',
+                        range: spec[3] || 220,
+                        cdMax: spec[4] || 0.9,
+                        ang: prev ? prev.ang : (spec[5] || 0),
+                        cd: prev ? prev.cd : (idx * 0.15),
+                        thrust: prev ? prev.thrust : 0
+                    };
+                });
+            }
+            if (Array.isArray(d.fx) && state.phase === 'wave') {
+                d.fx.forEach(f => {
+                    if (f[0] === 'p') {
+                        state.projs.push({ kind: f[1], x: f[2], y: f[3], ox: f[2], oy: f[3], ang: f[4], speed: f[5], t: 0, maxT: f[6], dmg: 0, crit: false, frost: false, pierce: 1, aoe: f[8] || 0, color: f[7], hitIds: new Set(), visualOnly: true });
+                    } else if (f[0] === 'r') {
+                        state.effects.push({ kind: 'ring', x: f[1], y: f[2], r: f[3], color: f[4], life: f[5], max: f[5] });
+                    } else if (f[0] === 'l') {
+                        state.effects.push({ kind: 'line', x: f[1], y: f[2], x2: f[3], y2: f[4], color: f[5], life: f[6], max: f[6] });
+                    } else if (f[0] === 't') {
+                        state.effects.push({ kind: 'text', x: f[1], y: f[2], text: f[3], color: f[4], life: f[5], max: f[5] });
+                    }
+                });
+            }
+        } else if (d.type === 'enemies' && !coop.isHost) {
+            if (state.phase === 'start') startNewRun(true);
+            if (state.phase !== 'wave') return;
+            const nowMs = performance.now();
+            const dtSnap = Math.max(0.04, Math.min(0.35, (nowMs - (coop.lastEnemySnapT || nowMs - 85)) / 1000));
+            coop.lastEnemySnapT = nowMs;
+            state.waveTime = d.wt;
+            const prev = new Map(state.enemies.map(e => [e.eid, e]));
+            state.enemies = d.list.map(a => {
+                const old = prev.get(a[0]);
+                const nx = a[4], ny = a[5];
+                const svx = old ? Math.max(-260, Math.min(260, (nx - old.tx) / dtSnap)) : 0;
+                const svy = old ? Math.max(-260, Math.min(260, (ny - old.ty) / dtSnap)) : 0;
+                return {
+                    eid: a[0], sym: a[1], color: a[2], r: a[3],
+                    x: old ? old.x : nx, y: old ? old.y : ny,
+                    tx: nx, ty: ny, svx, svy, extrap: 0,
+                    hp: a[6], maxHp: a[7], boss: !!a[8], dmg: a[9] || 8, spd: 0, vx: 0, vy: 0, flash: old ? old.flash : 0
+                };
+            });
+        } else if (d.type === 'hit' && coop.isHost && state.phase === 'wave') {
+            const en = state.enemies.find(e => e.eid === d.eid);
+            if (en) hitEnemy(en, d.dmg || 15, !!d.crit, 40, 0);
+        }
     }
     function updateCoopList() {
         const names = [getMyDisplayName() + ' (Bạn)', ...Array.from(coop.mates.values()).map(m => m.name)];
@@ -921,11 +1019,12 @@
                 }
             }
         }
-        // Co-op sync: 20Hz position + 90ms Snapshot Interpolation Buffer + 60fps Local Teammate Weapon Simulation + Disconnect Sweep!
+        // Co-op sync: 30Hz over WebRTC UDP (or 20Hz EMQX Asia) + Adaptive Jitter Buffer + 60fps Enemy Velocity Prediction!
         if (coop.active) {
             const nowMs = performance.now();
+            const udpOn = hasAnyUdp();
             coop.netAcc += dt;
-            if (coop.netAcc >= 0.05) {
+            if (coop.netAcc >= (udpOn ? 0.033 : 0.055)) {
                 coop.netAcc = 0;
                 const ws = p.weapons.map(w => {
                     const def = WEAPONS[w.id] || {};
@@ -941,7 +1040,7 @@
                     ws, fx
                 });
             }
-            const renderT = nowMs - 90; // 90ms jitter buffer for silky 60fps motion even on 4G!
+            const renderT = nowMs - (udpOn ? 45 : 135); // Adaptive jitter buffer (45ms UDP / 135ms MQTT)
             for (const [mid, m] of coop.mates.entries()) {
                 // Auto-remove disconnected teammates after 5.5s silence!
                 if (m.lastSeen && nowMs - m.lastSeen > 5500) {
@@ -950,7 +1049,7 @@
                     showToast(`👋 ${m.name || 'Đồng đội'} đã rời trận!`);
                     continue;
                 }
-                // Snapshot interpolation buffer
+                // Snapshot interpolation buffer + smooth velocity dead-reckoning!
                 const buf = m.buf || [];
                 if (buf.length >= 2) {
                     let a = buf[0], b = buf[buf.length - 1];
@@ -958,14 +1057,17 @@
                         if (buf[i].t <= renderT && buf[i + 1].t >= renderT) { a = buf[i]; b = buf[i + 1]; break; }
                     }
                     if (renderT >= b.t) {
+                        const over = Math.min(0.18, (renderT - b.t) / 1000);
+                        const px = b.x + (m.vx || 0) * over;
+                        const py = b.y + (m.vy || 0) * over;
                         const k = 1 - Math.exp(-14 * dt);
-                        m.x += (b.x - m.x) * k;
-                        m.y += (b.y - m.y) * k;
+                        m.x += (px - m.x) * k;
+                        m.y += (py - m.y) * k;
                     } else if (b.t > a.t) {
                         const alpha = Math.max(0, Math.min(1, (renderT - a.t) / (b.t - a.t)));
                         const ix = a.x + (b.x - a.x) * alpha;
                         const iy = a.y + (b.y - a.y) * alpha;
-                        const k = 1 - Math.exp(-22 * dt);
+                        const k = 1 - Math.exp(-24 * dt);
                         m.x += (ix - m.x) * k;
                         m.y += (iy - m.y) * k;
                     }
@@ -1017,15 +1119,22 @@
             }
             if (coop.isHost) {
                 coop.enemyAcc += dt;
-                if (coop.enemyAcc >= 0.085) {
+                if (coop.enemyAcc >= (udpOn ? 0.05 : 0.08)) {
                     coop.enemyAcc = 0;
                     coopPub({ type: 'enemies', wt: Math.round(state.waveTime * 10) / 10, list: state.enemies.map(e => [e.eid, e.sym, e.color, e.r, Math.round(e.x), Math.round(e.y), Math.round(e.hp), e.maxHp, e.boss ? 1 : 0, e.dmg]) });
                 }
             } else {
+                // Smooth 60fps enemy velocity glide on Guest (eliminates stop-go stutter on phone!)
+                const ek = 1 - Math.exp(-12 * dt);
                 state.enemies.forEach(e => {
                     if (e.tx !== undefined) {
-                        e.x += (e.tx - e.x) * Math.min(1, dt * 12);
-                        e.y += (e.ty - e.y) * Math.min(1, dt * 12);
+                        if ((e.extrap || 0) < 0.22) {
+                            e.tx += (e.svx || 0) * dt;
+                            e.ty += (e.svy || 0) * dt;
+                            e.extrap = (e.extrap || 0) + dt;
+                        }
+                        e.x += (e.tx - e.x) * ek;
+                        e.y += (e.ty - e.y) * ek;
                     }
                 });
             }
