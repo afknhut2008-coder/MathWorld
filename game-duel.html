@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <style>
         :root {
             --bg: #020617;
@@ -589,8 +589,16 @@
         toastT = setTimeout(() => toastEl.classList.remove('show'), 2500);
     }
 
-    // ================== NETWORK ==================
-    let peer = null, conn = null;
+    // ================== NETWORK (WSS MQTT RELAY — WORKS ON 4G/5G/WIFI/MOBILE) ==================
+    const BROKERS = [
+        'wss://broker.emqx.io:8084/mqtt',
+        'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    const TOPIC_PREFIX = 'mw/duel1v1/v2/';
+    let mq = null, pubTopic = '', subTopic = '';
+    let myClientId = 'p_' + Math.random().toString(36).slice(2, 10);
+    let guestClientId = null;
+    let joinRetryTimer = null, joinTimeoutTimer = null;
     let isHost = false, isOffline = false, myIdx = 0;
     let room = { code: '', diff: 'mid', players: [] }; // players: [p0, p1]
 
@@ -601,72 +609,137 @@
     }
 
     function cleanupNet() {
-        if (conn) { try { conn.close(); } catch(e) {} conn = null; }
-        if (peer) { try { peer.destroy(); } catch(e) {} peer = null; }
+        clearInterval(joinRetryTimer); joinRetryTimer = null;
+        clearTimeout(joinTimeoutTimer); joinTimeoutTimer = null;
+        guestClientId = null;
+        if (mq) {
+            try { if (pubTopic && isHost) mq.publish(pubTopic, JSON.stringify({ type: 'host_left' })); } catch(e) {}
+            try { mq.end(true); } catch(e) {}
+            mq = null;
+        }
+        pubTopic = ''; subTopic = '';
     }
 
     function sendNet(msg) {
-        if (!isOffline && conn && conn.open) conn.send(msg);
+        if (!isOffline && mq && mq.connected && pubTopic) {
+            try { mq.publish(pubTopic, JSON.stringify(msg), { qos: 0 }); } catch(e) {}
+        }
+    }
+
+    function connectBroker(onReady, onFail) {
+        if (typeof mqtt === 'undefined') { onFail('Không tải được thư viện kết nối (kiểm tra mạng).'); return; }
+        let idx = 0, done = false;
+        function tryNext() {
+            if (done) return;
+            if (idx >= BROKERS.length) { onFail('Không kết nối được máy chủ trung chuyển. Thử lại hoặc đấu Bot AI!'); return; }
+            const url = BROKERS[idx++];
+            const cid = 'mwd_' + Math.random().toString(36).slice(2, 10);
+            let c;
+            try {
+                c = mqtt.connect(url, { clientId: cid, connectTimeout: 6000, reconnectPeriod: 2000, clean: true });
+            } catch (e) { tryNext(); return; }
+            const guard = setTimeout(() => {
+                if (!done) { try { c.end(true); } catch(e) {} tryNext(); }
+            }, 6500);
+            c.on('connect', () => {
+                if (done) {
+                    if (subTopic) c.subscribe(subTopic);
+                    return;
+                }
+                done = true; clearTimeout(guard);
+                mq = c;
+                onReady(c);
+            });
+            c.on('error', () => {
+                if (!done) { clearTimeout(guard); try { c.end(true); } catch(e) {} tryNext(); }
+            });
+        }
+        tryNext();
     }
 
     $('createBtn').addEventListener('click', () => {
-        if (typeof Peer === 'undefined') { setStatus(entryStatus, 'Không tải được PeerJS! Thử chế độ Bot AI nhé.', 'err'); return; }
         cleanupNet();
         isHost = true; isOffline = false; myIdx = 0;
         const code = String(ri(1000, 9999));
-        setStatus(entryStatus, '⏳ Đang tạo phòng 1v1...', '');
-        peer = new Peer(PEER_PREFIX + code, {
-            config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
-        });
-        peer.on('open', () => {
-            room = { code, diff: diffSel.value, players: [{ name: getMyName(), isBot: false }] };
-            openRoomUI();
-            setStatus(roomStatus, '✅ Phòng đã mở! Gửi mã hoặc link mời cho 1 người bạn để đấu 1v1.', 'ok');
-        });
-        peer.on('connection', c => {
-            if (conn && conn.open) { c.on('open', () => c.send({ type: 'err', msg: 'Phòng đã đủ 2 người!' })); return; }
-            conn = c;
-            c.on('data', data => {
+        setStatus(entryStatus, '⏳ Đang kết nối máy chủ & tạo phòng 1v1...', '');
+        connectBroker(client => {
+            subTopic = TOPIC_PREFIX + code + '/c2h';
+            pubTopic = TOPIC_PREFIX + code + '/h2c';
+            client.subscribe(subTopic, err => {
+                if (err) { setStatus(entryStatus, 'Lỗi mở kênh phòng!', 'err'); cleanupNet(); return; }
+                room = { code, diff: diffSel.value, players: [{ name: getMyName(), isBot: false }] };
+                openRoomUI();
+                setStatus(roomStatus, '✅ Phòng đã mở (hỗ trợ 4G/WiFi/Điện thoại)! Gửi mã cho bạn bè.', 'ok');
+            });
+            client.on('message', (topic, buf) => {
+                if (topic !== subTopic) return;
+                let data; try { data = JSON.parse(buf.toString()); } catch(e) { return; }
                 if (data.type === 'join') {
+                    if (guestClientId && guestClientId !== data.id && room.players[1]) {
+                        sendNet({ type: 'err', to: data.id, msg: 'Phòng đã đủ 2 người!' });
+                        return;
+                    }
+                    guestClientId = data.id;
                     room.players[1] = { name: (data.name || 'Đối thủ').slice(0, 16), isBot: false };
-                    c.send({ type: 'welcome', room });
+                    sendNet({ type: 'welcome', to: data.id, room });
                     renderRoomUI();
                     setStatus(roomStatus, `🎉 ${room.players[1].name} đã vào phòng! Bấm Bắt đầu thôi!`, 'ok');
-                } else {
+                } else if (data.type === 'guest_left' && data.id === guestClientId) {
+                    if (sim && !sim.ended) {
+                        room.players[1].isBot = true;
+                        sim.heroes[1].isBot = true;
+                        showToast('⚠️ Đối thủ rời trận — Bot tạm thay thế!');
+                    } else {
+                        guestClientId = null;
+                        room.players.splice(1, 1);
+                        renderRoomUI();
+                        setStatus(roomStatus, '⚠️ Đối thủ đã rời phòng.', '');
+                    }
+                } else if (!data.from || data.from === guestClientId) {
                     handlePeerMsg(1, data);
                 }
             });
-            c.on('close', () => {
-                if (sim && !sim.ended) {
-                    room.players[1].isBot = true;
-                    sim.heroes[1].isBot = true;
-                    showToast('⚠️ Đối thủ mất kết nối — Bot tạm thay thế!');
-                } else {
-                    room.players.splice(1, 1);
-                    renderRoomUI();
-                    setStatus(roomStatus, '⚠️ Đối thủ đã rời phòng.', '');
-                }
-            });
-        });
-        peer.on('error', err => setStatus(entryStatus, 'Lỗi mạng (' + err.type + '). Thử tạo lại hoặc đấu Bot AI!', 'err'));
+        }, msg => setStatus(entryStatus, '❌ ' + msg, 'err'));
     });
 
     $('joinBtn').addEventListener('click', () => {
         const code = (codeInp.value || '').replace(/\D/g, '').trim();
         if (code.length < 4) { setStatus(entryStatus, 'Nhập mã phòng 4 số!', 'err'); return; }
-        if (typeof Peer === 'undefined') { setStatus(entryStatus, 'Không tải được PeerJS!', 'err'); return; }
         cleanupNet();
         isHost = false; isOffline = false; myIdx = 1;
-        setStatus(entryStatus, `⏳ Đang kết nối phòng ${code}...`, '');
-        peer = new Peer({
-            config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
-        });
-        peer.on('open', () => {
-            conn = peer.connect(PEER_PREFIX + code, { reliable: true });
-            conn.on('open', () => conn.send({ type: 'join', name: getMyName() }));
-            conn.on('data', data => {
+        let joined = false;
+        setStatus(entryStatus, `⏳ Đang kết nối máy chủ để vào phòng ${code}...`, '');
+        connectBroker(client => {
+            subTopic = TOPIC_PREFIX + code + '/h2c';
+            pubTopic = TOPIC_PREFIX + code + '/c2h';
+            client.subscribe(subTopic, err => {
+                if (err) { setStatus(entryStatus, 'Lỗi tham gia kênh phòng!', 'err'); cleanupNet(); return; }
+                setStatus(entryStatus, `⏳ Đã kết nối máy chủ! Đang gọi phòng ${code}...`, '');
+                const sendJoin = () => sendNet({ type: 'join', id: myClientId, name: getMyName() });
+                sendJoin();
+                joinRetryTimer = setInterval(() => { if (!joined) sendJoin(); }, 1200);
+                joinTimeoutTimer = setTimeout(() => {
+                    if (!joined) {
+                        cleanupNet();
+                        setStatus(entryStatus, `❌ Không tìm thấy phòng ${code}. Hãy kiểm tra mã phòng và đảm bảo chủ phòng vẫn đang mở màn hình chờ!`, 'err');
+                    }
+                }, 10000);
+            });
+            client.on('message', (topic, buf) => {
+                if (topic !== subTopic) return;
+                let data; try { data = JSON.parse(buf.toString()); } catch(e) { return; }
+                if (data.to && data.to !== myClientId) return;
                 if (data.type === 'err') { setStatus(entryStatus, '❌ ' + data.msg, 'err'); cleanupNet(); }
-                else if (data.type === 'welcome') { room = data.room; openRoomUI(); setStatus(roomStatus, '✅ Đã vào phòng! Đợi chủ phòng bấm Bắt đầu...', 'ok'); }
+                else if (data.type === 'welcome') {
+                    joined = true;
+                    clearInterval(joinRetryTimer); clearTimeout(joinTimeoutTimer);
+                    room = data.room;
+                    openRoomUI();
+                    setStatus(roomStatus, '✅ Đã vào phòng! Đợi chủ phòng bấm Bắt đầu...', 'ok');
+                }
+                else if (data.type === 'host_left') {
+                    if (!sim || !sim.ended) exitToEntry('Chủ phòng đã đóng phòng.');
+                }
                 else if (data.type === 'start') { room = data.room; startMatchUI(); }
                 else if (data.type === 'state') { applyRemoteState(data.s); }
                 else if (data.type === 'clash_start') { openClashUI(data.q); }
@@ -674,11 +747,7 @@
                 else if (data.type === 'toast') { showToast(data.msg); }
                 else if (data.type === 'end') { showResult(data.res); }
             });
-            conn.on('close', () => {
-                if (!sim || !sim.ended) exitToEntry('Chủ phòng đã đóng phòng.');
-            });
-        });
-        peer.on('error', err => setStatus(entryStatus, 'Không tìm thấy phòng ' + code + ' (' + err.type + ').', 'err'));
+        }, msg => setStatus(entryStatus, '❌ ' + msg, 'err'));
     });
 
     $('botBtn').addEventListener('click', () => {
