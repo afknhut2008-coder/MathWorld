@@ -549,6 +549,9 @@
         }
     }
     function coopDisconnect() {
+        if (coop.active && coop.mq && coop.mq.connected && coop.topic) {
+            try { coop.mq.publish(coop.topic, JSON.stringify({ type: 'bye', from: myPeerId, name: getMyDisplayName() }), { qos: 0 }); } catch(e) {}
+        }
         if (coop.hbTimer) { clearInterval(coop.hbTimer); coop.hbTimer = null; }
         if (coop.mq) { try { coop.mq.end(true); } catch(e) {} coop.mq = null; }
         coop.active = false; coop.isHost = false; coop.code = ''; coop.topic = ''; coop.brokerUrl = ''; coop.mates.clear();
@@ -556,6 +559,16 @@
         $('coopRoom').style.display = 'none';
         $('coopStatus').textContent = '';
     }
+    window.addEventListener('beforeunload', () => {
+        if (coop.active && coop.mq && coop.mq.connected && coop.topic) {
+            try { coop.mq.publish(coop.topic, JSON.stringify({ type: 'bye', from: myPeerId, name: getMyDisplayName() }), { qos: 0 }); } catch(e) {}
+        }
+    });
+    window.addEventListener('pagehide', () => {
+        if (coop.active && coop.mq && coop.mq.connected && coop.topic) {
+            try { coop.mq.publish(coop.topic, JSON.stringify({ type: 'bye', from: myPeerId, name: getMyDisplayName() }), { qos: 0 }); } catch(e) {}
+        }
+    });
     async function saveRoomBroker(roomKey, brokerUrl) {
         try {
             if (!window.MWAuth || !MWAuth.getDb) return;
@@ -639,14 +652,44 @@
                     } else if (d.type === 'next_wave' && !coop.isHost) {
                         $('shopOv').classList.remove('show'); $('levelOv').classList.remove('show');
                         beginWave(d.wave);
+                    } else if (d.type === 'bye') {
+                        const leftMate = coop.mates.get(d.from);
+                        if (leftMate) {
+                            coop.mates.delete(d.from);
+                            updateCoopList();
+                            if (state.phase === 'wave') showToast(`👋 ${leftMate.name || 'Đồng đội'} đã rời trận!`);
+                        }
                     } else if (d.type === 'me') {
+                        const nowMs = performance.now();
                         let m = coop.mates.get(d.from);
-                        if (!m) { m = { id: d.from, name: d.name || 'Đồng đội', skin: d.skin || {}, x: d.x, y: d.y, tx: d.x, ty: d.y, vx: 0, vy: 0, extrap: 0, hp: d.hp, maxHp: d.maxHp, ws: [] }; coop.mates.set(d.from, m); }
-                        m.tx = d.x; m.ty = d.y; m.vx = d.vx || 0; m.vy = d.vy || 0; m.extrap = 0;
+                        if (!m) {
+                            m = { id: d.from, name: d.name || 'Đồng đội', skin: d.skin || {}, x: d.x, y: d.y, tx: d.x, ty: d.y, vx: 0, vy: 0, hp: d.hp, maxHp: d.maxHp, buf: [], simWs: [], lastSeen: nowMs };
+                            coop.mates.set(d.from, m);
+                        }
+                        m.lastSeen = nowMs;
+                        m.buf = m.buf || [];
+                        m.buf.push({ t: nowMs, x: d.x, y: d.y });
+                        if (m.buf.length > 8) m.buf.shift();
+                        m.tx = d.x; m.ty = d.y; m.vx = d.vx || 0; m.vy = d.vy || 0;
                         m.hp = d.hp; m.maxHp = d.maxHp; m.moving = d.mv;
                         if (d.skin) m.skin = d.skin;
                         if (d.name) m.name = d.name;
-                        if (Array.isArray(d.ws)) m.ws = d.ws;
+                        if (Array.isArray(d.ws)) {
+                            // Sync teammate's weapon specs while preserving smooth local aim & cooldowns!
+                            m.simWs = d.ws.map((spec, idx) => {
+                                const prev = (m.simWs && m.simWs[idx] && m.simWs[idx].ico === spec[0]) ? m.simWs[idx] : null;
+                                return {
+                                    ico: spec[0] || '🗡️',
+                                    tier: spec[1] || 1,
+                                    kind: spec[2] || 'ranged',
+                                    range: spec[3] || 220,
+                                    cdMax: spec[4] || 0.9,
+                                    ang: prev ? prev.ang : (spec[5] || 0),
+                                    cd: prev ? prev.cd : (idx * 0.15),
+                                    thrust: prev ? prev.thrust : 0
+                                };
+                            });
+                        }
                         if (Array.isArray(d.fx) && state.phase === 'wave') {
                             d.fx.forEach(f => {
                                 if (f[0] === 'p') {
@@ -878,12 +921,16 @@
                 }
             }
         }
-        // Co-op sync: 20Hz position + velocity dead-reckoning + weapons + bullets/skill FX!
+        // Co-op sync: 20Hz position + 90ms Snapshot Interpolation Buffer + 60fps Local Teammate Weapon Simulation + Disconnect Sweep!
         if (coop.active) {
+            const nowMs = performance.now();
             coop.netAcc += dt;
             if (coop.netAcc >= 0.05) {
                 coop.netAcc = 0;
-                const ws = p.weapons.map(w => [WEAPONS[w.id]?.ico || '🗡️', w.tier, Math.round((w.ang || 0) * 100) / 100, w.thrust > 0.15 ? 1 : 0]);
+                const ws = p.weapons.map(w => {
+                    const def = WEAPONS[w.id] || {};
+                    return [def.ico || '🗡️', w.tier, def.kind || 'ranged', def.range || 220, Math.round((def.cd || 0.9) * 100) / 100, Math.round((w.ang || 0) * 100) / 100];
+                });
                 const fx = coop.fxBuf.length ? coop.fxBuf.splice(0, 18) : undefined;
                 coopPub({
                     type: 'me', name: getMyDisplayName(), skin: getMySkin(),
@@ -894,16 +941,80 @@
                     ws, fx
                 });
             }
-            coop.mates.forEach(m => {
-                if ((m.extrap || 0) < 0.14) {
-                    m.tx = Math.max(20, Math.min(WORLD_W - 20, m.tx + (m.vx || 0) * dt));
-                    m.ty = Math.max(20, Math.min(WORLD_H - 20, m.ty + (m.vy || 0) * dt));
-                    m.extrap = (m.extrap || 0) + dt;
+            const renderT = nowMs - 90; // 90ms jitter buffer for silky 60fps motion even on 4G!
+            for (const [mid, m] of coop.mates.entries()) {
+                // Auto-remove disconnected teammates after 5.5s silence!
+                if (m.lastSeen && nowMs - m.lastSeen > 5500) {
+                    coop.mates.delete(mid);
+                    updateCoopList();
+                    showToast(`👋 ${m.name || 'Đồng đội'} đã rời trận!`);
+                    continue;
                 }
-                const k = 1 - Math.exp(-15 * dt);
-                m.x += (m.tx - m.x) * k;
-                m.y += (m.ty - m.y) * k;
-            });
+                // Snapshot interpolation buffer
+                const buf = m.buf || [];
+                if (buf.length >= 2) {
+                    let a = buf[0], b = buf[buf.length - 1];
+                    for (let i = 0; i < buf.length - 1; i++) {
+                        if (buf[i].t <= renderT && buf[i + 1].t >= renderT) { a = buf[i]; b = buf[i + 1]; break; }
+                    }
+                    if (renderT >= b.t) {
+                        const k = 1 - Math.exp(-14 * dt);
+                        m.x += (b.x - m.x) * k;
+                        m.y += (b.y - m.y) * k;
+                    } else if (b.t > a.t) {
+                        const alpha = Math.max(0, Math.min(1, (renderT - a.t) / (b.t - a.t)));
+                        const ix = a.x + (b.x - a.x) * alpha;
+                        const iy = a.y + (b.y - a.y) * alpha;
+                        const k = 1 - Math.exp(-22 * dt);
+                        m.x += (ix - m.x) * k;
+                        m.y += (iy - m.y) * k;
+                    }
+                } else {
+                    const k = 1 - Math.exp(-14 * dt);
+                    m.x += (m.tx - m.x) * k;
+                    m.y += (m.ty - m.y) * k;
+                }
+                // 60fps Local Visual Weapon Simulation for Teammates (smooth aiming + full math bullets & effects!)
+                if (Array.isArray(m.simWs) && m.simWs.length && state.phase === 'wave') {
+                    const wn = m.simWs.length;
+                    m.simWs.forEach((mw, idx) => {
+                        if (mw.cd > 0) mw.cd -= dt;
+                        if (mw.thrust > 0) mw.thrust = Math.max(0, mw.thrust - dt * 5);
+                        const orbA = (idx / wn) * Math.PI * 2 + nowMs * 0.0012;
+                        mw.wx = m.x + Math.cos(orbA) * 38;
+                        mw.wy = m.y + Math.sin(orbA) * 38;
+                        let tgt = null, bestD = mw.range || 230;
+                        for (const e of state.enemies) {
+                            const d = Math.hypot(e.x - mw.wx, e.y - mw.wy);
+                            if (d < bestD) { bestD = d; tgt = e; }
+                        }
+                        if (tgt) {
+                            const wantA = Math.atan2(tgt.y - mw.wy, tgt.x - mw.wx);
+                            let diff = wantA - mw.ang;
+                            while (diff > Math.PI) diff -= Math.PI * 2;
+                            while (diff < -Math.PI) diff += Math.PI * 2;
+                            mw.ang += diff * Math.min(1, dt * 18);
+                            if (mw.cd <= 0) {
+                                mw.cd = Math.max(0.22, mw.cdMax || 0.9);
+                                const col = TIER_COLORS[Math.min(3, (mw.tier || 1) - 1)] || '#00f2ff';
+                                if (mw.kind === 'melee' || mw.kind === 'sweep') {
+                                    mw.thrust = 1;
+                                    if (mw.kind === 'sweep') state.effects.push({ kind: 'ring', x: m.x, y: m.y, r: mw.range || 110, color: '#00ff9d', life: 0.25, max: 0.25 });
+                                } else if (mw.kind === 'chain') {
+                                    state.effects.push({ kind: 'line', x: mw.wx, y: mw.wy, x2: tgt.x, y2: tgt.y, color: '#ffe500', life: 0.2, max: 0.2 });
+                                } else if (mw.kind === 'shotgun') {
+                                    for (let k = -1; k <= 1; k++) {
+                                        state.projs.push({ kind: 'ranged', x: mw.wx, y: mw.wy, ox: mw.wx, oy: mw.wy, ang: mw.ang + k * 0.14, speed: 440, t: 0, maxT: 0.7, dmg: 0, pierce: 1, aoe: 0, color: col, hitIds: new Set(), visualOnly: true });
+                                    }
+                                } else {
+                                    const pSpd = mw.kind === 'sniper' ? 760 : 460;
+                                    state.projs.push({ kind: mw.kind, x: mw.wx, y: mw.wy, ox: mw.wx, oy: mw.wy, ang: mw.ang, speed: pSpd, t: 0, maxT: mw.kind === 'boomerang' ? 1.1 : 1.4, dmg: 0, pierce: 1, aoe: 0, color: mw.kind === 'frost' ? '#7dd3fc' : col, hitIds: new Set(), visualOnly: true });
+                                }
+                            }
+                        }
+                    });
+                }
+            }
             if (coop.isHost) {
                 coop.enemyAcc += dt;
                 if (coop.enemyAcc >= 0.085) {
@@ -965,10 +1076,7 @@
                     const hitR = def.kind === 'sweep' ? def.range : 54;
                     const hx = def.kind === 'sweep' ? p.x : wObj.wx + Math.cos(wObj.ang) * 44;
                     const hy = def.kind === 'sweep' ? p.y : wObj.wy + Math.sin(wObj.ang) * 44;
-                    if (def.kind === 'sweep') {
-                        state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: def.range, color: '#00ff9d', life: 0.25, max: 0.25 });
-                        pushCoopFx(['r', Math.round(p.x), Math.round(p.y), def.range, '#00ff9d', 0.25]);
-                    }
+                    if (def.kind === 'sweep') state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: def.range, color: '#00ff9d', life: 0.25, max: 0.25 });
                     state.enemies.forEach(e => {
                         if (Math.hypot(e.x - hx, e.y - hy) <= hitR + e.r) {
                             hitEnemy(e, dmg, isCrit, def.kb || 110, wObj.ang);
@@ -986,10 +1094,7 @@
                             const dist = Math.hypot(o.x - cur.x, o.y - cur.y);
                             if (dist < nd) { nd = dist; next = o; }
                         }
-                        if (next) {
-                            state.effects.push({ kind: 'line', x: cur.x, y: cur.y, x2: next.x, y2: next.y, color: '#ffe500', life: 0.2, max: 0.2 });
-                            pushCoopFx(['l', Math.round(cur.x), Math.round(cur.y), Math.round(next.x), Math.round(next.y), '#ffe500', 0.2]);
-                        }
+                        if (next) state.effects.push({ kind: 'line', x: cur.x, y: cur.y, x2: next.x, y2: next.y, color: '#ffe500', life: 0.2, max: 0.2 });
                         cur = next;
                     }
                 } else if (def.kind === 'shotgun') {
@@ -1002,7 +1107,6 @@
                             ang: wObj.ang + off, speed: 440, t: 0, maxT: 0.72, dmg, crit: isCrit,
                             pierce: 1, aoe: 0, color: TIER_COLORS[wObj.tier - 1], hitIds: new Set()
                         });
-                        if (k % 2 === 0) pushCoopFx(['p', 'ranged', Math.round(wObj.wx), Math.round(wObj.wy), Math.round((wObj.ang + off) * 100) / 100, 440, 0.72, TIER_COLORS[wObj.tier - 1], 0]);
                     }
                 } else {
                     beep(def.kind === 'sniper' ? 880 : 540, 0.04, 'triangle', 0.03);
@@ -1016,7 +1120,6 @@
                         pierce: (def.pierce || 1) + (wObj.tier >= 3 ? 1 : 0),
                         aoe: def.aoe || 0, color: pCol, hitIds: new Set()
                     });
-                    pushCoopFx(['p', def.kind, Math.round(wObj.wx), Math.round(wObj.wy), Math.round(wObj.ang * 100) / 100, pSpd, pMaxT, pCol, def.aoe || 0]);
                 }
             }
         });
@@ -1768,16 +1871,16 @@
                 if (window.MWSkins) {
                     MWSkins.drawCharacter(ctx, m.x, m.y, 20, m.skin, { time: nowSec, moving: !!m.moving });
                 }
-                if (Array.isArray(m.ws) && m.ws.length) {
-                    const wn = m.ws.length;
-                    m.ws.forEach((mw, idx) => {
+                if (Array.isArray(m.simWs) && m.simWs.length) {
+                    const wn = m.simWs.length;
+                    m.simWs.forEach((mw, idx) => {
                         const orbA = (idx / wn) * Math.PI * 2 + nowSec * 1.2;
                         const bob = Math.sin(nowSec * 5 + idx * 1.3) * 2.5;
-                        const ang = mw[2] || 0;
-                        const th = mw[3] ? 18 : 0;
-                        const tx = m.x + Math.cos(orbA) * 38 + Math.cos(ang) * th;
-                        const ty = m.y + Math.sin(orbA) * 38 + Math.sin(ang) * th + bob;
-                        drawWeaponTierSkin(tx, ty, mw[0], mw[1] || 1, ang, idx);
+                        const ang = mw.ang || 0;
+                        const th = (mw.thrust || 0) * 28;
+                        const tx = (mw.wx !== undefined ? mw.wx : (m.x + Math.cos(orbA) * 38)) + Math.cos(ang) * th;
+                        const ty = (mw.wy !== undefined ? mw.wy : (m.y + Math.sin(orbA) * 38)) + Math.sin(ang) * th + bob;
+                        drawWeaponTierSkin(tx, ty, mw.ico, mw.tier || 1, ang, idx);
                     });
                 }
                 ctx.fillStyle = '#00ff9d'; ctx.font = '700 11px Be Vietnam Pro,sans-serif'; ctx.textAlign = 'center';
