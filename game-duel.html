@@ -2182,14 +2182,14 @@
         const isPortrait = ch > cw * 1.05;
         let scale, ox, oy;
         if (isPortrait) {
-            // Portrait Camera Follow: fill vertical height cleanly and track player's hero!
-            scale = ch / WORLD_H;
+            // Portrait Camera Follow: wider tactical zoom (~680px horizontal view) so you see enemies, troops & Boss clearly!
+            scale = Math.min(ch / WORLD_H, cw / 660);
             const viewW = cw / scale;
             const me = sim.heroes[myIdx];
             const targetCamX = me ? Math.max(0, Math.min(WORLD_W - viewW, me.x - viewW / 2)) : 0;
             camX += (targetCamX - camX) * 0.14;
             ox = -camX * scale + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
-            oy = (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
+            oy = (ch - WORLD_H * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
         } else {
             scale = Math.min(cw / WORLD_W, ch / WORLD_H);
             ox = (cw - WORLD_W * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
