@@ -532,7 +532,10 @@
         'wss://broker.hivemq.com:8884/mqtt'
     ];
     const myPeerId = 'mt_' + Math.random().toString(36).slice(2, 9);
-    let coop = { active: false, isHost: false, code: '', mq: null, topic: '', mates: new Map(), netAcc: 0, enemyAcc: 0, nextEid: 1, hbTimer: null, brokerUrl: '' };
+    let coop = { active: false, isHost: false, code: '', mq: null, topic: '', mates: new Map(), netAcc: 0, enemyAcc: 0, nextEid: 1, hbTimer: null, brokerUrl: '', fxBuf: [] };
+    function pushCoopFx(entry) {
+        if (coop.active && coop.fxBuf.length < 18) coop.fxBuf.push(entry);
+    }
 
     function getMyDisplayName() {
         return (window.MWAuth && MWAuth.get().name) || localStorage.getItem('mwArenaName') || ('Khoai ' + ri(10, 99));
@@ -638,10 +641,25 @@
                         beginWave(d.wave);
                     } else if (d.type === 'me') {
                         let m = coop.mates.get(d.from);
-                        if (!m) { m = { id: d.from, name: d.name || 'Đồng đội', skin: d.skin || {}, x: d.x, y: d.y, tx: d.x, ty: d.y, hp: d.hp, maxHp: d.maxHp, weapons: [] }; coop.mates.set(d.from, m); }
-                        m.tx = d.x; m.ty = d.y; m.hp = d.hp; m.maxHp = d.maxHp; m.moving = d.mv;
+                        if (!m) { m = { id: d.from, name: d.name || 'Đồng đội', skin: d.skin || {}, x: d.x, y: d.y, tx: d.x, ty: d.y, vx: 0, vy: 0, extrap: 0, hp: d.hp, maxHp: d.maxHp, ws: [] }; coop.mates.set(d.from, m); }
+                        m.tx = d.x; m.ty = d.y; m.vx = d.vx || 0; m.vy = d.vy || 0; m.extrap = 0;
+                        m.hp = d.hp; m.maxHp = d.maxHp; m.moving = d.mv;
                         if (d.skin) m.skin = d.skin;
                         if (d.name) m.name = d.name;
+                        if (Array.isArray(d.ws)) m.ws = d.ws;
+                        if (Array.isArray(d.fx) && state.phase === 'wave') {
+                            d.fx.forEach(f => {
+                                if (f[0] === 'p') {
+                                    state.projs.push({ kind: f[1], x: f[2], y: f[3], ox: f[2], oy: f[3], ang: f[4], speed: f[5], t: 0, maxT: f[6], dmg: 0, crit: false, frost: false, pierce: 1, aoe: f[8] || 0, color: f[7], hitIds: new Set(), visualOnly: true });
+                                } else if (f[0] === 'r') {
+                                    state.effects.push({ kind: 'ring', x: f[1], y: f[2], r: f[3], color: f[4], life: f[5], max: f[5] });
+                                } else if (f[0] === 'l') {
+                                    state.effects.push({ kind: 'line', x: f[1], y: f[2], x2: f[3], y2: f[4], color: f[5], life: f[6], max: f[6] });
+                                } else if (f[0] === 't') {
+                                    state.effects.push({ kind: 'text', x: f[1], y: f[2], text: f[3], color: f[4], life: f[5], max: f[5] });
+                                }
+                            });
+                        }
                     } else if (d.type === 'enemies' && !coop.isHost) {
                         if (state.phase === 'start') startNewRun(true);
                         if (state.phase !== 'wave') return;
@@ -859,16 +877,31 @@
                 }
             }
         }
-        // Co-op sync: broadcast my position & interpolate teammates + enemies
+        // Co-op sync: 20Hz position + velocity dead-reckoning + weapons + bullets/skill FX!
         if (coop.active) {
             coop.netAcc += dt;
-            if (coop.netAcc >= 0.066) {
+            if (coop.netAcc >= 0.05) {
                 coop.netAcc = 0;
-                coopPub({ type: 'me', name: getMyDisplayName(), skin: getMySkin(), x: Math.round(p.x), y: Math.round(p.y), hp: Math.round(p.hp), maxHp: p.maxHp, mv: Math.hypot(mv.dx, mv.dy) > 0.05 ? 1 : 0 });
+                const ws = p.weapons.map(w => [WEAPONS[w.id]?.ico || '🗡️', w.tier, Math.round((w.ang || 0) * 100) / 100, w.thrust > 0.15 ? 1 : 0]);
+                const fx = coop.fxBuf.length ? coop.fxBuf.splice(0, 18) : undefined;
+                coopPub({
+                    type: 'me', name: getMyDisplayName(), skin: getMySkin(),
+                    x: Math.round(p.x), y: Math.round(p.y),
+                    vx: Math.round(mv.dx * spd), vy: Math.round(mv.dy * spd),
+                    hp: Math.round(p.hp), maxHp: p.maxHp,
+                    mv: Math.hypot(mv.dx, mv.dy) > 0.05 ? 1 : 0,
+                    ws, fx
+                });
             }
             coop.mates.forEach(m => {
-                m.x += (m.tx - m.x) * Math.min(1, dt * 14);
-                m.y += (m.ty - m.y) * Math.min(1, dt * 14);
+                if ((m.extrap || 0) < 0.14) {
+                    m.tx = Math.max(20, Math.min(WORLD_W - 20, m.tx + (m.vx || 0) * dt));
+                    m.ty = Math.max(20, Math.min(WORLD_H - 20, m.ty + (m.vy || 0) * dt));
+                    m.extrap = (m.extrap || 0) + dt;
+                }
+                const k = 1 - Math.exp(-15 * dt);
+                m.x += (m.tx - m.x) * k;
+                m.y += (m.ty - m.y) * k;
             });
             if (coop.isHost) {
                 coop.enemyAcc += dt;
@@ -926,7 +959,10 @@
                     const hitR = def.kind === 'sweep' ? def.range : 54;
                     const hx = def.kind === 'sweep' ? p.x : wObj.wx + Math.cos(wObj.ang) * 44;
                     const hy = def.kind === 'sweep' ? p.y : wObj.wy + Math.sin(wObj.ang) * 44;
-                    if (def.kind === 'sweep') state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: def.range, color: '#00ff9d', life: 0.25, max: 0.25 });
+                    if (def.kind === 'sweep') {
+                        state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: def.range, color: '#00ff9d', life: 0.25, max: 0.25 });
+                        pushCoopFx(['r', Math.round(p.x), Math.round(p.y), def.range, '#00ff9d', 0.25]);
+                    }
                     state.enemies.forEach(e => {
                         if (Math.hypot(e.x - hx, e.y - hy) <= hitR + e.r) {
                             hitEnemy(e, dmg, isCrit, def.kb || 110, wObj.ang);
@@ -944,7 +980,10 @@
                             const dist = Math.hypot(o.x - cur.x, o.y - cur.y);
                             if (dist < nd) { nd = dist; next = o; }
                         }
-                        if (next) state.effects.push({ kind: 'line', x: cur.x, y: cur.y, x2: next.x, y2: next.y, color: '#ffe500', life: 0.2, max: 0.2 });
+                        if (next) {
+                            state.effects.push({ kind: 'line', x: cur.x, y: cur.y, x2: next.x, y2: next.y, color: '#ffe500', life: 0.2, max: 0.2 });
+                            pushCoopFx(['l', Math.round(cur.x), Math.round(cur.y), Math.round(next.x), Math.round(next.y), '#ffe500', 0.2]);
+                        }
                         cur = next;
                     }
                 } else if (def.kind === 'shotgun') {
@@ -957,16 +996,21 @@
                             ang: wObj.ang + off, speed: 440, t: 0, maxT: 0.72, dmg, crit: isCrit,
                             pierce: 1, aoe: 0, color: TIER_COLORS[wObj.tier - 1], hitIds: new Set()
                         });
+                        if (k % 2 === 0) pushCoopFx(['p', 'ranged', Math.round(wObj.wx), Math.round(wObj.wy), Math.round((wObj.ang + off) * 100) / 100, 440, 0.72, TIER_COLORS[wObj.tier - 1], 0]);
                     }
                 } else {
                     beep(def.kind === 'sniper' ? 880 : 540, 0.04, 'triangle', 0.03);
+                    const pSpd = def.kind === 'sniper' ? 760 : 460;
+                    const pMaxT = def.kind === 'boomerang' ? 1.15 : 1.6;
+                    const pCol = def.kind === 'frost' ? '#7dd3fc' : TIER_COLORS[wObj.tier - 1];
                     state.projs.push({
                         kind: def.kind, x: wObj.wx, y: wObj.wy, ox: wObj.wx, oy: wObj.wy,
-                        ang: wObj.ang, speed: def.kind === 'sniper' ? 760 : 460, t: 0, maxT: def.kind === 'boomerang' ? 1.15 : 1.6,
+                        ang: wObj.ang, speed: pSpd, t: 0, maxT: pMaxT,
                         dmg, crit: isCrit, frost: def.kind === 'frost',
                         pierce: (def.pierce || 1) + (wObj.tier >= 3 ? 1 : 0),
-                        aoe: def.aoe || 0, color: def.kind === 'frost' ? '#7dd3fc' : TIER_COLORS[wObj.tier - 1], hitIds: new Set()
+                        aoe: def.aoe || 0, color: pCol, hitIds: new Set()
                     });
+                    pushCoopFx(['p', def.kind, Math.round(wObj.wx), Math.round(wObj.wy), Math.round(wObj.ang * 100) / 100, pSpd, pMaxT, pCol, def.aoe || 0]);
                 }
             }
         });
@@ -997,6 +1041,7 @@
             if (pr.t > (pr.maxT || 1.6) || pr.x < 0 || pr.x > WORLD_W || pr.y < 0 || pr.y > WORLD_H) {
                 state.projs.splice(i, 1); continue;
             }
+            if (pr.visualOnly) continue;
             let dead = false;
             for (const e of state.enemies) {
                 if (e.hp <= 0 || pr.hitIds.has(e)) continue;
@@ -1119,23 +1164,27 @@
                     const sDmg = Math.round((18 + state.wave * 4) * (1 + (p.dmgPct + p.synDmg) / 100));
                     const sCol = skinSkill.color || '#00f2ff';
                     state.effects.push({ kind: 'text', x: p.x, y: p.y - 34, text: skinSkill.name, color: sCol, life: 1.0, max: 1.0 });
+                    pushCoopFx(['t', Math.round(p.x), Math.round(p.y - 34), skinSkill.name, sCol, 1.0]);
                     if (skinSkill.type === 'lightning') {
                         const targets = [...state.enemies].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3);
                         let lx = p.x, ly = p.y;
                         targets.forEach(t => {
                             state.effects.push({ kind: 'line', x: lx, y: ly, x2: t.x, y2: t.y, color: sCol, life: 0.32, max: 0.32 });
+                            pushCoopFx(['l', Math.round(lx), Math.round(ly), Math.round(t.x), Math.round(t.y), sCol, 0.32]);
                             hitEnemy(t, sDmg, false, 60, Math.atan2(t.y - ly, t.x - lx));
                             lx = t.x; ly = t.y;
                         });
                     } else if (skinSkill.type === 'fire_ring' || skinSkill.type === 'blade_orbit') {
                         const rad = skinSkill.type === 'blade_orbit' ? 145 : 175;
                         state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.45, max: 0.45 });
+                        pushCoopFx(['r', Math.round(p.x), Math.round(p.y), rad, sCol, 0.45]);
                         state.enemies.forEach(e => {
                             if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) hitEnemy(e, sDmg, false, 95, Math.atan2(e.y - p.y, e.x - p.x));
                         });
                     } else if (skinSkill.type === 'ice_wave') {
                         const rad = 195;
                         state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.55, max: 0.55 });
+                        pushCoopFx(['r', Math.round(p.x), Math.round(p.y), rad, sCol, 0.55]);
                         state.enemies.forEach(e => {
                             if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) {
                                 e.slow = Math.max(e.slow || 0, 2.8);
@@ -1151,9 +1200,11 @@
                                 dmg: Math.round(sDmg * 0.85), crit: false, frost: false,
                                 pierce: 2, aoe: 0, color: sCol, hitIds: new Set()
                             });
+                            pushCoopFx(['p', 'star', Math.round(p.x), Math.round(p.y), Math.round(a * 100) / 100, 440, 1.15, sCol, 0]);
                         }
                     } else if (skinSkill.type === 'magnet_vortex') {
                         state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: 170, color: sCol, life: 0.5, max: 0.5 });
+                        pushCoopFx(['r', Math.round(p.x), Math.round(p.y), 170, sCol, 0.5]);
                         state.drops.forEach(dr => {
                             if (dr.kind !== 'chest') { dr.x += (p.x - dr.x) * 0.65; dr.y += (p.y - dr.y) * 0.65; }
                         });
@@ -1165,12 +1216,15 @@
                         const rad = 165;
                         state.effects.push({ kind: 'line', x: p.x - 110, y: p.y - 110, x2: p.x + 110, y2: p.y + 110, color: sCol, life: 0.35, max: 0.35 });
                         state.effects.push({ kind: 'line', x: p.x + 110, y: p.y - 110, x2: p.x - 110, y2: p.y + 110, color: sCol, life: 0.35, max: 0.35 });
+                        pushCoopFx(['l', Math.round(p.x - 110), Math.round(p.y - 110), Math.round(p.x + 110), Math.round(p.y + 110), sCol, 0.35]);
+                        pushCoopFx(['l', Math.round(p.x + 110), Math.round(p.y - 110), Math.round(p.x - 110), Math.round(p.y + 110), sCol, 0.35]);
                         state.enemies.forEach(e => {
                             if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) hitEnemy(e, Math.round(sDmg * 1.15), true, 120, Math.atan2(e.y - p.y, e.x - p.x));
                         });
                     } else if (skinSkill.type === 'emp_blast' || skinSkill.type === 'arcane_nova') {
                         const rad = 205;
                         state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.52, max: 0.52 });
+                        pushCoopFx(['r', Math.round(p.x), Math.round(p.y), rad, sCol, 0.52]);
                         state.enemies.forEach(e => {
                             if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) {
                                 e.slow = Math.max(e.slow || 0, 3.0);
@@ -1182,6 +1236,8 @@
                         picks.forEach(t => {
                             state.effects.push({ kind: 'line', x: t.x - 50, y: t.y - 130, x2: t.x, y2: t.y, color: '#fde047', life: 0.28, max: 0.28 });
                             state.effects.push({ kind: 'ring', x: t.x, y: t.y, r: 75, color: sCol, life: 0.45, max: 0.45 });
+                            pushCoopFx(['l', Math.round(t.x - 50), Math.round(t.y - 130), Math.round(t.x), Math.round(t.y), '#fde047', 0.28]);
+                            pushCoopFx(['r', Math.round(t.x), Math.round(t.y), 75, sCol, 0.45]);
                             state.enemies.forEach(e => {
                                 if (Math.hypot(e.x - t.x, e.y - t.y) <= 75 + e.r) hitEnemy(e, Math.round(sDmg * 1.1), true, 110, Math.atan2(e.y - t.y, e.x - t.x));
                             });
@@ -1624,12 +1680,37 @@
             }
         });
 
-        // Co-op Teammates (rendered with their real Brotato Skins!)
+        // Co-op Teammates (rendered with their real Brotato Skins + Floating Orbiting Weapons!)
         const nowSec = performance.now() / 1000;
         if (coop.active) {
             coop.mates.forEach(m => {
                 if (window.MWSkins) {
                     MWSkins.drawCharacter(ctx, m.x, m.y, 20, m.skin, { time: nowSec, moving: !!m.moving });
+                }
+                // Draw teammate's orbiting Brotato weapons identically (no circles!)
+                if (Array.isArray(m.ws) && m.ws.length) {
+                    const wn = m.ws.length;
+                    m.ws.forEach((mw, idx) => {
+                        const orbA = (idx / wn) * Math.PI * 2 + nowSec * 1.2;
+                        const bob = Math.sin(nowSec * 5 + idx * 1.3) * 2.5;
+                        const ang = mw[2] || 0;
+                        const th = mw[3] ? 18 : 0;
+                        const tx = m.x + Math.cos(orbA) * 38 + Math.cos(ang) * th;
+                        const ty = m.y + Math.sin(orbA) * 38 + Math.sin(ang) * th + bob;
+                        ctx.save();
+                        ctx.translate(tx, ty);
+                        if (mw[1] > 1) {
+                            ctx.fillStyle = TIER_COLORS[(mw[1] || 1) - 1] || '#00f2ff';
+                            ctx.globalAlpha = 0.24;
+                            ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+                            ctx.globalAlpha = 1;
+                        }
+                        const aimLeft = Math.cos(ang) < 0;
+                        ctx.rotate(ang);
+                        if (aimLeft) ctx.scale(1, -1);
+                        drawSprite(mw[0] || '🗡️', 21, 0, 0);
+                        ctx.restore();
+                    });
                 }
                 ctx.fillStyle = '#00ff9d'; ctx.font = '700 11px Be Vietnam Pro,sans-serif'; ctx.textAlign = 'center';
                 ctx.fillText(m.name, m.x, m.y - 32);
