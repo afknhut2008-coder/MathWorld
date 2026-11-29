@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <script src="auth.js"></script>
     <style>
         :root {
             --bg-deep: #020617;
@@ -421,6 +422,7 @@
     <header class="topbar">
         <a href="index.html#giai-tri" class="brand">⚔️ MATHWORLD <span>ARENA</span></a>
         <div class="top-actions">
+            <button class="pill-btn" id="acctBtn" type="button" onclick="window.MWAuth && MWAuth.openModal(false)">👤 Tài khoản</button>
             <button class="pill-btn" id="liteToggle" type="button">🚀 Mượt</button>
             <button class="pill-btn" id="fsToggle" type="button" title="Toàn màn hình">⛶</button>
             <button class="pill-btn" id="sfxToggle" type="button">🔊</button>
@@ -701,8 +703,11 @@
     const mathQ = $('mathQ'), mathOpts = $('mathOpts'), mathRewardTag = $('mathRewardTag');
     const feedToast = $('feedToast'), resultModal = $('resultModal');
 
-    // Load saved player name
-    try { nameInp.value = localStorage.getItem('mwArenaName') || ''; } catch(e) {}
+    // Load saved player name (prefer unified MWAuth account)
+    try { nameInp.value = (window.MWAuth && MWAuth.get().name) || localStorage.getItem('mwArenaName') || ''; } catch(e) {}
+    if (window.MWAuth) {
+        MWAuth.onChange(acc => { if (acc.name && !nameInp.value) nameInp.value = acc.name; });
+    }
     const urlRoom = new URLSearchParams(location.search).get('room');
     if (urlRoom) codeInp.value = urlRoom.replace(/\D/g, '').slice(0, 6);
 
@@ -1938,6 +1943,16 @@
     function showMatchResult(res) {
         const me = room.players.find(p => p.slot === mySlot);
         const iWon = me && me.team === res.winTeam;
+        const myRank = res.ranking ? res.ranking.find(r => r.slot === mySlot) : null;
+        if (window.MWAuth) {
+            const solved = myRank ? (myRank.solved || 0) : 0;
+            MWAuth.recordActivity({
+                icon: iWon ? '🏰' : '⚔️',
+                text: `${iWon ? 'Thắng' : 'Chơi'} Đấu Trường ${room.players.length}P (${solved} câu)`,
+                xp: iWon ? 55 + solved * 3 : 20 + solved * 3,
+                statsDelta: { arenaWins: iWon ? 1 : 0, arenaSolved: solved }
+            });
+        }
         $('resTitle').textContent = iWon ? '🏆 CHIẾN THẮNG!' : '💀 THẤT BẠI!';
         $('resTitle').style.color = iWon ? '#ffe500' : '#ff2d78';
         if (iWon) sfx.win();

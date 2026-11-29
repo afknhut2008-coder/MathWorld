@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <script src="auth.js"></script>
     <style>
         :root {
             --bg: #020617;
@@ -782,34 +783,37 @@
     renderAuthBar();
     nameInp.addEventListener('input', () => { userProfile.name = nameInp.value.trim().slice(0, 16); renderAuthBar(); });
 
-    // Google & Facebook Firebase OAuth handlers
+    // Sync with unified MWAuth from homepage (auth.js)
+    function syncFromMWAuth() {
+        if (!window.MWAuth) return;
+        const acc = MWAuth.get();
+        if (acc.name) { userProfile.name = acc.name; if (!nameInp.value) nameInp.value = acc.name; }
+        userProfile.photo = acc.photo || '';
+        userProfile.provider = acc.provider || 'guest';
+        userProfile.wins = acc.stats?.duelWins || userProfile.wins || 0;
+        userProfile.clashes = acc.stats?.duelClashes || userProfile.clashes || 0;
+        renderAuthBar();
+    }
+    if (window.MWAuth) { syncFromMWAuth(); MWAuth.onChange(syncFromMWAuth); }
+
+    // Google & Facebook OAuth via shared MWAuth (auth.js)
     async function triggerSocialLogin(providerName) {
-        if (!FIREBASE_CONFIG) {
-            $('authHelpModal').classList.add('show');
+        if (window.MWAuth) {
+            const r = await MWAuth.login(providerName);
+            if (r.ok) {
+                syncFromMWAuth();
+                setStatus(entryStatus, `✅ Đăng nhập ${providerName === 'google' ? 'Google' : 'Facebook'} thành công!`, 'ok');
+            } else if (r.error) {
+                setStatus(entryStatus, '❌ Lỗi đăng nhập: ' + r.error, 'err');
+            }
             return;
         }
-        try {
-            const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-            const { getAuth, signInWithPopup, GoogleAuthProvider, FacebookAuthProvider } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
-            const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-            const auth = getAuth(app);
-            const prov = providerName === 'google' ? new GoogleAuthProvider() : new FacebookAuthProvider();
-            const res = await signInWithPopup(auth, prov);
-            if (res.user) {
-                userProfile.name = (res.user.displayName || 'Người chơi').slice(0, 16);
-                userProfile.photo = res.user.photoURL || '';
-                userProfile.provider = providerName;
-                nameInp.value = userProfile.name;
-                saveProfile();
-                setStatus(entryStatus, `✅ Đăng nhập ${providerName === 'google' ? 'Google' : 'Facebook'} thành công!`, 'ok');
-            }
-        } catch (err) {
-            setStatus(entryStatus, '❌ Lỗi đăng nhập: ' + (err.message || err), 'err');
-        }
+        $('authHelpModal').classList.add('show');
     }
     $('ggLoginBtn').addEventListener('click', () => triggerSocialLogin('google'));
     $('fbLoginBtn').addEventListener('click', () => triggerSocialLogin('facebook'));
     $('logoutBtn').addEventListener('click', () => {
+        if (window.MWAuth) MWAuth.logout();
         userProfile.provider = 'guest'; userProfile.photo = '';
         saveProfile();
         setStatus(entryStatus, 'Đã đăng xuất về chế độ Khách.', '');
@@ -2402,11 +2406,18 @@
 
     function showResult(res) {
         const iWon = res.winIdx === myIdx;
+        const myClashes = (res.heroes && res.heroes[myIdx]) ? (res.heroes[myIdx].clashWins || 0) : 0;
         if (iWon) userProfile.wins = (userProfile.wins || 0) + 1;
-        if (res.heroes && res.heroes[myIdx]) {
-            userProfile.clashes = (userProfile.clashes || 0) + (res.heroes[myIdx].clashWins || 0);
-        }
+        userProfile.clashes = (userProfile.clashes || 0) + myClashes;
         saveProfile();
+        if (window.MWAuth) {
+            MWAuth.recordActivity({
+                icon: iWon ? '🏆' : '⚡',
+                text: `${iWon ? 'Thắng' : 'Chơi'} 1v1 Duel (${myClashes} Đấu Toán)`,
+                xp: iWon ? 50 + myClashes * 5 : 15 + myClashes * 5,
+                statsDelta: { duelWins: iWon ? 1 : 0, duelClashes: myClashes }
+            });
+        }
         $('resTitle').textContent = iWon ? '🏆 BẠN ĐÃ CHIẾN THẮNG!' : '💀 BẠN ĐÃ THẤT BẠI!';
         $('resTitle').style.color = iWon ? '#ffe500' : '#ff2d78';
         if (iWon) sfx.win();

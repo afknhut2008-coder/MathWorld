@@ -505,6 +505,8 @@ nav .l-short{display:none}
     </div>
 
     <script src="script.js"></script>
+    <script src="auth.js"></script>
+    <script>if (window.MWAuth) MWAuth.mountNavButton('nav .nav-menu');</script>
     <script>
         // Hàm chuyển trang với khả năng chuyển đến tab cụ thể
         function goToPage(page, tabId = null) {
