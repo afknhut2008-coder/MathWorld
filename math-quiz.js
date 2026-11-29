@@ -285,5 +285,68 @@
         };
     }
 
-    window.MWQuiz = { generate };
+    function qVisualRectArea() {
+        const w = ri(4, 12), h = ri(3, 9);
+        const askPerim = Math.random() < 0.5;
+        const ans = askPerim ? 2 * (w + h) : w * h;
+        const svg = `<svg viewBox="0 0 180 86" width="170" height="80" style="background:#020617;border-radius:10px;border:1px solid rgba(0,242,255,0.35)">
+            <rect x="42" y="18" width="96" height="50" fill="rgba(0,242,255,0.14)" stroke="#00f2ff" stroke-width="2.4" rx="3"/>
+            <text x="90" y="14" text-anchor="middle" fill="#ffe500" font-size="12" font-weight="800">${w} cm</text>
+            <text x="148" y="47" fill="#00ff9d" font-size="12" font-weight="800">${h} cm</text>
+        </svg>`;
+        const { opts, ans: ansIdx } = makeNumericOpts(ans, [-6, -4, -2, 2, 4, 6, 8]);
+        return {
+            q: askPerim ? `📏 Tính CHU VI hình chữ nhật (${w} × ${h} cm):` : `📏 Tính DIỆN TÍCH hình chữ nhật (${w} × ${h} cm):`,
+            svg, opts: opts.map(o => o + (askPerim ? ' cm' : ' cm²')), ans: ansIdx
+        };
+    }
+
+    function qVisualCircle() {
+        const r = ri(3, 10);
+        const askDiam = Math.random() < 0.5;
+        const svg = `<svg viewBox="0 0 180 86" width="170" height="80" style="background:#020617;border-radius:10px;border:1px solid rgba(255,229,0,0.35)">
+            <circle cx="90" cy="43" r="30" fill="rgba(255,229,0,0.12)" stroke="#ffe500" stroke-width="2.4"/>
+            <line x1="90" y1="43" x2="120" y2="43" stroke="#ff2d78" stroke-width="2.4"/>
+            <circle cx="90" cy="43" r="3" fill="#fff"/>
+            <text x="105" y="38" text-anchor="middle" fill="#ff6b9a" font-size="11" font-weight="800">R=${r}</text>
+        </svg>`;
+        if (askDiam) {
+            const { opts, ans: ansIdx } = makeNumericOpts(r * 2, [-4, -2, -1, 1, 2, 4]);
+            return { q: `📏 Đường tròn bán kính R = ${r}, ĐƯỜNG KÍNH bằng?`, svg, opts, ans: ansIdx };
+        }
+        const ok = `${r * r}π`;
+        const bad = [`${r * 2}π`, `${r}π`, `${r * r + r}π`];
+        return { q: `📏 Diện tích hình tròn bán kính R = ${r} là?`, svg, ...makeChoiceOpts(ok, bad) };
+    }
+
+    function qVisualPythagoras() {
+        const triples = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15]];
+        const [a, b, c] = pick(triples);
+        const svg = `<svg viewBox="0 0 180 86" width="170" height="80" style="background:#020617;border-radius:10px;border:1px solid rgba(191,95,255,0.4)">
+            <polygon points="36,72 144,72 36,16" fill="rgba(191,95,255,0.14)" stroke="#c084fc" stroke-width="2.4"/>
+            <rect x="36" y="62" width="10" height="10" fill="none" stroke="#ffe500" stroke-width="1.6"/>
+            <text x="24" y="48" fill="#00f2ff" font-size="12" font-weight="800">${a}</text>
+            <text x="88" y="83" fill="#00ff9d" font-size="12" font-weight="800">${b}</text>
+            <text x="98" y="38" fill="#ff2d78" font-size="13" font-weight="900">c = ?</text>
+        </svg>`;
+        const { opts, ans: ansIdx } = makeNumericOpts(c, [-3, -2, -1, 1, 2, 3, 4]);
+        return { q: `📐 Tam giác vuông có 2 cạnh góc vuông ${a} và ${b}. Cạnh huyền c = ?`, svg, opts, ans: ansIdx };
+    }
+
+    const GEO_GENS = [
+        qVisualTriangle,
+        qVisualRectArea,
+        qVisualCircle,
+        qVisualPythagoras,
+        qVisualQuadrant,
+        qGeometryReflex
+    ];
+
+    function generateGeometry() {
+        const res = pick(GEO_GENS)();
+        const ansIdx = typeof res.ans === 'number' ? res.ans : 0;
+        return { q: res.q, svg: res.svg || '', opts: res.opts, ansIdx, ans: res.opts[ansIdx] };
+    }
+
+    window.MWQuiz = { generate, generateGeometry };
 })();
