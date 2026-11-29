@@ -770,6 +770,7 @@
 
     // ================== HYBRID NETWORK (MQTT SIGNALING + AUTO WEBRTC UDP DATACHANNEL) ==================
     const BROKERS = [
+        'wss://mqtt.eclipseprojects.io:443/mqtt',
         'wss://broker.emqx.io:8084/mqtt',
         'wss://broker.hivemq.com:8884/mqtt'
     ];
@@ -919,21 +920,43 @@
         try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e) {}
     }
 
-    function connectBroker(onReady, onFail) {
+    async function saveDuelBroker(code, brokerUrl) {
+        try {
+            if (!window.MWAuth || !MWAuth.getDb) return;
+            const { fs, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(fs, 'rooms', 'duel_' + code), { brokerUrl, updatedAt: Date.now() });
+        } catch (e) {}
+    }
+    async function readDuelBroker(code) {
+        try {
+            if (!window.MWAuth || !MWAuth.getDb) return '';
+            return await Promise.race([
+                (async () => {
+                    const { fs, doc, getDoc } = await MWAuth.getDb();
+                    const snap = await getDoc(doc(fs, 'rooms', 'duel_' + code));
+                    return snap.exists() ? (snap.data().brokerUrl || '') : '';
+                })(),
+                new Promise(r => setTimeout(() => r(''), 1800))
+            ]) || '';
+        } catch (e) { return ''; }
+    }
+
+    function connectBroker(onReady, onFail, preferredUrl) {
         if (typeof mqtt === 'undefined') { onFail('Không tải được thư viện kết nối (kiểm tra mạng).'); return; }
+        const list = preferredUrl ? [preferredUrl, ...BROKERS.filter(b => b !== preferredUrl)] : [...BROKERS];
         let idx = 0, done = false;
         function tryNext() {
             if (done) return;
-            if (idx >= BROKERS.length) { onFail('Không kết nối được máy chủ trung chuyển. Thử lại hoặc đấu Bot AI!'); return; }
-            const url = BROKERS[idx++];
+            if (idx >= list.length) { onFail('Không kết nối được máy chủ trung chuyển. Thử lại hoặc đấu Bot AI!'); return; }
+            const url = list[idx++];
             const cid = 'mwd_' + Math.random().toString(36).slice(2, 10);
             let c;
             try {
-                c = mqtt.connect(url, { clientId: cid, connectTimeout: 6000, reconnectPeriod: 2000, clean: true });
+                c = mqtt.connect(url, { clientId: cid, connectTimeout: 5500, reconnectPeriod: 2000, clean: true });
             } catch (e) { tryNext(); return; }
             const guard = setTimeout(() => {
                 if (!done) { try { c.end(true); } catch(e) {} tryNext(); }
-            }, 6500);
+            }, 6000);
             c.on('connect', () => {
                 if (done) {
                     if (subTopic) c.subscribe(subTopic);
@@ -941,7 +964,7 @@
                 }
                 done = true; clearTimeout(guard);
                 mq = c;
-                onReady(c);
+                onReady(c, url);
             });
             c.on('error', () => {
                 if (!done) { clearTimeout(guard); try { c.end(true); } catch(e) {} tryNext(); }
@@ -955,7 +978,8 @@
         isHost = true; isOffline = false; myIdx = 0;
         const code = String(ri(1000, 9999));
         setStatus(entryStatus, '⏳ Đang kết nối máy chủ & tạo phòng 1v1...', '');
-        connectBroker(client => {
+        connectBroker((client, url) => {
+            saveDuelBroker(code, url);
             subTopic = TOPIC_PREFIX + code + '/c2h';
             pubTopic = TOPIC_PREFIX + code + '/h2c';
             client.subscribe(subTopic, err => {
@@ -1001,13 +1025,14 @@
         }, msg => setStatus(entryStatus, '❌ ' + msg, 'err'));
     });
 
-    $('joinBtn').addEventListener('click', () => {
+    $('joinBtn').addEventListener('click', async () => {
         const code = (codeInp.value || '').replace(/\D/g, '').trim();
         if (code.length < 4) { setStatus(entryStatus, 'Nhập mã phòng 4 số!', 'err'); return; }
         cleanupNet();
         isHost = false; isOffline = false; myIdx = 1;
         let joined = false;
-        setStatus(entryStatus, `⏳ Đang kết nối máy chủ để vào phòng ${code}...`, '');
+        setStatus(entryStatus, `⏳ Đang tìm phòng ${code} & kết nối máy chủ...`, '');
+        const hostBroker = await readDuelBroker(code);
         connectBroker(client => {
             subTopic = TOPIC_PREFIX + code + '/h2c';
             pubTopic = TOPIC_PREFIX + code + '/c2h';
@@ -1043,7 +1068,7 @@
                 }
                 else { onIncomingPacket(data); }
             });
-        }, msg => setStatus(entryStatus, '❌ ' + msg, 'err'));
+        }, msg => setStatus(entryStatus, '❌ ' + msg, 'err'), hostBroker);
     });
 
     $('botBtn').addEventListener('click', () => {

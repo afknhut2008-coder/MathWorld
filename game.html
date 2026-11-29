@@ -522,16 +522,20 @@
         return { dx, dy };
     }
 
-    // ================== CO-OP 2-4P MULTIPLAYER (WSS MQTT) ==================
-    const COOP_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+    // ================== CO-OP 2-4P MULTIPLAYER (WSS MQTT + PORT 443 + FIRESTORE BROKER SYNC) ==================
+    const COOP_BROKERS = [
+        'wss://mqtt.eclipseprojects.io:443/mqtt',
+        'wss://broker.emqx.io:8084/mqtt',
+        'wss://broker.hivemq.com:8884/mqtt'
+    ];
     const myPeerId = 'mt_' + Math.random().toString(36).slice(2, 9);
-    let coop = { active: false, isHost: false, code: '', mq: null, topic: '', mates: new Map(), netAcc: 0, enemyAcc: 0, nextEid: 1 };
+    let coop = { active: false, isHost: false, code: '', mq: null, topic: '', mates: new Map(), netAcc: 0, enemyAcc: 0, nextEid: 1, hbTimer: null, brokerUrl: '' };
 
     function getMyDisplayName() {
         return (window.MWAuth && MWAuth.get().name) || localStorage.getItem('mwArenaName') || ('Khoai ' + ri(10, 99));
     }
     function getMySkin() {
-        return (window.MWAuth && MWAuth.get().skin) || (window.MWSkins ? MWSkins.DEFAULT_EQUIP : {});
+        return (window.MWAuth && MWAuth.get().skin) || (window.MWSkins ? MWSkins.DEFAULT_SKIN : {});
     }
     function coopPub(msg) {
         if (coop.active && coop.mq && coop.mq.connected && coop.topic) {
@@ -539,35 +543,73 @@
         }
     }
     function coopDisconnect() {
+        if (coop.hbTimer) { clearInterval(coop.hbTimer); coop.hbTimer = null; }
         if (coop.mq) { try { coop.mq.end(true); } catch(e) {} coop.mq = null; }
-        coop.active = false; coop.isHost = false; coop.code = ''; coop.topic = ''; coop.mates.clear();
+        coop.active = false; coop.isHost = false; coop.code = ''; coop.topic = ''; coop.brokerUrl = ''; coop.mates.clear();
         $('coopEntry').style.display = 'grid';
         $('coopRoom').style.display = 'none';
         $('coopStatus').textContent = '';
     }
-    function coopConnect(code, asHost) {
+    async function saveRoomBroker(roomKey, brokerUrl) {
+        try {
+            if (!window.MWAuth || !MWAuth.getDb) return;
+            const { fs, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(fs, 'rooms', roomKey), { brokerUrl, updatedAt: Date.now() });
+        } catch (e) {}
+    }
+    async function readRoomBroker(roomKey) {
+        try {
+            if (!window.MWAuth || !MWAuth.getDb) return '';
+            const res = await Promise.race([
+                (async () => {
+                    const { fs, doc, getDoc } = await MWAuth.getDb();
+                    const snap = await getDoc(doc(fs, 'rooms', roomKey));
+                    return snap.exists() ? (snap.data().brokerUrl || '') : '';
+                })(),
+                new Promise(r => setTimeout(() => r(''), 1800))
+            ]);
+            return res || '';
+        } catch (e) { return ''; }
+    }
+    async function coopConnect(code, asHost) {
         if (typeof mqtt === 'undefined') { $('coopStatus').textContent = '❌ Không tải được thư viện mạng!'; return; }
         coopDisconnect();
-        $('coopStatus').textContent = '⏳ Đang kết nối phòng Co-op...';
+        $('coopStatus').textContent = '⏳ Đang kết nối máy chủ Co-op (4G/WiFi)...';
+        let brokers = [...COOP_BROKERS];
+        if (!asHost) {
+            const hostBroker = await readRoomBroker('coop_' + code);
+            if (hostBroker) brokers = [hostBroker, ...brokers.filter(b => b !== hostBroker)];
+        }
         let idx = 0, done = false;
         function tryB() {
             if (done) return;
-            if (idx >= COOP_BROKERS.length) { $('coopStatus').textContent = '❌ Không kết nối được máy chủ Co-op!'; return; }
-            const c = mqtt.connect(COOP_BROKERS[idx++], { clientId: myPeerId + '_' + idx, connectTimeout: 6000, reconnectPeriod: 2000 });
-            const g = setTimeout(() => { if (!done) { try { c.end(true); } catch(e) {} tryB(); } }, 6500);
+            if (idx >= brokers.length) { $('coopStatus').textContent = '❌ Không kết nối được máy chủ Co-op! Kiểm tra mạng rồi thử lại.'; return; }
+            const url = brokers[idx++];
+            const c = mqtt.connect(url, { clientId: myPeerId + '_' + idx + '_' + ri(10, 99), connectTimeout: 5500, reconnectPeriod: 2000, clean: true });
+            const g = setTimeout(() => { if (!done) { try { c.end(true); } catch(e) {} tryB(); } }, 6000);
             c.on('connect', () => {
                 if (done) { if (coop.topic) c.subscribe(coop.topic); return; }
                 done = true; clearTimeout(g);
-                coop.mq = c; coop.active = true; coop.isHost = asHost; coop.code = code;
+                coop.mq = c; coop.active = true; coop.isHost = asHost; coop.code = code; coop.brokerUrl = url;
                 coop.topic = 'mw/mathtato/coop/' + code;
+                if (asHost) saveRoomBroker('coop_' + code, url);
+                const srvTag = url.includes('eclipse') ? 'HTTPS-443' : url.includes('emqx') ? 'EMQX' : 'HiveMQ';
                 c.subscribe(coop.topic, () => {
                     $('coopEntry').style.display = 'none';
                     $('coopRoom').style.display = 'block';
                     $('coopCodeDisp').textContent = code;
                     $('coopStartBtn').style.display = asHost ? 'inline-flex' : 'none';
-                    $('coopStatus').textContent = asHost ? '✅ Đã mở phòng! Gửi mã 4 số cho bạn bè cùng vào.' : '✅ Đã vào phòng Co-op! Đợi chủ phòng bấm Bắt đầu...';
-                    coopPub({ type: 'hello', name: getMyDisplayName(), skin: getMySkin() });
+                    $('coopStatus').textContent = asHost
+                        ? `✅ Đã mở phòng (${srvTag})! Gửi mã ${code} cho bạn bè cùng vào.`
+                        : `✅ Đã vào phòng Co-op (${srvTag})! Đang đồng bộ với chủ phòng...`;
+                    coopPub({ type: asHost ? 'roster' : 'hello', name: getMyDisplayName(), skin: getMySkin() });
                     updateCoopList();
+                    // Lobby heartbeat every 1.5s so late joiners across 4G/WiFi always sync!
+                    if (coop.hbTimer) clearInterval(coop.hbTimer);
+                    coop.hbTimer = setInterval(() => {
+                        if (!coop.active || state.phase !== 'start') return;
+                        coopPub({ type: coop.isHost ? 'roster' : 'hello', name: getMyDisplayName(), skin: getMySkin() });
+                    }, 1500);
                 });
                 c.on('message', (tp, buf) => {
                     if (tp !== coop.topic) return;
