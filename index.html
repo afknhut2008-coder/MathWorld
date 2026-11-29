@@ -303,7 +303,7 @@ nav .l-short{display:none}
             <a href="index.html" class="logo" style="text-decoration:none">
                 MATHWORLD <span>B2</span>
             </a>
-            <ul class="nav-menu"><li><a href="index.html" class="active">🏠 <span class="hide-s">Trang chủ</span></a></li><li class="dd"><button class="dd-btn" type="button" aria-haspopup="true" aria-expanded="false">📚 <span class="l-long">Toán học</span><span class="l-short">Toán</span> <i>▼</i></button><div class="dd-menu"><a href="probability.html"><span>🎲</span>Xác suất<small>P(A|B)</small></a><a href="integral.html"><span>∫</span>Tích phân<small>∫f(x)dx</small></a><a href="geometry.html"><span>📐</span>Oxyz<small>n⃗·u⃗</small></a></div></li><li class="dd"><button class="dd-btn" type="button" aria-haspopup="true" aria-expanded="false">🎮 <span class="l-long">Giải trí</span><span class="l-short">Chơi</span> <i>▼</i></button><div class="dd-menu"><a href="game.html"><span>🎮</span>Game<small>x²+y²=r²</small></a><a href="synth.html"><span>🎹</span>Synth<small>sin(x)♪</small></a><a href="art.html"><span>🎨</span>Art 4K<small>z²+c</small></a></div></li></ul>
+            <ul class="nav-menu"><li><a href="index.html" class="active">🏠 <span class="hide-s">Trang chủ</span></a></li><li class="dd"><button class="dd-btn" type="button" aria-haspopup="true" aria-expanded="false">📚 <span class="l-long">Toán học</span><span class="l-short">Toán</span> <i>▼</i></button><div class="dd-menu"><a href="probability.html"><span>🎲</span>Xác suất<small>P(A|B)</small></a><a href="integral.html"><span>∫</span>Tích phân<small>∫f(x)dx</small></a><a href="geometry.html"><span>📐</span>Oxyz<small>n⃗·u⃗</small></a></div></li><li class="dd"><button class="dd-btn" type="button" aria-haspopup="true" aria-expanded="false">🎮 <span class="l-long">Giải trí</span><span class="l-short">Chơi</span> <i>▼</i></button><div class="dd-menu"><a href="game.html"><span>🎮</span>Game<small>x²+y²=r²</small></a><a href="game-online.html"><span>🏰</span>Đấu trường 2-4P<small>2-4P</small></a><a href="game-duel.html"><span>⚡</span>Đấu 1v1 Hành Động<small>1v1</small></a><a href="synth.html"><span>🎹</span>Synth<small>sin(x)♪</small></a><a href="art.html"><span>🎨</span>Art 4K<small>z²+c</small></a></div></li></ul>
         </div>
     </nav>
 
@@ -450,6 +450,22 @@ nav .l-short{display:none}
                         <ul class="fun-tags"><li>📈 Đạn hàm số</li><li>👑 Boss</li><li>🏫 Chế độ lớp</li></ul>
                         <span class="fun-cta">CHƠI NGAY →</span>
                     </a>
+                    <a class="fun-card" href="game-online.html" style="--ac:#00ff9d;--ac2:#00f2ff">
+                        <span class="fun-glow"></span><span class="badge-new">ONLINE</span>
+                        <div class="fun-top"><canvas class="fun-cv" data-kind="arena"></canvas></div>
+                        <h3>🏰 ĐẤU TRƯỜNG 2–4 NGƯỜI</h3>
+                        <p>Tạo phòng chơi 2, 3 hoặc 4 người (1v1, Hỗn chiến FFA, 2v2). Giải toán nhận vàng, triệu hồi 5 binh chủng lính &amp; chiêu cuối Mưa Đạo Hàm phá nhà địch!</p>
+                        <ul class="fun-tags"><li>🌐 2–4 Người</li><li>🛡️ 5 Loại Lính</li><li>🤖 Có Bot AI</li></ul>
+                        <span class="fun-cta">TẠO PHÒNG NGAY →</span>
+                    </a>
+                    <a class="fun-card" href="game-duel.html" style="--ac:#ff2d78;--ac2:#ffe500">
+                        <span class="fun-glow"></span><span class="badge-new">1v1 MỚI</span>
+                        <div class="fun-top"><canvas class="fun-cv" data-kind="duel"></canvas></div>
+                        <h3>⚡ ĐẤU 1v1 — CHẠM NHAU ĐẤU TOÁN</h3>
+                        <p>Lái Lốp xe di chuyển tự do + dẫn lính đẩy đường. Chạm Tướng địch nổ ra Đấu Toán 1v1: ai giải đúng trước chém 45 dame! Có đạn sin(x), vật phẩm &amp; Siêu chiêu ∫.</p>
+                        <ul class="fun-tags"><li>⚔️ 1v1 Di chuyển</li><li>⚡ Giải trước ăn dame</li><li>🔥 Siêu chiêu ∫</li></ul>
+                        <span class="fun-cta">GIAO TRANH 1v1 →</span>
+                    </a>
                     <a class="fun-card" href="synth.html" style="--ac:#00f2ff;--ac2:#bf5fff">
                         <span class="fun-glow"></span><span class="badge-new">MỚI</span>
                         <div class="fun-top"><canvas class="fun-cv" data-kind="synth"></canvas></div>
@@ -519,7 +535,7 @@ nav .l-short{display:none}
             var init='math';try{init=localStorage.getItem('mwMode')||'math'}catch(e){}
             if(location.hash==='#giai-tri')init='fun';else if(location.hash==='#toan-hoc')init='math';
             setMode(init,false);
-            document.getElementById('rndFun').addEventListener('click',function(){var L=['game.html','synth.html','art.html'];burst(this);var t=L[Math.floor(Math.random()*L.length)];setTimeout(function(){location.href=t},350)});
+            document.getElementById('rndFun').addEventListener('click',function(){var L=['game.html','game-online.html','game-duel.html','synth.html','art.html'];burst(this);var t=L[Math.floor(Math.random()*L.length)];setTimeout(function(){location.href=t},350)});
             document.querySelectorAll('.fun-card').forEach(function(c){c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')})});
             // ===== Xem trước động trên thẻ giải trí =====
             var cvs=[].slice.call(document.querySelectorAll('.fun-cv')),running=false,t0=performance.now(),vis=new Map();
@@ -531,7 +547,16 @@ nav .l-short{display:none}
                 art:function(x,w,h,t){x.globalCompositeOperation='lighter';x.lineWidth=1.1;for(var l=0;l<16;l++){var k=l/15;x.strokeStyle='hsl('+(170+k*160)+',100%,60%)';x.globalAlpha=.55;x.beginPath();for(var j=0;j<=240;j++){var a=j/240*12.566,px=w/2+w*.42*Math.sin(3*a+t*.5+k*1.4),py=h/2+h*.42*Math.sin(4*a)*Math.cos(t*.3);j?x.lineTo(px,py):x.moveTo(px,py)}x.stroke()}x.globalAlpha=1;x.globalCompositeOperation='source-over'},
                 game:function(x,w,h,t){var gy=h*.78;x.strokeStyle='rgba(255,229,0,.5)';x.lineWidth=2;x.beginPath();x.moveTo(0,gy);x.lineTo(w,gy);x.stroke();var r=h*.2,cx=w*.28,cy=gy-r-Math.abs(Math.sin(t*3))*h*.08;
                     x.save();x.translate(cx,cy);x.rotate(t*4);x.fillStyle='#111827';x.strokeStyle='#ffe500';x.lineWidth=3;x.shadowColor='#ffe500';x.shadowBlur=12;x.beginPath();x.arc(0,0,r,0,7);x.fill();x.stroke();x.shadowBlur=0;x.strokeStyle='#ff2d78';for(var i=0;i<8;i++){x.rotate(.785);x.beginPath();x.moveTo(r*.45,0);x.lineTo(r*.85,0);x.stroke()}x.restore();
-                    var S=['+','−','×','÷','=','?','²','√'];x.font='700 20px sans-serif';x.textAlign='center';for(var k=0;k<5;k++){var p=((t*.18+k*.2)%1),px=w*(1.05-p*.7),py=h*.3+Math.sin(p*9+k)*h*.18;x.globalAlpha=Math.min(1,p*4)*.9;x.fillStyle=['#ffe500','#ff2d78','#00f2ff','#00ff9d','#bf5fff'][k];x.fillText(S[(k+Math.floor(t*.4))%8],px,py)}x.globalAlpha=1}
+                    var S=['+','−','×','÷','=','?','²','√'];x.font='700 20px sans-serif';x.textAlign='center';for(var k=0;k<5;k++){var p=((t*.18+k*.2)%1),px=w*(1.05-p*.7),py=h*.3+Math.sin(p*9+k)*h*.18;x.globalAlpha=Math.min(1,p*4)*.9;x.fillStyle=['#ffe500','#ff2d78','#00f2ff','#00ff9d','#bf5fff'][k];x.fillText(S[(k+Math.floor(t*.4))%8],px,py)}x.globalAlpha=1},
+                arena:function(x,w,h,t){var pts=[[w*.14,h*.28,'#00f2ff'],[w*.86,h*.28,'#ff2d78'],[w*.14,h*.74,'#00ff9d'],[w*.86,h*.74,'#ffe500']];
+                    x.strokeStyle='rgba(0,242,255,.16)';x.lineWidth=1;x.beginPath();x.moveTo(pts[0][0],pts[0][1]);x.lineTo(pts[3][0],pts[3][1]);x.moveTo(pts[1][0],pts[1][1]);x.lineTo(pts[2][0],pts[2][1]);x.stroke();
+                    pts.forEach(function(p,i){x.fillStyle='#0a1226';x.strokeStyle=p[2];x.lineWidth=2.5;x.shadowColor=p[2];x.shadowBlur=10;x.beginPath();x.arc(p[0],p[1],13,0,7);x.fill();x.stroke();x.shadowBlur=0;
+                        var q=pts[3-i],pr=((t*.32+i*.25)%1),ux=p[0]+(q[0]-p[0])*pr,uy=p[1]+(q[1]-p[1])*pr;x.fillStyle=p[2];x.beginPath();x.arc(ux,uy,4.5,0,7);x.fill()});
+                    x.fillStyle='#fff';x.font='700 13px sans-serif';x.textAlign='center';x.fillText('⚔️ 2-4P',w/2,h/2+4)},
+                duel:function(x,w,h,t){var p=Math.abs(Math.sin(t*1.6)),x1=w*.22+p*w*.2,x2=w*.78-p*w*.2,cy=h*.52;
+                    x.strokeStyle='rgba(255,229,0,.22)';x.setLineDash([5,5]);x.beginPath();x.arc(w/2,cy,32,0,7);x.stroke();x.setLineDash([]);
+                    [[x1,'#00f2ff','π'],[x2,'#ff2d78','Σ']].forEach(function(o){x.save();x.translate(o[0],cy);x.rotate(t*4);x.fillStyle='#0f172a';x.strokeStyle=o[1];x.lineWidth=3;x.shadowColor=o[1];x.shadowBlur=12;x.beginPath();x.arc(0,0,17,0,7);x.fill();x.stroke();x.shadowBlur=0;x.restore();x.fillStyle='#fff';x.font='800 12px sans-serif';x.textAlign='center';x.fillText(o[2],o[0],cy+4)});
+                    if(p>.75){x.fillStyle='#ffe500';x.font='900 18px sans-serif';x.fillText('⚡',w/2,cy-22)}}
             };
             function frame(now){if(!running)return;var t=(now-t0)/1000,any=false;cvs.forEach(function(c){if(!vis.get(c)||!c.offsetParent)return;any=true;if(!fit(c))return;var x=c.getContext('2d');x.clearRect(0,0,c.clientWidth,c.clientHeight);DRAW[c.dataset.kind](x,c.clientWidth,c.clientHeight,t)});if(any&&!reduce)requestAnimationFrame(frame);else running=false}
             var io=new IntersectionObserver(function(es){es.forEach(function(e){vis.set(e.target,e.isIntersecting)});startPreviews()},{threshold:.05});cvs.forEach(function(c){io.observe(c);vis.set(c,false)});

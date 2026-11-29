@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>MathWorld Arena — Đấu Trường Toán Online (2–4 Người)</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <style>
+        :root {
+            --bg-deep: #020617;
+            --panel-bg: rgba(8, 14, 30, 0.92);
+            --cyan: #00f2ff;
+            --pink: #ff2d78;
+            --green: #00ff9d;
+            --gold: #ffe500;
+            --purple: #bf5fff;
+            --border-soft: rgba(0, 242, 255, 0.22);
+        }
+        * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background: var(--bg-deep); color: #e2e8f0;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            overflow-x: hidden;
+        }
+        body.in-match { overflow: hidden; }
+
+        /* ===== TOP HEADER (LOBBY + MATCH) ===== */
+        .arena-shell {
+            display: flex; flex-direction: column;
+            min-height: 100vh; width: 100%;
+            background:
+                radial-gradient(circle at 15% 15%, rgba(0,242,255,0.08), transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(255,45,120,0.08), transparent 42%),
+                #020617;
+        }
+        body.in-match .arena-shell { height: 100dvh; overflow: hidden; }
+
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px; padding: 8px 14px;
+            background: rgba(4, 9, 22, 0.9);
+            border-bottom: 1px solid var(--border-soft);
+            backdrop-filter: blur(10px);
+            z-index: 30; flex-shrink: 0;
+        }
+        .brand {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Orbitron', monospace; font-weight: 900;
+            font-size: clamp(0.8rem, 2.2vw, 1.05rem);
+            letter-spacing: 1.5px; color: #fff; text-decoration: none;
+        }
+        .brand span {
+            background: linear-gradient(90deg, var(--cyan), var(--pink));
+            -webkit-background-clip: text; background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .pill-btn {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 6px 12px; border-radius: 999px;
+            border: 1px solid var(--border-soft);
+            background: rgba(0, 242, 255, 0.08);
+            color: var(--cyan); text-decoration: none;
+            font: 700 0.72rem 'Orbitron', monospace;
+            cursor: pointer; transition: 0.2s;
+        }
+        .pill-btn:hover { background: rgba(0, 242, 255, 0.18); transform: translateY(-1px); }
+        .pill-btn.danger { border-color: rgba(255,45,120,0.45); color: #ff7aa8; background: rgba(255,45,120,0.1); }
+        .pill-btn.danger:hover { background: rgba(255,45,120,0.22); }
+
+        /* ===== LOBBY VIEW ===== */
+        #lobbyView {
+            flex: 1; display: flex; align-items: center; justify-content: center;
+            padding: 18px 14px 32px;
+        }
+        .lobby-card {
+            width: 100%; max-width: 860px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-soft);
+            border-radius: 24px;
+            padding: 24px 22px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6), 0 0 40px rgba(0,242,255,0.08);
+        }
+        .lobby-hero { text-align: center; margin-bottom: 20px; }
+        .lobby-badge {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 5px 14px; border-radius: 999px;
+            background: rgba(255,229,0,0.12); border: 1px solid rgba(255,229,0,0.35);
+            color: var(--gold); font: 700 0.7rem 'Orbitron', monospace; letter-spacing: 1.5px;
+            margin-bottom: 10px;
+        }
+        .lobby-hero h1 {
+            margin: 0 0 6px; font-family: 'Orbitron', monospace;
+            font-size: clamp(1.3rem, 4vw, 2rem); letter-spacing: 2px;
+            background: linear-gradient(90deg, #fff, var(--cyan), var(--gold));
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .lobby-hero p { margin: 0; font-size: 0.86rem; color: #94a3b8; }
+
+        .lobby-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+        }
+        @media (max-width: 720px) { .lobby-grid { grid-template-columns: 1fr; } }
+
+        .box {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px; padding: 16px;
+        }
+        .box h3 {
+            margin: 0 0 12px; font-family: 'Orbitron', monospace;
+            font-size: 0.85rem; letter-spacing: 1px; color: var(--cyan);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .field { margin-bottom: 12px; }
+        .field label {
+            display: block; font-size: 0.74rem; color: #94a3b8; margin-bottom: 5px; font-weight: 600;
+        }
+        .inp, .sel {
+            width: 100%; padding: 10px 12px; border-radius: 12px;
+            border: 1px solid rgba(0,242,255,0.28);
+            background: rgba(2, 6, 23, 0.8); color: #fff;
+            font: 600 0.9rem 'Be Vietnam Pro', sans-serif;
+            outline: none; transition: 0.2s;
+        }
+        .inp:focus, .sel:focus { border-color: var(--cyan); box-shadow: 0 0 14px rgba(0,242,255,0.2); }
+        .inp-code {
+            font-family: 'JetBrains Mono', monospace; font-size: 1.15rem;
+            letter-spacing: 4px; text-align: center; text-transform: uppercase;
+        }
+
+        .btn {
+            width: 100%; padding: 12px 16px; border-radius: 14px; border: none;
+            font: 800 0.85rem 'Orbitron', monospace; letter-spacing: 1px;
+            cursor: pointer; transition: 0.2s; display: inline-flex;
+            align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--cyan), #10b981); color: #020617;
+            box-shadow: 0 6px 24px rgba(0,242,255,0.25);
+        }
+        .btn-primary:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn-pink {
+            background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff;
+            box-shadow: 0 6px 24px rgba(255,45,120,0.25);
+        }
+        .btn-pink:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn-gold {
+            background: linear-gradient(135deg, var(--gold), #ff8c00); color: #020617;
+            box-shadow: 0 6px 24px rgba(255,229,0,0.25);
+        }
+        .btn-gold:hover { filter: brightness(1.1); transform: translateY(-2px); }
+        .btn-ghost {
+            background: rgba(255,255,255,0.06); color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.14);
+        }
+        .btn-ghost:hover { background: rgba(255,255,255,0.12); }
+
+        .join-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+        .join-row .btn { width: auto; padding: 0 18px; }
+
+        .status-msg {
+            margin-top: 10px; font-size: 0.78rem; min-height: 20px;
+            color: #94a3b8; text-align: center;
+        }
+        .status-msg.ok { color: var(--green); }
+        .status-msg.err { color: #ff6b9a; }
+
+        /* Room Waiting View */
+        #roomPanel { display: none; }
+        .room-banner {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+            gap: 12px; padding: 14px 16px; border-radius: 16px;
+            background: linear-gradient(135deg, rgba(0,242,255,0.12), rgba(191,95,255,0.12));
+            border: 1px solid rgba(0,242,255,0.35); margin-bottom: 16px;
+        }
+        .room-code-big {
+            font-family: 'JetBrains Mono', monospace; font-size: 1.8rem; font-weight: 800;
+            letter-spacing: 6px; color: var(--gold); text-shadow: 0 0 14px rgba(255,229,0,0.4);
+        }
+        .slots-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px;
+        }
+        @media (max-width: 560px) { .slots-grid { grid-template-columns: 1fr; } }
+        .slot-card {
+            display: flex; align-items: center; gap: 10px;
+            padding: 12px; border-radius: 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.1);
+            position: relative;
+        }
+        .slot-card.filled { border-color: var(--sc, var(--cyan)); background: rgba(255,255,255,0.05); }
+        .slot-dot {
+            width: 34px; height: 34px; border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; font-weight: 800; color: #020617;
+            background: var(--sc, #334155); flex-shrink: 0;
+        }
+        .slot-info { flex: 1; min-width: 0; }
+        .slot-name { font-weight: 700; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .slot-meta { font-size: 0.7rem; color: #94a3b8; }
+        .slot-kick {
+            background: rgba(255,45,120,0.15); border: 1px solid rgba(255,45,120,0.4);
+            color: #ff7aa8; border-radius: 8px; padding: 4px 8px;
+            font-size: 0.7rem; cursor: pointer;
+        }
+
+        .unit-preview-strip {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px;
+        }
+        @media (max-width: 640px) { .unit-preview-strip { grid-template-columns: repeat(3, 1fr); } }
+        .up-item {
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px; padding: 8px 6px; text-align: center; font-size: 0.7rem;
+        }
+        .up-item .ico { font-size: 1.35rem; display: block; margin-bottom: 2px; }
+        .up-item b { display: block; color: #fff; font-size: 0.72rem; }
+        .up-item small { color: var(--gold); font-family: 'JetBrains Mono', monospace; }
+
+        /* ===== MATCH VIEW ===== */
+        #matchView {
+            display: none; flex: 1; flex-direction: column; min-height: 0; overflow: hidden;
+        }
+        .match-hud-top {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 8px; padding: 6px 12px;
+            background: rgba(6, 12, 26, 0.9);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;
+            flex-wrap: wrap; flex-shrink: 0;
+        }
+        .hud-stats { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .hud-pill {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 3px 9px; border-radius: 8px;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09);
+        }
+        .hud-gold { color: var(--gold); border-color: rgba(255,229,0,0.3); }
+        .hud-hp { color: #ff6b9a; border-color: rgba(255,45,120,0.3); }
+        .hud-combo { color: var(--green); border-color: rgba(0,255,157,0.3); }
+
+        .arena-stage {
+            flex: 1; position: relative; min-height: 180px; overflow: hidden;
+            background: #050b18;
+        }
+        #arenaCanvas {
+            width: 100%; height: 100%; display: block;
+        }
+        .emote-bar {
+            position: absolute; top: 8px; right: 8px; display: flex; gap: 4px; z-index: 10;
+        }
+        .emote-btn {
+            background: rgba(4, 10, 24, 0.75); border: 1px solid rgba(255,255,255,0.16);
+            color: #fff; border-radius: 10px; padding: 4px 8px; font-size: 0.75rem;
+            cursor: pointer; backdrop-filter: blur(6px);
+        }
+        .emote-btn:hover { border-color: var(--cyan); background: rgba(0,242,255,0.18); }
+
+        .feed-toast {
+            position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+            background: rgba(4,10,24,0.85); border: 1px solid rgba(0,242,255,0.35);
+            padding: 5px 14px; border-radius: 999px; font-size: 0.74rem; color: #fff;
+            pointer-events: none; opacity: 0; transition: opacity 0.25s; z-index: 12;
+            white-space: nowrap;
+        }
+        .feed-toast.show { opacity: 1; }
+
+        /* ===== BOTTOM CONTROL DOCK (MATH + TROOPS) ===== */
+        .dock {
+            display: grid; grid-template-columns: minmax(260px, 1fr) minmax(320px, 1.45fr);
+            gap: 10px; padding: 8px 10px max(8px, env(safe-area-inset-bottom, 8px));
+            background: rgba(5, 10, 22, 0.96);
+            border-top: 1px solid var(--border-soft);
+            flex-shrink: 0; z-index: 20;
+        }
+        @media (max-width: 820px) {
+            .dock { grid-template-columns: 1fr; gap: 6px; padding: 6px 8px; }
+        }
+
+        .math-box {
+            background: rgba(0, 242, 255, 0.05);
+            border: 1px solid rgba(0, 242, 255, 0.25);
+            border-radius: 14px; padding: 8px 10px;
+            display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .math-head {
+            display: flex; align-items: center; justify-content: space-between;
+            font-size: 0.72rem; color: #94a3b8; margin-bottom: 4px;
+        }
+        .math-q {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(0.95rem, 2.4vw, 1.2rem); font-weight: 800;
+            color: #fff; text-align: center; margin: 2px 0 6px;
+        }
+        .math-opts {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+        }
+        .math-opt {
+            padding: 8px 4px; border-radius: 10px;
+            border: 1px solid rgba(0,242,255,0.28);
+            background: rgba(0,242,255,0.09); color: #fff;
+            font: 700 0.86rem 'JetBrains Mono', monospace;
+            cursor: pointer; transition: 0.12s;
+        }
+        .math-opt:hover:not(:disabled) { background: rgba(0,242,255,0.24); transform: translateY(-1px); }
+        .math-opt.ok { background: rgba(0,255,157,0.35); border-color: var(--green); color: #fff; }
+        .math-opt.bad { background: rgba(255,45,120,0.35); border-color: var(--pink); color: #fff; }
+
+        .army-box {
+            display: flex; flex-direction: column; gap: 6px; justify-content: space-between;
+        }
+        .army-top-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+        }
+        .target-row {
+            display: flex; align-items: center; gap: 4px; flex-wrap: wrap;
+            font-size: 0.7rem; color: #94a3b8;
+        }
+        .tgt-btn {
+            padding: 3px 8px; border-radius: 8px;
+            border: 1px solid rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.04); color: #cbd5e1;
+            font: 700 0.68rem 'Be Vietnam Pro', sans-serif;
+            cursor: pointer;
+        }
+        .tgt-btn.on {
+            border-color: var(--tc, var(--cyan));
+            background: rgba(255,255,255,0.14); color: #fff;
+            box-shadow: 0 0 10px rgba(0,242,255,0.2);
+        }
+        .special-row { display: flex; gap: 6px; }
+        .sp-btn {
+            padding: 4px 10px; border-radius: 9px;
+            border: 1px solid rgba(255,229,0,0.38);
+            background: rgba(255,229,0,0.1); color: var(--gold);
+            font: 700 0.7rem 'JetBrains Mono', monospace;
+            cursor: pointer; transition: 0.15s;
+        }
+        .sp-btn.ult { border-color: rgba(191,95,255,0.5); color: #e2b8ff; background: rgba(191,95,255,0.14); }
+        .sp-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .sp-btn:hover:not(:disabled) { filter: brightness(1.2); transform: translateY(-1px); }
+
+        .unit-bar {
+            display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+        }
+        .unit-btn {
+            position: relative; padding: 6px 4px; border-radius: 12px;
+            border: 1px solid rgba(255,255,255,0.14);
+            background: rgba(255,255,255,0.04); color: #fff;
+            cursor: pointer; transition: 0.15s; text-align: center;
+            display: flex; flex-direction: column; align-items: center; gap: 1px;
+        }
+        .unit-btn.can {
+            border-color: rgba(0,242,255,0.45);
+            background: linear-gradient(180deg, rgba(0,242,255,0.14), rgba(0,242,255,0.04));
+        }
+        .unit-btn.can:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(0,242,255,0.22); }
+        .unit-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+        .unit-btn .u-ico { font-size: 1.25rem; line-height: 1.1; }
+        .unit-btn .u-name { font-size: 0.66rem; font-weight: 700; }
+        .unit-btn .u-cost { font-size: 0.68rem; font-family: 'JetBrains Mono', monospace; color: var(--gold); }
+        .unit-btn .u-key {
+            position: absolute; top: 3px; left: 5px;
+            font: 700 0.56rem 'JetBrains Mono', monospace; color: rgba(255,255,255,0.45);
+        }
+
+        /* ===== GAME OVER MODAL ===== */
+        .modal-bg {
+            position: fixed; inset: 0; background: rgba(2,6,23,0.82);
+            backdrop-filter: blur(8px); display: none;
+            align-items: center; justify-content: center; z-index: 60; padding: 16px;
+        }
+        .modal-bg.show { display: flex; }
+        .modal-box {
+            width: 100%; max-width: 480px; background: #0a1226;
+            border: 1px solid var(--cyan); border-radius: 22px; padding: 22px;
+            text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+        }
+        .modal-box h2 {
+            margin: 0 0 6px; font-family: 'Orbitron', monospace;
+            font-size: 1.45rem; color: var(--gold);
+        }
+        .rank-list { text-align: left; margin: 14px 0 18px; display: flex; flex-direction: column; gap: 8px; }
+        .rank-row {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 9px 12px; border-radius: 12px;
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+            font-size: 0.82rem;
+        }
+    </style>
+</head>
+<body>
+<div class="arena-shell">
+    <!-- TOP BAR -->
+    <header class="topbar">
+        <a href="index.html#giai-tri" class="brand">⚔️ MATHWORLD <span>ARENA</span></a>
+        <div class="top-actions">
+            <button class="pill-btn" id="sfxToggle" type="button">🔊 Âm thanh</button>
+            <a class="pill-btn" href="game-duel.html" style="border-color:rgba(255,229,0,0.45);color:#ffe500">⚡ Đấu 1v1 Hành Động</a>
+            <a class="pill-btn" href="game.html">🎮 Bản Phiêu Lưu</a>
+            <a class="pill-btn" href="index.html#giai-tri">🏠 Trang chủ</a>
+            <button class="pill-btn danger" id="leaveMatchBtn" type="button" style="display:none">✖ Thoát trận</button>
+        </div>
+    </header>
+
+    <!-- LOBBY VIEW -->
+    <main id="lobbyView">
+        <div class="lobby-card">
+            <div class="lobby-hero">
+                <div class="lobby-badge">⚡ ONLINE MULTIPLAYER · 2–4 NGƯỜI · KHÔNG CẦN TẠO TÀI KHOẢN</div>
+                <h1>ĐẤU TRƯỜNG TOÁN PHIÊU LƯU</h1>
+                <p>Giải Toán nhanh nhận Vàng 🪙 → Triệu hồi 5 binh chủng lính → Phá hủy căn cứ đối thủ!</p>
+            </div>
+
+            <!-- STEP 1: CREATE / JOIN / BOT -->
+            <div id="entryPanel">
+                <div class="lobby-grid">
+                    <div class="box">
+                        <h3>🧑‍🚀 Hồ Sơ &amp; Tạo Phòng</h3>
+                        <div class="field">
+                            <label for="nameInp">Tên hiển thị của bạn</label>
+                            <input class="inp" id="nameInp" maxlength="16" placeholder="VD: Minh Nhựt 12B2">
+                        </div>
+                        <div class="field">
+                            <label for="diffSel">Cấp độ câu hỏi Toán</label>
+                            <select class="sel" id="diffSel">
+                                <option value="basic">🟢 Cơ bản (+ − × ÷ tính nhanh)</option>
+                                <option value="mid" selected>🟡 Nâng cao (+ − × ÷, Lũy thừa, Căn bậc 2)</option>
+                                <option value="pro">🔴 Lớp 12 (Đạo hàm, Tích phân, Logarit, Hỗn hợp)</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-primary" id="createRoomBtn" type="button">🌐 TẠO PHÒNG ONLINE (2–4 NGƯỜI)</button>
+                        <div style="height:8px"></div>
+                        <button class="btn btn-gold" id="soloBotBtn" type="button">🤖 CHƠI THỬ NGAY VỚI BOT (OFFLINE)</button>
+                    </div>
+
+                    <div class="box">
+                        <h3>🔑 Vào Phòng Bạn Bè</h3>
+                        <div class="field">
+                            <label for="codeInp">Nhập mã phòng 4 số do chủ phòng gửi</label>
+                            <div class="join-row">
+                                <input class="inp inp-code" id="codeInp" maxlength="6" placeholder="4829" inputmode="numeric">
+                                <button class="btn btn-pink" id="joinRoomBtn" type="button">VÀO →</button>
+                            </div>
+                        </div>
+                        <div style="font-size:0.76rem;color:#94a3b8;line-height:1.6;margin-top:10px">
+                            💡 <b>Mẹo chơi chung:</b><br>
+                            • 1 người bấm <b>Tạo phòng</b> rồi bấm <b>Copy link mời</b> gửi qua Zalo/Messenger.<br>
+                            • Hỗ trợ <b>2 người (1v1)</b>, <b>3 người (Tam quốc)</b>, <b>4 người (Tự do hoặc 2v2)</b>.<br>
+                            • Thiếu người? Chủ phòng bấm <b>+ Thêm Bot</b> để lấp chỗ trống!
+                        </div>
+                    </div>
+                </div>
+                <div class="status-msg" id="entryStatus"></div>
+
+                <div class="unit-preview-strip">
+                    <div class="up-item"><span class="ico">🗡️</span><b>Kiếm sĩ</b><small>20🪙 · Nhanh</small></div>
+                    <div class="up-item"><span class="ico">🏹</span><b>Cung thủ</b><small>35🪙 · Tầm xa</small></div>
+                    <div class="up-item"><span class="ico">🛡️</span><b>Vệ binh</b><small>55🪙 · Trâu máu</small></div>
+                    <div class="up-item"><span class="ico">🪄</span><b>Pháp sư ∫</b><small>75🪙 · Nổ lan</small></div>
+                    <div class="up-item"><span class="ico">👑</span><b>Chiến xa Σ</b><small>130🪙 · Phá nhà</small></div>
+                </div>
+            </div>
+
+            <!-- STEP 2: WAITING ROOM -->
+            <div id="roomPanel">
+                <div class="room-banner">
+                    <div>
+                        <div style="font-size:0.72rem;color:#94a3b8;font-weight:700">MÃ PHÒNG CỦA BẠN</div>
+                        <div class="room-code-big" id="roomCodeDisp">----</div>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+                        <button class="pill-btn" id="copyCodeBtn" type="button">📋 Copy mã</button>
+                        <button class="pill-btn" id="copyLinkBtn" type="button">🔗 Copy link mời</button>
+                        <button class="pill-btn danger" id="leaveRoomBtn" type="button">🚪 Rời phòng</button>
+                    </div>
+                </div>
+
+                <div class="slots-grid" id="slotsGrid"></div>
+
+                <div class="lobby-grid" style="margin-bottom:14px">
+                    <div class="field" style="margin:0">
+                        <label for="roomModeSel">Chế độ chiến đấu</label>
+                        <select class="sel" id="roomModeSel">
+                            <option value="ffa">⚔️ Hỗn chiến tự do (FFA — 2, 3 hoặc 4 người)</option>
+                            <option value="2v2">🤝 Đấu đội 2v2 (Trái vs Phải — cần đủ 4 người)</option>
+                        </select>
+                    </div>
+                    <div class="field" style="margin:0">
+                        <label for="roomDiffSel">Độ khó Toán</label>
+                        <select class="sel" id="roomDiffSel">
+                            <option value="basic">🟢 Cơ bản (+ − × ÷)</option>
+                            <option value="mid">🟡 Nâng cao (Lũy thừa, Căn)</option>
+                            <option value="pro">🔴 Lớp 12 (Đạo hàm, Tích phân, Log)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap" id="hostControls">
+                    <button class="btn btn-ghost" id="addBotBtn" type="button" style="flex:1;min-width:160px">🤖 + THÊM BOT</button>
+                    <button class="btn btn-primary" id="startMatchBtn" type="button" style="flex:2;min-width:220px">🚀 BẮT ĐẦU TRẬN ĐẤU</button>
+                </div>
+                <div class="status-msg" id="roomStatus"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MATCH VIEW -->
+    <section id="matchView">
+        <div class="match-hud-top">
+            <div class="hud-stats">
+                <span class="hud-pill hud-gold">🪙 <b id="hudGold">0</b> <small id="hudIncome">(+3/s)</small></span>
+                <span class="hud-pill hud-hp">🏰 <b id="hudHp">500</b>/<span id="hudMaxHp">500</span></span>
+                <span class="hud-pill hud-combo">🔥 Combo <b id="hudCombo">x1</b></span>
+                <span class="hud-pill">🧠 Đúng: <b id="hudSolved">0</b></span>
+            </div>
+            <div class="hud-stats">
+                <span class="hud-pill">⏱️ <b id="hudTime">00:00</b></span>
+                <span class="hud-pill" id="hudModeTag">⚔️ FFA</span>
+            </div>
+        </div>
+
+        <div class="arena-stage">
+            <canvas id="arenaCanvas"></canvas>
+            <div class="feed-toast" id="feedToast"></div>
+            <div class="emote-bar">
+                <button class="emote-btn" data-em="⚔️ Xông lên!">⚔️</button>
+                <button class="emote-btn" data-em="🔥 Quá cháy!">🔥</button>
+                <button class="emote-btn" data-em="🧠 Dễ ợt!">🧠</button>
+                <button class="emote-btn" data-em="😱 Cứu tôi!">😱</button>
+            </div>
+        </div>
+
+        <div class="dock">
+            <div class="math-box">
+                <div class="math-head">
+                    <span>🧮 GIẢI TOÁN NHẬN VÀNG</span>
+                    <span id="mathRewardTag" style="color:var(--gold);font-weight:700">+20🪙</span>
+                </div>
+                <div class="math-q" id="mathQ">Đang tải câu hỏi...</div>
+                <div class="math-opts" id="mathOpts"></div>
+            </div>
+
+            <div class="army-box">
+                <div class="army-top-row">
+                    <div class="target-row" id="targetRow">
+                        <span>🎯 Đánh:</span>
+                    </div>
+                    <div class="special-row">
+                        <button class="sp-btn" id="upgradeBtn" type="button" title="Nâng cấp nhà chính (+HP & +Vàng/s)">🔧 Nâng nhà (75🪙)</button>
+                        <button class="sp-btn ult" id="ultBtn" type="button" title="Gây sát thương toàn bộ lính địch">⚡ Mưa d/dx (100🪙)</button>
+                    </div>
+                </div>
+                <div class="unit-bar" id="unitBar"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- GAME OVER MODAL -->
+    <div class="modal-bg" id="resultModal">
+        <div class="modal-box">
+            <h2 id="resTitle">🏆 CHIẾN THẮNG!</h2>
+            <div id="resSub" style="font-size:0.84rem;color:#94a3b8"></div>
+            <div class="rank-list" id="rankList"></div>
+            <div style="display:flex;gap:10px">
+                <button class="btn btn-primary" id="rematchBtn" type="button">🔄 VỀ PHÒNG CHỜ</button>
+                <button class="btn btn-ghost" id="exitResultBtn" type="button">🏠 SẢNH CHÍNH</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function(){
+    'use strict';
+
+    // ================== CONSTANTS ==================
+    const WORLD_W = 1000, WORLD_H = 620;
+    const PEER_PREFIX = 'mw-arena-v1-';
+    const PLAYER_COLORS = ['#00f2ff', '#ff2d78', '#00ff9d', '#ffe500'];
+    const PLAYER_BADGES = ['⚡', '🔥', '🌿', '👑'];
+    const BOT_NAMES = ['Bot Gauss', 'Bot Euler', 'Bot Newton', 'Bot Cauchy'];
+
+    const UNITS = [
+        { id: 'sword',  name: 'Kiếm sĩ',   ico: '🗡️', key: 'Q', cost: 20,  hp: 70,  dmg: 14, range: 28,  speed: 82, cd: 0.72, r: 13, aoe: 0,  baseMul: 1.0 },
+        { id: 'archer', name: 'Cung thủ',  ico: '🏹', key: 'W', cost: 35,  hp: 45,  dmg: 16, range: 160, speed: 70, cd: 1.05, r: 12, aoe: 0,  baseMul: 1.0, ranged: true },
+        { id: 'tank',   name: 'Vệ binh',   ico: '🛡️', key: 'E', cost: 55,  hp: 190, dmg: 12, range: 30,  speed: 48, cd: 1.05, r: 17, aoe: 0,  baseMul: 1.1 },
+        { id: 'mage',   name: 'Pháp sư ∫', ico: '🪄', key: 'R', cost: 75,  hp: 68,  dmg: 26, range: 145, speed: 58, cd: 1.45, r: 14, aoe: 64, baseMul: 1.0, ranged: true },
+        { id: 'titan',  name: 'Chiến xa Σ',ico: '👑', key: 'T', cost: 130, hp: 360, dmg: 42, range: 42,  speed: 40, cd: 1.35, r: 22, aoe: 36, baseMul: 1.8 }
+    ];
+    const UNIT_MAP = Object.fromEntries(UNITS.map(u => [u.id, u]));
+
+    // ================== AUDIO (Web Audio API) ==================
+    let audioCtx = null, sfxOn = true;
+    function beep(freq, dur, type='sine', vol=0.09) {
+        if (!sfxOn) return;
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.value = freq;
+            g.gain.setValueAtTime(vol, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(); o.stop(audioCtx.currentTime + dur);
+        } catch(e) {}
+    }
+    const sfx = {
+        ok: () => { beep(780, 0.07, 'sine', 0.08); setTimeout(() => beep(1040, 0.09, 'sine', 0.08), 55); },
+        bad: () => beep(210, 0.18, 'sawtooth', 0.08),
+        spawn: () => beep(520, 0.07, 'triangle', 0.07),
+        ult: () => { beep(300, 0.15, 'sawtooth', 0.1); setTimeout(() => beep(640, 0.2, 'square', 0.09), 90); },
+        win: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => beep(f, 0.16, 'triangle', 0.1), i * 100)); }
+    };
+
+    // ================== MATH GENERATOR ==================
+    function ri(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+    function genQuestion(diff) {
+        const pools = {
+            basic: ['add', 'sub', 'mul', 'div'],
+            mid: ['add', 'sub', 'mul', 'div', 'pow', 'sqrt'],
+            pro: ['mul', 'pow', 'sqrt', 'log', 'deriv', 'integ']
+        };
+        const list = pools[diff] || pools.mid;
+        const t = list[ri(0, list.length - 1)];
+        let q = '', ans = 0;
+        if (t === 'add') { const a = ri(6, 45), b = ri(6, 45); ans = a + b; q = `${a} + ${b} = ?`; }
+        else if (t === 'sub') { const a = ri(18, 85), b = ri(5, a - 1); ans = a - b; q = `${a} − ${b} = ?`; }
+        else if (t === 'mul') { const a = ri(3, 14), b = ri(3, 12); ans = a * b; q = `${a} × ${b} = ?`; }
+        else if (t === 'div') { const b = ri(2, 12); ans = ri(2, 15); q = `${b * ans} ÷ ${b} = ?`; }
+        else if (t === 'pow') { const a = ri(2, 9), b = a <= 4 ? ri(2, 3) : 2; ans = Math.pow(a, b); q = `${a}^${b} = ?`; }
+        else if (t === 'sqrt') { ans = ri(3, 16); q = `√${ans * ans} = ?`; }
+        else if (t === 'log') {
+            const base = [2, 3, 10][ri(0, 2)];
+            ans = base === 10 ? ri(1, 4) : ri(2, 5);
+            const val = Math.pow(base, ans);
+            q = base === 10 ? `log(${val}) = ?` : `log_${base}(${val}) = ?`;
+        }
+        else if (t === 'deriv') {
+            const c = ri(1, 4), n = ri(2, 4), x0 = ri(1, 3);
+            ans = c * n * Math.pow(x0, n - 1);
+            q = `(${c === 1 ? '' : c}x^${n})' tại x=${x0} = ?`;
+        }
+        else if (t === 'integ') {
+            const n = ri(1, 3), k = (n + 1) * ri(1, 3);
+            ans = k / (n + 1);
+            q = `∫₀¹ ${k}x^${n} dx = ?`;
+        }
+
+        const opts = new Set([ans]);
+        let guard = 0;
+        while (opts.size < 4 && guard++ < 40) {
+            const delta = (Math.random() > 0.5 ? 1 : -1) * ri(1, Math.max(4, Math.round(Math.abs(ans) * 0.25) + 3));
+            const cand = ans + delta;
+            if (cand >= 0 && cand !== ans) opts.add(cand);
+        }
+        while (opts.size < 4) opts.add(ans + opts.size + 1);
+        const arr = Array.from(opts).sort(() => Math.random() - 0.5);
+        return { q, ans, opts: arr };
+    }
+
+    // ================== DOM ==================
+    const $ = id => document.getElementById(id);
+    const lobbyView = $('lobbyView'), matchView = $('matchView');
+    const entryPanel = $('entryPanel'), roomPanel = $('roomPanel');
+    const nameInp = $('nameInp'), diffSel = $('diffSel'), codeInp = $('codeInp');
+    const entryStatus = $('entryStatus'), roomStatus = $('roomStatus');
+    const roomCodeDisp = $('roomCodeDisp'), slotsGrid = $('slotsGrid');
+    const roomModeSel = $('roomModeSel'), roomDiffSel = $('roomDiffSel');
+    const hostControls = $('hostControls'), leaveMatchBtn = $('leaveMatchBtn');
+    const canvas = $('arenaCanvas'), ctx = canvas.getContext('2d');
+    const unitBar = $('unitBar'), targetRow = $('targetRow');
+    const mathQ = $('mathQ'), mathOpts = $('mathOpts'), mathRewardTag = $('mathRewardTag');
+    const feedToast = $('feedToast'), resultModal = $('resultModal');
+
+    // Load saved player name
+    try { nameInp.value = localStorage.getItem('mwArenaName') || ''; } catch(e) {}
+    const urlRoom = new URLSearchParams(location.search).get('room');
+    if (urlRoom) codeInp.value = urlRoom.replace(/\D/g, '').slice(0, 6);
+
+    function setStatus(el, msg, cls='') { el.textContent = msg; el.className = 'status-msg ' + cls; }
+    let toastTimer = null;
+    function showToast(msg) {
+        feedToast.textContent = msg; feedToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => feedToast.classList.remove('show'), 2400);
+    }
+
+    // ================== NETWORK & ROOM STATE ==================
+    let peer = null;
+    let hostConn = null;          // for clients
+    let clientConns = new Map();  // peerId -> DataConnection (for host)
+    let isHost = false;
+    let isOffline = false;
+    let mySlot = 0;
+    let roomCode = '';
+
+    let room = {
+        code: '',
+        mode: 'ffa',       // 'ffa' | '2v2'
+        diff: 'mid',       // 'basic' | 'mid' | 'pro'
+        status: 'lobby',   // 'lobby' | 'playing' | 'ended'
+        players: []        // [{ slot, id, name, isBot, team, color }]
+    };
+
+    function getMyName() {
+        const v = (nameInp.value || '').trim().slice(0, 16) || ('Chiến binh ' + ri(10, 99));
+        try { localStorage.setItem('mwArenaName', v); } catch(e) {}
+        return v;
+    }
+
+    function cleanupNetwork() {
+        if (hostConn) { try { hostConn.close(); } catch(e) {} hostConn = null; }
+        clientConns.forEach(c => { try { c.close(); } catch(e) {} });
+        clientConns.clear();
+        if (peer) { try { peer.destroy(); } catch(e) {} peer = null; }
+    }
+
+    function assignTeams() {
+        room.players.forEach(p => {
+            p.color = PLAYER_COLORS[p.slot];
+            p.team = (room.mode === '2v2') ? (p.slot % 2 === 0 ? 0 : 1) : p.slot;
+        });
+    }
+
+    function broadcast(msg) {
+        if (isOffline || !isHost) return;
+        clientConns.forEach(conn => { if (conn.open) conn.send(msg); });
+    }
+
+    function sendToHost(msg) {
+        if (isHost) handleClientMessage(mySlot, msg);
+        else if (hostConn && hostConn.open) hostConn.send(msg);
+    }
+
+    // Create Online Room
+    $('createRoomBtn').addEventListener('click', () => {
+        if (typeof Peer === 'undefined') {
+            setStatus(entryStatus, 'Không tải được thư viện PeerJS (kiểm tra mạng) hoặc thử Chơi với Bot!', 'err');
+            return;
+        }
+        cleanupNetwork();
+        isHost = true; isOffline = false;
+        roomCode = String(ri(1000, 9999));
+        setStatus(entryStatus, '⏳ Đang khởi tạo phòng online...', '');
+        try {
+            peer = new Peer(PEER_PREFIX + roomCode, {
+                config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
+            });
+        } catch (e) {
+            setStatus(entryStatus, 'Lỗi khởi tạo kết nối: ' + e.message, 'err');
+            return;
+        }
+
+        peer.on('open', () => {
+            mySlot = 0;
+            room = {
+                code: roomCode,
+                mode: 'ffa',
+                diff: diffSel.value,
+                status: 'lobby',
+                players: [{ slot: 0, id: peer.id, name: getMyName(), isBot: false, team: 0, color: PLAYER_COLORS[0] }]
+            };
+            assignTeams();
+            openRoomUI();
+            setStatus(roomStatus, '✅ Phòng đã mở! Gửi mã cho 1–3 bạn bè hoặc thêm Bot để chơi.', 'ok');
+        });
+
+        peer.on('connection', conn => {
+            conn.on('data', data => {
+                if (data.type === 'join') {
+                    if (room.status !== 'lobby') { conn.send({ type: 'err', msg: 'Phòng đang trong trận!' }); return; }
+                    if (room.players.length >= 4) { conn.send({ type: 'err', msg: 'Phòng đã đủ 4 người!' }); return; }
+                    const used = new Set(room.players.map(p => p.slot));
+                    let slot = 0; while (used.has(slot)) slot++;
+                    const p = { slot, id: conn.peer, name: (data.name || 'Người chơi').slice(0, 16), isBot: false, team: slot, color: PLAYER_COLORS[slot] };
+                    room.players.push(p);
+                    room.players.sort((a, b) => a.slot - b.slot);
+                    assignTeams();
+                    clientConns.set(conn.peer, conn);
+                    conn.send({ type: 'welcome', slot, room });
+                    broadcast({ type: 'lobby', room });
+                    renderRoomUI();
+                    setStatus(roomStatus, `🎉 ${p.name} đã vào phòng!`, 'ok');
+                } else {
+                    const pl = room.players.find(p => p.id === conn.peer);
+                    if (pl) handleClientMessage(pl.slot, data);
+                }
+            });
+            conn.on('close', () => {
+                const idx = room.players.findIndex(p => p.id === conn.peer);
+                if (idx >= 0) {
+                    const left = room.players[idx];
+                    clientConns.delete(conn.peer);
+                    if (room.status === 'lobby') {
+                        room.players.splice(idx, 1);
+                        assignTeams();
+                        broadcast({ type: 'lobby', room });
+                        renderRoomUI();
+                        setStatus(roomStatus, `⚠️ ${left.name} đã rời phòng.`, '');
+                    } else if (sim) {
+                        left.isBot = true;
+                        showToast(`⚠️ ${left.name} mất kết nối — Bot tạm điều khiển!`);
+                    }
+                }
+            });
+        });
+
+        peer.on('error', err => {
+            setStatus(entryStatus, 'Lỗi kết nối (' + err.type + '). Hãy bấm Tạo phòng lại hoặc chơi với Bot!', 'err');
+        });
+    });
+
+    // Join Online Room
+    $('joinRoomBtn').addEventListener('click', () => {
+        const code = (codeInp.value || '').replace(/\D/g, '').trim();
+        if (code.length < 4) { setStatus(entryStatus, 'Vui lòng nhập mã phòng 4 số!', 'err'); return; }
+        if (typeof Peer === 'undefined') { setStatus(entryStatus, 'Không tải được PeerJS!', 'err'); return; }
+        cleanupNetwork();
+        isHost = false; isOffline = false; roomCode = code;
+        setStatus(entryStatus, `⏳ Đang kết nối tới phòng ${code}...`, '');
+
+        peer = new Peer({
+            config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] }
+        });
+
+        peer.on('open', () => {
+            hostConn = peer.connect(PEER_PREFIX + code, { reliable: true });
+            hostConn.on('open', () => {
+                hostConn.send({ type: 'join', name: getMyName() });
+            });
+            hostConn.on('data', data => {
+                if (data.type === 'err') {
+                    setStatus(entryStatus, '❌ ' + data.msg, 'err');
+                    cleanupNetwork();
+                } else if (data.type === 'welcome') {
+                    mySlot = data.slot;
+                    room = data.room;
+                    openRoomUI();
+                    setStatus(roomStatus, '✅ Đã vào phòng! Đang đợi chủ phòng bắt đầu...', 'ok');
+                } else if (data.type === 'lobby') {
+                    room = data.room;
+                    if (room.status === 'lobby' && matchView.style.display === 'flex') {
+                        exitMatchToLobby();
+                    }
+                    renderRoomUI();
+                } else if (data.type === 'start') {
+                    room = data.room;
+                    startMatchUI();
+                } else if (data.type === 'state') {
+                    applyRemoteState(data.s);
+                } else if (data.type === 'toast') {
+                    showToast(data.msg);
+                } else if (data.type === 'end') {
+                    showMatchResult(data.res);
+                }
+            });
+            hostConn.on('close', () => {
+                showToast('⚠️ Chủ phòng đã đóng phòng!');
+                if (room.status !== 'ended') {
+                    exitMatchToEntry('Chủ phòng đã ngắt kết nối.');
+                }
+            });
+        });
+
+        peer.on('error', err => {
+            setStatus(entryStatus, 'Không tìm thấy phòng ' + code + ' (' + err.type + '). Kiểm tra lại mã phòng!', 'err');
+        });
+    });
+
+    // Offline Solo with Bots
+    $('soloBotBtn').addEventListener('click', () => {
+        cleanupNetwork();
+        isHost = true; isOffline = true; roomCode = 'BOT';
+        mySlot = 0;
+        room = {
+            code: 'BOT',
+            mode: 'ffa',
+            diff: diffSel.value,
+            status: 'lobby',
+            players: [
+                { slot: 0, id: 'local', name: getMyName(), isBot: false, team: 0, color: PLAYER_COLORS[0] },
+                { slot: 1, id: 'bot-1', name: BOT_NAMES[0], isBot: true, team: 1, color: PLAYER_COLORS[1] }
+            ]
+        };
+        assignTeams();
+        openRoomUI();
+        setStatus(roomStatus, '🤖 Chế độ Offline với Bot — Bạn có thể thêm tối đa 3 Bot rồi bấm Bắt đầu!', 'ok');
+    });
+
+    function openRoomUI() {
+        entryPanel.style.display = 'none';
+        roomPanel.style.display = 'block';
+        renderRoomUI();
+    }
+
+    function renderRoomUI() {
+        roomCodeDisp.textContent = isOffline ? 'OFFLINE' : room.code;
+        roomModeSel.value = room.mode;
+        roomDiffSel.value = room.diff;
+        roomModeSel.disabled = !isHost;
+        roomDiffSel.disabled = !isHost;
+        hostControls.style.display = isHost ? 'flex' : 'none';
+        $('copyCodeBtn').style.display = isOffline ? 'none' : 'inline-flex';
+        $('copyLinkBtn').style.display = isOffline ? 'none' : 'inline-flex';
+
+        slotsGrid.innerHTML = '';
+        for (let s = 0; s < 4; s++) {
+            const p = room.players.find(x => x.slot === s);
+            const div = document.createElement('div');
+            div.className = 'slot-card' + (p ? ' filled' : '');
+            div.style.setProperty('--sc', PLAYER_COLORS[s]);
+            const teamLabel = room.mode === '2v2' ? (s % 2 === 0 ? 'Đội Trái (A)' : 'Đội Phải (B)') : `Phe ${s + 1}`;
+            if (p) {
+                const tag = (p.slot === mySlot ? ' (Bạn)' : '') + (p.slot === 0 ? ' 👑' : '') + (p.isBot ? ' 🤖' : '');
+                div.innerHTML = `
+                    <div class="slot-dot">${PLAYER_BADGES[s]}</div>
+                    <div class="slot-info">
+                        <div class="slot-name">${escapeHtml(p.name)}${tag}</div>
+                        <div class="slot-meta">${teamLabel} · Sẵn sàng</div>
+                    </div>
+                    ${(isHost && p.slot !== 0) ? `<button class="slot-kick" data-kick="${s}">✕</button>` : ''}
+                `;
+            } else {
+                div.innerHTML = `
+                    <div class="slot-dot" style="opacity:0.25">+</div>
+                    <div class="slot-info">
+                        <div class="slot-name" style="color:#64748b">Chỗ trống (${teamLabel})</div>
+                        <div class="slot-meta">Đợi bạn bè hoặc thêm Bot</div>
+                    </div>
+                `;
+            }
+            slotsGrid.appendChild(div);
+        }
+        slotsGrid.querySelectorAll('.slot-kick').forEach(b => {
+            b.addEventListener('click', () => {
+                const sl = Number(b.dataset.kick);
+                const idx = room.players.findIndex(p => p.slot === sl);
+                if (idx >= 0) {
+                    const kicked = room.players[idx];
+                    if (clientConns.has(kicked.id)) {
+                        try { clientConns.get(kicked.id).close(); } catch(e) {}
+                        clientConns.delete(kicked.id);
+                    }
+                    room.players.splice(idx, 1);
+                    assignTeams();
+                    broadcast({ type: 'lobby', room });
+                    renderRoomUI();
+                }
+            });
+        });
+
+        const canStart = room.players.length >= 2 && (room.mode !== '2v2' || room.players.length === 4);
+        $('startMatchBtn').disabled = !canStart;
+        $('addBotBtn').disabled = room.players.length >= 4;
+        if (isHost && room.mode === '2v2' && room.players.length < 4) {
+            setStatus(roomStatus, '⚠️ Chế độ 2v2 cần đủ 4 người (hãy thêm Bot hoặc đợi thêm bạn).', '');
+        }
+    }
+
+    function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+    }
+
+    roomModeSel.addEventListener('change', () => {
+        if (!isHost) return;
+        room.mode = roomModeSel.value;
+        assignTeams();
+        broadcast({ type: 'lobby', room });
+        renderRoomUI();
+    });
+    roomDiffSel.addEventListener('change', () => {
+        if (!isHost) return;
+        room.diff = roomDiffSel.value;
+        broadcast({ type: 'lobby', room });
+    });
+
+    $('addBotBtn').addEventListener('click', () => {
+        if (!isHost || room.players.length >= 4) return;
+        const used = new Set(room.players.map(p => p.slot));
+        let slot = 0; while (used.has(slot)) slot++;
+        room.players.push({
+            slot, id: 'bot-' + Date.now() + '-' + slot,
+            name: BOT_NAMES[slot] || ('Bot ' + (slot + 1)),
+            isBot: true, team: slot, color: PLAYER_COLORS[slot]
+        });
+        room.players.sort((a, b) => a.slot - b.slot);
+        assignTeams();
+        broadcast({ type: 'lobby', room });
+        renderRoomUI();
+    });
+
+    $('copyCodeBtn').addEventListener('click', () => {
+        navigator.clipboard?.writeText(room.code);
+        setStatus(roomStatus, '📋 Đã sao chép mã phòng: ' + room.code, 'ok');
+    });
+    $('copyLinkBtn').addEventListener('click', () => {
+        const u = location.origin + location.pathname + '?room=' + room.code;
+        navigator.clipboard?.writeText(u);
+        setStatus(roomStatus, '🔗 Đã sao chép link mời! Gửi cho bạn bè để vào thẳng phòng.', 'ok');
+    });
+    $('leaveRoomBtn').addEventListener('click', () => exitMatchToEntry(''));
+
+    function exitMatchToEntry(msg) {
+        stopSimLoop();
+        cleanupNetwork();
+        document.body.classList.remove('in-match');
+        matchView.style.display = 'none';
+        lobbyView.style.display = 'flex';
+        roomPanel.style.display = 'none';
+        entryPanel.style.display = 'block';
+        leaveMatchBtn.style.display = 'none';
+        resultModal.classList.remove('show');
+        if (msg) setStatus(entryStatus, msg, 'err');
+    }
+
+    function exitMatchToLobby() {
+        stopSimLoop();
+        document.body.classList.remove('in-match');
+        matchView.style.display = 'none';
+        lobbyView.style.display = 'flex';
+        leaveMatchBtn.style.display = 'none';
+        resultModal.classList.remove('show');
+        renderRoomUI();
+    }
+
+    // ================== SIMULATION ENGINE (HOST AUTHORITATIVE) ==================
+    let sim = null;          // Host authoritative state OR client render state
+    let rafId = null;
+    let lastTick = 0;
+    let netAcc = 0;
+    let currentQ = null;
+    let qLocked = false;
+    let localStreak = 0;
+
+    function getBasePositions(count, mode) {
+        if (count === 2) return [{ x: 115, y: 310 }, { x: 885, y: 310 }];
+        if (count === 3) return [{ x: 135, y: 495 }, { x: 865, y: 495 }, { x: 500, y: 115 }];
+        // 4 players: slot 0 TL, slot 1 TR, slot 2 BL, slot 3 BR (so 2v2 is Left {0,2} vs Right {1,3})
+        return [{ x: 120, y: 135 }, { x: 880, y: 135 }, { x: 120, y: 485 }, { x: 880, y: 485 }];
+    }
+
+    function initSimulation() {
+        const pos = getBasePositions(room.players.length, room.mode);
+        const bases = room.players.map((p, idx) => ({
+            slot: p.slot,
+            name: p.name,
+            color: p.color,
+            team: p.team,
+            isBot: p.isBot,
+            x: pos[idx].x,
+            y: pos[idx].y,
+            hp: 500,
+            maxHp: 500,
+            lv: 1,
+            gold: 40,
+            income: 3,
+            streak: 0,
+            solved: 0,
+            spawned: 0,
+            dmgDealt: 0,
+            turretCd: 0,
+            ultCd: 0,
+            targetSlot: null,
+            alive: true,
+            botTimer: 2.0 + Math.random() * 2.0,
+            emote: '',
+            emoteT: 0
+        }));
+
+        // Default attack target = first enemy
+        bases.forEach(b => {
+            const enemy = bases.find(o => o.team !== b.team);
+            b.targetSlot = enemy ? enemy.slot : null;
+        });
+
+        sim = {
+            time: 0,
+            nextUid: 1,
+            bases,
+            units: [],
+            projectiles: [],
+            effects: [],
+            ended: false
+        };
+    }
+
+    function handleClientMessage(slot, msg) {
+        if (!sim || sim.ended) return;
+        const b = sim.bases.find(x => x.slot === slot);
+        if (!b) return;
+
+        if (msg.type === 'act') {
+            if (msg.action === 'emote') {
+                b.emote = String(msg.text || '').slice(0, 18);
+                b.emoteT = 2.6;
+                return;
+            }
+            if (!b.alive) return;
+
+            if (msg.action === 'answer') {
+                if (msg.correct) {
+                    b.streak = Math.min(8, b.streak + 1);
+                    const reward = 18 + Math.min(5, b.streak - 1) * 4;
+                    b.gold += reward;
+                    b.solved += 1;
+                    sim.effects.push({ kind: 'text', x: b.x, y: b.y - 42, text: `+${reward}🪙`, color: '#ffe500', life: 0.9, max: 0.9 });
+                } else {
+                    b.streak = 0;
+                }
+            } else if (msg.action === 'spawn') {
+                const u = UNIT_MAP[msg.unitType];
+                if (!u || b.gold < u.cost) return;
+                // Cap active units per player to keep battle clean
+                const myCount = sim.units.filter(x => x.owner === b.slot).length;
+                if (myCount >= 22) return;
+                b.gold -= u.cost;
+                b.spawned += 1;
+                spawnUnit(b, u);
+            } else if (msg.action === 'target') {
+                const t = sim.bases.find(x => x.slot === msg.targetSlot && x.alive && x.team !== b.team);
+                if (t) b.targetSlot = t.slot;
+            } else if (msg.action === 'upgrade') {
+                const cost = 75 + (b.lv - 1) * 40;
+                if (b.gold < cost || b.lv >= 5) return;
+                b.gold -= cost;
+                b.lv += 1;
+                b.maxHp += 120;
+                b.hp = Math.min(b.maxHp, b.hp + 140);
+                b.income += 2;
+                sim.effects.push({ kind: 'ring', x: b.x, y: b.y, r: 70, color: '#00ff9d', life: 0.55, max: 0.55 });
+                sim.effects.push({ kind: 'text', x: b.x, y: b.y - 48, text: `🏰 CẤP ${b.lv}!`, color: '#00ff9d', life: 1.1, max: 1.1 });
+            } else if (msg.action === 'ult') {
+                if (b.gold < 100 || b.ultCd > 0) return;
+                b.gold -= 100;
+                b.ultCd = 18;
+                let hits = 0;
+                sim.units.forEach(u => {
+                    if (u.team !== b.team) {
+                        u.hp -= 52;
+                        b.dmgDealt += 52;
+                        hits++;
+                        sim.effects.push({ kind: 'bolt', x: u.x, y: u.y, color: '#bf5fff', life: 0.45, max: 0.45 });
+                    }
+                });
+                const notice = `⚡ ${b.name} tung Mưa Đạo Hàm d/dx (${hits} mục tiêu)!`;
+                showToast(notice);
+                broadcast({ type: 'toast', msg: notice });
+            }
+        }
+    }
+
+    function spawnUnit(base, def) {
+        const ang = Math.random() * Math.PI * 2;
+        const ox = base.x + Math.cos(ang) * 34;
+        const oy = base.y + Math.sin(ang) * 34;
+        sim.units.push({
+            id: sim.nextUid++,
+            type: def.id,
+            owner: base.slot,
+            team: base.team,
+            color: base.color,
+            x: Math.max(24, Math.min(WORLD_W - 24, ox)),
+            y: Math.max(24, Math.min(WORLD_H - 24, oy)),
+            hp: def.hp,
+            maxHp: def.hp,
+            cd: 0,
+            hitFlash: 0
+        });
+    }
+
+    function stepSimulation(dt) {
+        sim.time += dt;
+
+        // 1. Bases passive income, cooldowns, turret, Bot AI
+        sim.bases.forEach(b => {
+            if (b.emoteT > 0) b.emoteT = Math.max(0, b.emoteT - dt);
+            if (!b.alive) return;
+            b.gold += b.income * dt;
+            if (b.ultCd > 0) b.ultCd = Math.max(0, b.ultCd - dt);
+            if (b.turretCd > 0) b.turretCd = Math.max(0, b.turretCd - dt);
+
+            // Ensure valid target
+            const curT = sim.bases.find(x => x.slot === b.targetSlot && x.alive && x.team !== b.team);
+            if (!curT) {
+                const nextT = sim.bases.find(x => x.alive && x.team !== b.team);
+                b.targetSlot = nextT ? nextT.slot : null;
+            }
+
+            // Base auto-turret defense
+            if (b.turretCd <= 0) {
+                let nearest = null, bestD = 165;
+                for (const u of sim.units) {
+                    if (u.team === b.team) continue;
+                    const d = Math.hypot(u.x - b.x, u.y - b.y);
+                    if (d < bestD) { bestD = d; nearest = u; }
+                }
+                if (nearest) {
+                    b.turretCd = 1.25;
+                    const dmg = 13 + b.lv * 4;
+                    sim.projectiles.push({
+                        x: b.x, y: b.y, tx: nearest.x, ty: nearest.y,
+                        targetId: nearest.id, team: b.team, owner: b.slot,
+                        dmg, aoe: 0, speed: 420, color: b.color
+                    });
+                }
+            }
+
+            // Bot AI
+            if (b.isBot) {
+                b.botTimer -= dt;
+                if (b.botTimer <= 0) {
+                    b.botTimer = room.diff === 'pro' ? (2.6 + Math.random() * 1.8) : (3.0 + Math.random() * 2.0);
+                    const acc = room.diff === 'basic' ? 0.72 : (room.diff === 'mid' ? 0.80 : 0.86);
+                    handleClientMessage(b.slot, { type: 'act', action: 'answer', correct: Math.random() < acc });
+
+                    // Bot spending logic
+                    const threat = sim.units.some(u => u.team !== b.team && Math.hypot(u.x - b.x, u.y - b.y) < 220);
+                    const enemyCount = sim.units.filter(u => u.team !== b.team).length;
+                    if (enemyCount >= 5 && b.gold >= 100 && b.ultCd <= 0) {
+                        handleClientMessage(b.slot, { type: 'act', action: 'ult' });
+                    } else if (!threat && b.lv < 3 && b.gold >= (75 + (b.lv - 1) * 40) && Math.random() < 0.35) {
+                        handleClientMessage(b.slot, { type: 'act', action: 'upgrade' });
+                    } else {
+                        const affordable = UNITS.filter(u => b.gold >= u.cost);
+                        if (affordable.length > 0) {
+                            // Prefer stronger units when rich, or quick defenders under threat
+                            let pick;
+                            if (threat) pick = affordable[Math.min(affordable.length - 1, ri(0, 2))];
+                            else if (b.gold >= 130 && Math.random() < 0.65) pick = UNIT_MAP.titan;
+                            else if (b.gold >= 75 && Math.random() < 0.5) pick = UNIT_MAP.mage;
+                            else pick = affordable[ri(0, affordable.length - 1)];
+                            if (pick) handleClientMessage(b.slot, { type: 'act', action: 'spawn', unitType: pick.id });
+                        }
+                    }
+                }
+            }
+        });
+
+        // 2. Units AI, movement & combat
+        for (const u of sim.units) {
+            if (u.hp <= 0) continue;
+            const def = UNIT_MAP[u.type];
+            if (u.cd > 0) u.cd -= dt;
+            if (u.hitFlash > 0) u.hitFlash -= dt;
+
+            // Find closest enemy unit within aggro range (185) or enemy base
+            let targetUnit = null, bestUD = 185;
+            for (const o of sim.units) {
+                if (o.team === u.team || o.hp <= 0) continue;
+                const d = Math.hypot(o.x - u.x, o.y - u.y);
+                if (d < bestUD) { bestUD = d; targetUnit = o; }
+            }
+
+            const ownerBase = sim.bases.find(x => x.slot === u.owner);
+            let targetBase = sim.bases.find(x => x.slot === (ownerBase ? ownerBase.targetSlot : -1) && x.alive && x.team !== u.team);
+            if (!targetBase) targetBase = sim.bases.find(x => x.alive && x.team !== u.team);
+
+            const target = targetUnit || targetBase;
+            if (!target) continue;
+
+            const dx = target.x - u.x, dy = target.y - u.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const stopDist = targetUnit ? (def.range + UNIT_MAP[targetUnit.type].r) : (def.range + 34);
+
+            if (dist > stopDist) {
+                // Move + gentle separation from allies
+                let vx = (dx / dist) * def.speed;
+                let vy = (dy / dist) * def.speed;
+                for (const a of sim.units) {
+                    if (a === u || a.hp <= 0) continue;
+                    const sx = u.x - a.x, sy = u.y - a.y;
+                    const sd = Math.hypot(sx, sy);
+                    if (sd > 0 && sd < 22) {
+                        vx += (sx / sd) * 35;
+                        vy += (sy / sd) * 35;
+                    }
+                }
+                u.x = Math.max(18, Math.min(WORLD_W - 18, u.x + vx * dt));
+                u.y = Math.max(18, Math.min(WORLD_H - 18, u.y + vy * dt));
+            } else if (u.cd <= 0) {
+                u.cd = def.cd;
+                if (def.ranged) {
+                    sim.projectiles.push({
+                        x: u.x, y: u.y, tx: target.x, ty: target.y,
+                        targetId: targetUnit ? targetUnit.id : ('base:' + targetBase.slot),
+                        team: u.team, owner: u.owner,
+                        dmg: def.dmg, aoe: def.aoe, speed: 340, color: u.color
+                    });
+                } else {
+                    const dmg = targetUnit ? def.dmg : Math.round(def.dmg * def.baseMul);
+                    applyDamage(u.owner, u.team, targetUnit, targetBase, dmg, def.aoe, target.x, target.y, u.color);
+                }
+            }
+        }
+
+        // 3. Projectiles
+        for (let i = sim.projectiles.length - 1; i >= 0; i--) {
+            const p = sim.projectiles[i];
+            let tUnit = null, tBase = null;
+            if (typeof p.targetId === 'string' && p.targetId.startsWith('base:')) {
+                const sl = Number(p.targetId.split(':')[1]);
+                tBase = sim.bases.find(x => x.slot === sl && x.alive);
+            } else {
+                tUnit = sim.units.find(x => x.id === p.targetId && x.hp > 0);
+            }
+            if (tUnit) { p.tx = tUnit.x; p.ty = tUnit.y; }
+            else if (tBase) { p.tx = tBase.x; p.ty = tBase.y; }
+
+            const dx = p.tx - p.x, dy = p.ty - p.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const step = p.speed * dt;
+            if (d <= step + 8) {
+                applyDamage(p.owner, p.team, tUnit, tBase, p.dmg, p.aoe, p.tx, p.ty, p.color);
+                sim.projectiles.splice(i, 1);
+            } else {
+                p.x += (dx / d) * step;
+                p.y += (dy / d) * step;
+            }
+        }
+
+        // Remove dead units
+        for (let i = sim.units.length - 1; i >= 0; i--) {
+            if (sim.units[i].hp <= 0) {
+                const dead = sim.units[i];
+                sim.effects.push({ kind: 'ring', x: dead.x, y: dead.y, r: 24, color: dead.color, life: 0.3, max: 0.3 });
+                sim.units.splice(i, 1);
+            }
+        }
+
+        // 4. Effects
+        for (let i = sim.effects.length - 1; i >= 0; i--) {
+            sim.effects[i].life -= dt;
+            if (sim.effects[i].life <= 0) sim.effects.splice(i, 1);
+        }
+
+        // 5. Check victory
+        const aliveTeams = new Set(sim.bases.filter(b => b.alive).map(b => b.team));
+        if (aliveTeams.size <= 1) {
+            sim.ended = true;
+            const winTeam = aliveTeams.size === 1 ? Array.from(aliveTeams)[0] : -1;
+            const res = {
+                winTeam,
+                mode: room.mode,
+                duration: Math.round(sim.time),
+                ranking: sim.bases.slice().sort((a, b) => (b.alive - a.alive) || (b.hp - a.hp) || (b.dmgDealt - a.dmgDealt))
+                    .map(b => ({ slot: b.slot, name: b.name, color: b.color, team: b.team, alive: b.alive, hp: Math.max(0, Math.round(b.hp)), solved: b.solved, spawned: b.spawned, dmg: Math.round(b.dmgDealt) }))
+            };
+            broadcast({ type: 'end', res });
+            showMatchResult(res);
+        }
+    }
+
+    function applyDamage(ownerSlot, team, tUnit, tBase, dmg, aoe, hx, hy, color) {
+        const owner = sim.bases.find(b => b.slot === ownerSlot);
+        if (aoe > 0) {
+            sim.effects.push({ kind: 'ring', x: hx, y: hy, r: aoe, color, life: 0.35, max: 0.35 });
+            sim.units.forEach(o => {
+                if (o.team !== team && o.hp > 0 && Math.hypot(o.x - hx, o.y - hy) <= aoe) {
+                    o.hp -= dmg; o.hitFlash = 0.12;
+                    if (owner) owner.dmgDealt += dmg;
+                }
+            });
+            if (tBase && tBase.alive && Math.hypot(tBase.x - hx, tBase.y - hy) <= aoe + 36) {
+                hitBase(owner, tBase, dmg);
+            }
+        } else if (tUnit && tUnit.hp > 0) {
+            tUnit.hp -= dmg; tUnit.hitFlash = 0.12;
+            if (owner) owner.dmgDealt += dmg;
+        } else if (tBase && tBase.alive) {
+            hitBase(owner, tBase, dmg);
+        }
+    }
+
+    function hitBase(owner, base, dmg) {
+        base.hp -= dmg;
+        if (owner) owner.dmgDealt += dmg;
+        sim.effects.push({ kind: 'text', x: base.x + ri(-16, 16), y: base.y - 26, text: `-${dmg}`, color: '#ff2d78', life: 0.65, max: 0.65 });
+        if (base.hp <= 0 && base.alive) {
+            base.hp = 0; base.alive = false;
+            sim.effects.push({ kind: 'ring', x: base.x, y: base.y, r: 95, color: '#ff2d78', life: 0.7, max: 0.7 });
+            // Clear defeated player's remaining units
+            sim.units = sim.units.filter(u => u.owner !== base.slot);
+            const msg = `💥 Căn cứ của ${base.name} đã bị phá hủy!`;
+            showToast(msg);
+            broadcast({ type: 'toast', msg });
+        }
+    }
+
+    function serializeState() {
+        return {
+            t: Math.round(sim.time * 10) / 10,
+            b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '']),
+            u: sim.units.map(u => [u.id, u.type, u.owner, u.team, u.color, Math.round(u.x), Math.round(u.y), Math.round(u.hp), u.maxHp, u.hitFlash > 0 ? 1 : 0]),
+            p: sim.projectiles.map(p => [Math.round(p.x), Math.round(p.y), p.color]),
+            e: sim.effects.map(e => [e.kind, Math.round(e.x), Math.round(e.y), e.r || 0, e.text || '', e.color, Math.round(e.life * 100) / 100, e.max])
+        };
+    }
+
+    function applyRemoteState(s) {
+        if (!sim) sim = { time: 0, bases: [], units: [], projectiles: [], effects: [], ended: false };
+        sim.time = s.t;
+        sim.bases = s.b.map(a => ({
+            slot: a[0], name: a[1], color: a[2], team: a[3], x: a[4], y: a[5],
+            hp: a[6], maxHp: a[7], lv: a[8], gold: a[9], income: a[10],
+            streak: a[11], solved: a[12], ultCd: a[13], targetSlot: a[14],
+            alive: !!a[15], emote: a[16], emoteT: a[16] ? 1 : 0
+        }));
+        const prevMap = new Map(sim.units.map(u => [u.id, u]));
+        sim.units = s.u.map(a => {
+            const old = prevMap.get(a[0]);
+            return {
+                id: a[0], type: a[1], owner: a[2], team: a[3], color: a[4],
+                x: old ? old.x : a[5], y: old ? old.y : a[6],
+                tx: a[5], ty: a[6],
+                hp: a[7], maxHp: a[8], hitFlash: a[9]
+            };
+        });
+        sim.projectiles = s.p.map(a => ({ x: a[0], y: a[1], color: a[2] }));
+        sim.effects = s.e.map(a => ({ kind: a[0], x: a[1], y: a[2], r: a[3], text: a[4], color: a[5], life: a[6], max: a[7] }));
+    }
+
+    // ================== MATCH START & LOOP ==================
+    $('startMatchBtn').addEventListener('click', () => {
+        if (!isHost) return;
+        room.status = 'playing';
+        initSimulation();
+        broadcast({ type: 'start', room });
+        startMatchUI();
+    });
+
+    function startMatchUI() {
+        document.body.classList.add('in-match');
+        lobbyView.style.display = 'none';
+        matchView.style.display = 'flex';
+        leaveMatchBtn.style.display = 'inline-flex';
+        resultModal.classList.remove('show');
+        $('hudModeTag').textContent = room.mode === '2v2' ? '🤝 2v2' : `⚔️ ${room.players.length}P FFA`;
+        localStreak = 0;
+        buildUnitBar();
+        nextMathQuestion();
+        resizeCanvas();
+        lastTick = performance.now();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(gameLoop);
+    }
+
+    function stopSimLoop() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    }
+
+    function gameLoop(now) {
+        const dt = Math.min(0.05, (now - lastTick) / 1000);
+        lastTick = now;
+
+        if (sim) {
+            if (isHost && !sim.ended) {
+                stepSimulation(dt);
+                netAcc += dt;
+                if (!isOffline && netAcc >= 0.066) {
+                    netAcc = 0;
+                    broadcast({ type: 'state', s: serializeState() });
+                }
+            } else if (!isHost) {
+                // Smooth client interpolation
+                sim.units.forEach(u => {
+                    if (u.tx !== undefined) {
+                        u.x += (u.tx - u.x) * Math.min(1, dt * 14);
+                        u.y += (u.ty - u.y) * Math.min(1, dt * 14);
+                    }
+                });
+            }
+            updateMatchHUD();
+            renderArena();
+        }
+        rafId = requestAnimationFrame(gameLoop);
+    }
+
+    // ================== HUD & CONTROLS ==================
+    function buildUnitBar() {
+        unitBar.innerHTML = '';
+        UNITS.forEach(u => {
+            const btn = document.createElement('button');
+            btn.className = 'unit-btn';
+            btn.dataset.uid = u.id;
+            btn.innerHTML = `<span class="u-key">${u.key}</span><span class="u-ico">${u.ico}</span><span class="u-name">${u.name}</span><span class="u-cost">${u.cost}🪙</span>`;
+            btn.addEventListener('click', () => {
+                sfx.spawn();
+                sendToHost({ type: 'act', action: 'spawn', unitType: u.id });
+            });
+            unitBar.appendChild(btn);
+        });
+    }
+
+    function nextMathQuestion() {
+        qLocked = false;
+        currentQ = genQuestion(room.diff);
+        mathQ.textContent = currentQ.q;
+        const reward = 18 + Math.min(5, localStreak) * 4;
+        mathRewardTag.textContent = `+${reward}🪙`;
+        mathOpts.innerHTML = '';
+        currentQ.opts.forEach((val, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'math-opt';
+            btn.textContent = val;
+            btn.dataset.idx = idx + 1;
+            btn.addEventListener('click', () => submitAnswer(btn, val));
+            mathOpts.appendChild(btn);
+        });
+    }
+
+    function submitAnswer(btn, val) {
+        if (qLocked || !sim || sim.ended) return;
+        const me = sim.bases.find(b => b.slot === mySlot);
+        if (!me || !me.alive) return;
+        qLocked = true;
+        const ok = (val === currentQ.ans);
+        if (ok) {
+            btn.classList.add('ok');
+            localStreak = Math.min(8, localStreak + 1);
+            sfx.ok();
+            sendToHost({ type: 'act', action: 'answer', correct: true });
+            setTimeout(nextMathQuestion, 240);
+        } else {
+            btn.classList.add('bad');
+            localStreak = 0;
+            sfx.bad();
+            sendToHost({ type: 'act', action: 'answer', correct: false });
+            mathOpts.querySelectorAll('.math-opt').forEach(b => {
+                if (Number(b.textContent) === currentQ.ans) b.classList.add('ok');
+                b.disabled = true;
+            });
+            setTimeout(nextMathQuestion, 1050);
+        }
+    }
+
+    function updateMatchHUD() {
+        const me = sim.bases.find(b => b.slot === mySlot);
+        const mm = String(Math.floor(sim.time / 60)).padStart(2, '0');
+        const ss = String(Math.floor(sim.time % 60)).padStart(2, '0');
+        $('hudTime').textContent = `${mm}:${ss}`;
+        if (!me) return;
+
+        $('hudGold').textContent = Math.floor(me.gold);
+        $('hudIncome').textContent = `(+${me.income}/s)`;
+        $('hudHp').textContent = Math.max(0, Math.round(me.hp));
+        $('hudMaxHp').textContent = me.maxHp;
+        $('hudCombo').textContent = 'x' + (1 + Math.min(5, me.streak));
+        $('hudSolved').textContent = me.solved;
+
+        // Unit buttons
+        unitBar.querySelectorAll('.unit-btn').forEach(btn => {
+            const u = UNIT_MAP[btn.dataset.uid];
+            const can = me.alive && me.gold >= u.cost;
+            btn.disabled = !can;
+            btn.classList.toggle('can', can);
+        });
+
+        // Upgrade & Ult
+        const upgCost = 75 + (me.lv - 1) * 40;
+        const upgBtn = $('upgradeBtn');
+        upgBtn.textContent = me.lv >= 5 ? '🏰 Tối đa (Lv5)' : `🔧 Nâng nhà (${upgCost}🪙)`;
+        upgBtn.disabled = !me.alive || me.lv >= 5 || me.gold < upgCost;
+
+        const ultBtn = $('ultBtn');
+        ultBtn.textContent = me.ultCd > 0 ? `⚡ Mưa d/dx (${Math.ceil(me.ultCd)}s)` : '⚡ Mưa d/dx (100🪙)';
+        ultBtn.disabled = !me.alive || me.ultCd > 0 || me.gold < 100;
+
+        // Target buttons (only re-render if enemy list changed)
+        const enemies = sim.bases.filter(b => b.team !== me.team && b.alive);
+        const sig = enemies.map(e => e.slot + ':' + (me.targetSlot === e.slot ? 1 : 0)).join(',');
+        if (targetRow.dataset.sig !== sig) {
+            targetRow.dataset.sig = sig;
+            targetRow.innerHTML = '<span>🎯 Đánh:</span>';
+            enemies.forEach(e => {
+                const tb = document.createElement('button');
+                tb.className = 'tgt-btn' + (me.targetSlot === e.slot ? ' on' : '');
+                tb.style.setProperty('--tc', e.color);
+                tb.textContent = `${PLAYER_BADGES[e.slot]} ${e.name}`;
+                tb.addEventListener('click', () => sendToHost({ type: 'act', action: 'target', targetSlot: e.slot }));
+                targetRow.appendChild(tb);
+            });
+        }
+    }
+
+    $('upgradeBtn').addEventListener('click', () => { sfx.ok(); sendToHost({ type: 'act', action: 'upgrade' }); });
+    $('ultBtn').addEventListener('click', () => { sfx.ult(); sendToHost({ type: 'act', action: 'ult' }); });
+    document.querySelectorAll('.emote-btn').forEach(b => {
+        b.addEventListener('click', () => sendToHost({ type: 'act', action: 'emote', text: b.dataset.em }));
+    });
+    $('sfxToggle').addEventListener('click', () => {
+        sfxOn = !sfxOn;
+        $('sfxToggle').textContent = sfxOn ? '🔊 Âm thanh' : '🔇 Tắt tiếng';
+    });
+    leaveMatchBtn.addEventListener('click', () => exitMatchToEntry(''));
+
+    // Keyboard shortcuts: 1-4 answer math, Q W E R T summon troops
+    window.addEventListener('keydown', e => {
+        if (matchView.style.display !== 'flex' || !sim || sim.ended) return;
+        const k = e.key.toUpperCase();
+        if (['1', '2', '3', '4'].includes(k)) {
+            const btn = mathOpts.querySelector(`.math-opt[data-idx="${k}"]`);
+            if (btn && !btn.disabled) btn.click();
+        }
+        const u = UNITS.find(x => x.key === k);
+        if (u) {
+            const btn = unitBar.querySelector(`.unit-btn[data-uid="${u.id}"]`);
+            if (btn && !btn.disabled) btn.click();
+        }
+    });
+
+    // ================== CANVAS RENDERER ==================
+    function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.round(rect.width * dpr));
+        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function renderArena() {
+        const cw = canvas.width, ch = canvas.height;
+        ctx.clearRect(0, 0, cw, ch);
+
+        const scale = Math.min(cw / WORLD_W, ch / WORLD_H);
+        const ox = (cw - WORLD_W * scale) / 2;
+        const oy = (ch - WORLD_H * scale) / 2;
+
+        ctx.save();
+        ctx.translate(ox, oy);
+        ctx.scale(scale, scale);
+
+        // 1. Cyber math grid background
+        ctx.fillStyle = '#060d1f';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+        ctx.strokeStyle = 'rgba(0, 242, 255, 0.06)';
+        ctx.lineWidth = 1;
+        for (let x = 0; x <= WORLD_W; x += 50) {
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+        }
+        for (let y = 0; y <= WORLD_H; y += 50) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+        }
+
+        // Arena border
+        ctx.strokeStyle = 'rgba(0, 242, 255, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
+
+        // Center math watermark
+        ctx.fillStyle = 'rgba(0, 242, 255, 0.045)';
+        ctx.font = '900 120px Orbitron, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('∑ ∫ π', WORLD_W / 2, WORLD_H / 2);
+
+        // 2. Attack lane lines between alive enemy bases
+        ctx.setLineDash([8, 8]);
+        ctx.lineWidth = 1.5;
+        for (let i = 0; i < sim.bases.length; i++) {
+            for (let j = i + 1; j < sim.bases.length; j++) {
+                const a = sim.bases[i], b = sim.bases[j];
+                if (!a.alive || !b.alive || a.team === b.team) continue;
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            }
+        }
+        ctx.setLineDash([]);
+
+        // Highlight my current target line
+        const me = sim.bases.find(b => b.slot === mySlot);
+        if (me && me.alive) {
+            const tgt = sim.bases.find(b => b.slot === me.targetSlot && b.alive);
+            if (tgt) {
+                ctx.strokeStyle = me.color;
+                ctx.globalAlpha = 0.24;
+                ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(me.x, me.y); ctx.lineTo(tgt.x, tgt.y); ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        // 3. Bases
+        sim.bases.forEach(b => {
+            ctx.save();
+            ctx.translate(b.x, b.y);
+            if (!b.alive) {
+                ctx.fillStyle = 'rgba(100,116,139,0.2)';
+                ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
+                ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('💀', 0, 0);
+                ctx.restore();
+                return;
+            }
+
+            // Defense range aura
+            ctx.strokeStyle = b.color;
+            ctx.globalAlpha = 0.12;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.arc(0, 0, 155, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+
+            // Rotating outer hex/circle
+            ctx.save();
+            ctx.rotate(sim.time * 0.7 * (b.slot % 2 === 0 ? 1 : -1));
+            ctx.strokeStyle = b.color;
+            ctx.shadowColor = b.color;
+            ctx.shadowBlur = 16;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let k = 0; k < 6; k++) {
+                const a = k * Math.PI / 3;
+                const px = Math.cos(a) * 38, py = Math.sin(a) * 38;
+                k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fillStyle = '#0c162e';
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+
+            // Base icon + level
+            ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(PLAYER_BADGES[b.slot], 0, -2);
+            ctx.font = '700 10px JetBrains Mono, monospace';
+            ctx.fillStyle = '#fff';
+            ctx.fillText('Lv.' + b.lv, 0, 20);
+
+            // Name & HP bar
+            ctx.font = '700 13px Be Vietnam Pro, sans-serif';
+            ctx.fillStyle = b.slot === mySlot ? '#ffe500' : '#fff';
+            ctx.fillText(b.name + (b.slot === mySlot ? ' ★' : ''), 0, -54);
+
+            const bw = 84, bh = 8;
+            ctx.fillStyle = 'rgba(0,0,0,0.75)';
+            ctx.fillRect(-bw / 2, -44, bw, bh);
+            ctx.fillStyle = b.color;
+            ctx.fillRect(-bw / 2, -44, bw * Math.max(0, b.hp / b.maxHp), bh);
+            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(-bw / 2, -44, bw, bh);
+
+            // Emote bubble
+            if (b.emote && b.emoteT > 0) {
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
+                ctx.strokeStyle = b.color;
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.roundRect(-56, 44, 112, 24, 10);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.font = '700 11px Be Vietnam Pro, sans-serif';
+                ctx.fillText(b.emote, 0, 56);
+            }
+            ctx.restore();
+        });
+
+        // 4. Units
+        sim.units.forEach(u => {
+            const def = UNIT_MAP[u.type];
+            ctx.save();
+            ctx.translate(u.x, u.y);
+            ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#0f172a';
+            ctx.strokeStyle = u.color;
+            ctx.shadowColor = u.color;
+            ctx.shadowBlur = u.type === 'titan' ? 14 : 6;
+            ctx.lineWidth = u.type === 'titan' ? 3 : 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, def.r, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            ctx.font = `${Math.round(def.r * 1.15)}px sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(def.ico, 0, 1);
+
+            // Mini HP bar
+            const w = def.r * 2.1;
+            ctx.fillStyle = 'rgba(0,0,0,0.7)';
+            ctx.fillRect(-w / 2, -def.r - 8, w, 4);
+            ctx.fillStyle = u.color;
+            ctx.fillRect(-w / 2, -def.r - 8, w * Math.max(0, u.hp / u.maxHp), 4);
+            ctx.restore();
+        });
+
+        // 5. Projectiles
+        sim.projectiles.forEach(p => {
+            ctx.save();
+            ctx.fillStyle = p.color;
+            ctx.shadowColor = p.color;
+            ctx.shadowBlur = 10;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        });
+
+        // 6. Visual Effects
+        sim.effects.forEach(e => {
+            const p = 1 - Math.max(0, e.life / (e.max || 1));
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, 1 - p);
+            if (e.kind === 'ring') {
+                ctx.strokeStyle = e.color;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, e.r * (0.25 + p * 0.75), 0, Math.PI * 2);
+                ctx.stroke();
+            } else if (e.kind === 'bolt') {
+                ctx.strokeStyle = '#e2b8ff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(e.x - 10, e.y - 90);
+                ctx.lineTo(e.x + 8, e.y - 45);
+                ctx.lineTo(e.x - 6, e.y - 20);
+                ctx.lineTo(e.x, e.y);
+                ctx.stroke();
+            } else if (e.kind === 'text') {
+                ctx.fillStyle = e.color;
+                ctx.font = '800 14px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(e.text, e.x, e.y - p * 28);
+            }
+            ctx.restore();
+        });
+
+        ctx.restore();
+    }
+
+    // ================== RESULT MODAL ==================
+    function showMatchResult(res) {
+        const me = room.players.find(p => p.slot === mySlot);
+        const iWon = me && me.team === res.winTeam;
+        $('resTitle').textContent = iWon ? '🏆 CHIẾN THẮNG!' : '💀 THẤT BẠI!';
+        $('resTitle').style.color = iWon ? '#ffe500' : '#ff2d78';
+        if (iWon) sfx.win();
+        const mm = Math.floor(res.duration / 60), ss = res.duration % 60;
+        $('resSub').textContent = `Thời gian trận đấu: ${mm} phút ${ss} giây`;
+
+        const list = $('rankList');
+        list.innerHTML = '';
+        res.ranking.forEach((r, idx) => {
+            const row = document.createElement('div');
+            row.className = 'rank-row';
+            row.style.borderColor = r.team === res.winTeam ? r.color : 'rgba(255,255,255,0.08)';
+            row.innerHTML = `
+                <div><b style="color:${r.color}">#${idx + 1} ${escapeHtml(r.name)}</b> ${r.alive ? '🏰' : '💀'}</div>
+                <div style="font-family:'JetBrains Mono',monospace;font-size:0.74rem;color:#cbd5e1">
+                    🧠 ${r.solved} câu · ⚔️ ${r.spawned} lính · 💥 ${r.dmg}
+                </div>
+            `;
+            list.appendChild(row);
+        });
+        $('rematchBtn').style.display = isHost ? 'inline-flex' : 'none';
+        resultModal.classList.add('show');
+    }
+
+    $('rematchBtn').addEventListener('click', () => {
+        if (!isHost) return;
+        room.status = 'lobby';
+        broadcast({ type: 'lobby', room });
+        exitMatchToLobby();
+    });
+    $('exitResultBtn').addEventListener('click', () => exitMatchToEntry(''));
+})();
+</script>
+</body>
+</html>
