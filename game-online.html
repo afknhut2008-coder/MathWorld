@@ -12,6 +12,7 @@
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="skins.js"></script>
     <script src="auth.js"></script>
+    <script src="math-quiz.js"></script>
     <style>
         :root {
             --bg-deep: #020617;
@@ -640,6 +641,7 @@
     // ================== MATH GENERATOR ==================
     function ri(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
     function genQuestion() {
+        if (window.MWQuiz) return MWQuiz.generate({ visual: false });
         const list = ['add', 'sub', 'mul', 'div', 'pow', 'sqrt', 'log', 'deriv', 'integ'];
         const t = list[ri(0, list.length - 1)];
         let q = '', ans = 0;

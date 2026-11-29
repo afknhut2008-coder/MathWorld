@@ -60,14 +60,18 @@
         { id: 'cyber',  name: 'Quần Neon Tím',   ico: '💜', price: 220, col: '#7e22ce' }
     ];
 
-    // 6 Visual Signature Skill Templates (also usable in admin.html & game.html)
+    // 10 Visual Signature Skill Templates (also usable in admin.html & game.html)
     const SKILL_TYPES = [
-        { type: 'lightning',     ico: '⚡', label: 'Sấm Sét Chuỗi',    defaultColor: '#ffe500', desc: 'Định kỳ giật tia sét xuyên nhiều quái xung quanh' },
-        { type: 'fire_ring',     ico: '🔥', label: 'Vòng Lửa Bùng Nổ', defaultColor: '#ff5722', desc: 'Bùng phát sóng lửa 360° thiêu đốt quái ở gần' },
-        { type: 'star_nova',     ico: '🌟', label: 'Mưa Ngôi Sao',     defaultColor: '#ff2d78', desc: 'Bắn 6 ngôi sao năng lượng tỏa tròn cực đẹp' },
+        { type: 'lightning',     ico: '⚡', label: 'Sấm Sét Chuỗi',      defaultColor: '#ffe500', desc: 'Giật tia sét chuỗi xuyên 3 quái xung quanh' },
+        { type: 'fire_ring',     ico: '🔥', label: 'Vòng Lửa Bùng Nổ',   defaultColor: '#ff5722', desc: 'Bùng phát sóng lửa 360° thiêu đốt quái ở gần' },
+        { type: 'star_nova',     ico: '🌟', label: 'Mưa Ngôi Sao',       defaultColor: '#ff2d78', desc: 'Bắn 6 ngôi sao năng lượng tỏa tròn cực đẹp' },
         { type: 'ice_wave',      ico: '❄️', label: 'Sóng Băng Đóng Cứng', defaultColor: '#00f2ff', desc: 'Phát sóng băng làm chậm & gây sát thương quái' },
-        { type: 'magnet_vortex', ico: '🌀', label: 'Xoáy Hút Thần Kỳ', defaultColor: '#38bdf8', desc: 'Tăng tầm hút XP/Xu & phát xung năng lượng hút quái' },
-        { type: 'blade_orbit',   ico: '🗡️', label: 'Kiếm / Gậy Xoay',  defaultColor: '#00ff9d', desc: 'Triệu hồi luồng vũ khí xoay tròn bảo vệ quanh người' }
+        { type: 'magnet_vortex', ico: '🌀', label: 'Xoáy Hút Thần Kỳ',   defaultColor: '#38bdf8', desc: 'Hút mạnh XP/Xu & phát xung đẩy lùi quái' },
+        { type: 'blade_orbit',   ico: '🗡️', label: 'Kiếm / Gậy Xoay',    defaultColor: '#00ff9d', desc: 'Vung luồng vũ khí xoay tròn bảo vệ quanh người' },
+        { type: 'dash_slash',    ico: '⚔️', label: 'Chém Chữ Thập X',    defaultColor: '#ef4444', desc: 'Tung 2 nhát chém chữ X tốc độ ánh sáng' },
+        { type: 'emp_blast',     ico: '📡', label: 'Xung EMP Tê Liệt',   defaultColor: '#00f2ff', desc: 'Sóng điện từ làm choáng & giật điện quái' },
+        { type: 'meteor_rain',   ico: '☄️', label: 'Mưa Thiên Thạch',    defaultColor: '#f97316', desc: 'Gọi 3 thiên thạch rơi nổ tung đầu quái' },
+        { type: 'arcane_nova',   ico: '🔮', label: 'Hắc Động Vi Phân',   defaultColor: '#c084fc', desc: 'Vòng phép tím nén quái & gây sát thương lớn' }
     ];
 
     const SETS = [
@@ -75,61 +79,71 @@
             id: 'doremon', name: 'Mèo Máy Doremon', ico: '🐱', price: 500,
             desc: 'Đầu xanh tròn, mũi đỏ, ria mép, chuông vàng & túi thần kỳ 4D',
             aura: '#38bdf8',
-            skill: { type: 'magnet_vortex', name: '🌀 Túi Thần Kỳ 4D', desc: 'Tạo xoáy hút XP/Xu & phát sóng đẩy lùi quái', color: '#38bdf8' }
+            weapon: { id: 'sig_doremon', name: 'Chong Chóng Tre', ico: '🚁', kind: 'boomerang', tag: 'geo', dmg: 18, cd: 0.95, range: 260, pierce: 3, cost: 20, desc: 'Vũ khí độc quyền: Boomerang bay xoay xuyên quái rồi quay về!' },
+            skill: { type: 'magnet_vortex', name: '🌀 Túi Thần Kỳ 4D', desc: 'Tạo xoáy hút XP/Xu toàn sân & đẩy lùi quái', color: '#38bdf8' }
         },
         {
             id: 'minion', name: 'Minion Chuối Vàng', ico: '🍌', price: 420,
             desc: 'Thân viên nhộng vàng, kính bạc to tròn, yếm bò xanh & găng tay đen',
             aura: '#fde047',
-            skill: { type: 'ice_wave', name: '🍌 Sóng Banana Freeze', desc: 'Phóng sóng làm chậm quái xung quanh', color: '#fde047' }
+            weapon: { id: 'sig_minion', name: 'Súng Phóng Chuối', ico: '🍌', kind: 'shotgun', tag: 'alg', dmg: 12, cd: 0.92, range: 220, pellets: 3, cost: 20, desc: 'Vũ khí độc quyền: Bắn chùm 3 quả chuối tốc độ cao!' },
+            skill: { type: 'ice_wave', name: '🍌 Sóng Banana Freeze', desc: 'Phóng sóng chuối làm chậm quái xung quanh', color: '#fde047' }
         },
         {
             id: 'tungtung', name: 'Tung Tung Sahur', ico: '🪵', price: 450,
             desc: 'Nhân vật khúc gỗ mắt to huyền thoại cầm gậy bóng chày gỗ',
             aura: '#d97706',
-            skill: { type: 'blade_orbit', name: '🏏 Gậy Gỗ Xoay Tròn', desc: 'Vung gậy gỗ tạo luồng xung kích xoay quanh người', color: '#f59e0b' }
+            weapon: { id: 'sig_tungtung', name: 'Gậy Gỗ Sahur', ico: '🏏', kind: 'sweep', tag: 'geo', dmg: 26, cd: 1.05, range: 118, kb: 210, cost: 20, desc: 'Vũ khí độc quyền: Quét gậy 360° hất văng đàn quái!' },
+            skill: { type: 'blade_orbit', name: '🌪️ Bão Gậy Xoay Tròn', desc: 'Vung gậy gỗ tạo luồng xung kích xoay quanh người', color: '#f59e0b' }
         },
         {
             id: 'pika', name: 'Chuột Điện Pika', ico: '⚡', price: 550,
             desc: 'Tai nhọn chóp đen, má tròn đỏ phát điện & đuôi tia sét vàng',
             aura: '#facc15',
-            skill: { type: 'lightning', name: '⚡ 100.000 Vôn', desc: 'Gọi tia sét đánh chuỗi vào 3 quái gần nhất', color: '#ffe500' }
+            weapon: { id: 'sig_pika', name: 'Đuôi Sét Cao Thế', ico: '⚡', kind: 'chain', tag: 'calc', dmg: 17, cd: 0.98, range: 235, chains: 4, cost: 20, desc: 'Vũ khí độc quyền: Phóng tia điện giật lan 4 quái!' },
+            skill: { type: 'lightning', name: '⚡ 100.000 Vôn', desc: 'Gọi tia sét đánh chuỗi cực mạnh vào 3 quái gần nhất', color: '#ffe500' }
         },
         {
             id: 'j97', name: 'Đom Đóm J97', ico: '✨', price: 520,
-            desc: 'Tóc vàng nâu vuốt dựng, kính râm đen, áo hoodie J97 & dây chuyền vàng',
+            desc: 'Tóc vàng nâu vuốt dựng, kính râm đen, áo hoodie J97 & micro vàng',
             aura: '#ffe500',
+            weapon: { id: 'sig_j97', name: 'Mic Đom Đóm', ico: '🎤', kind: 'sin', tag: 'trig', dmg: 19, cd: 0.78, range: 270, pierce: 2, cost: 20, desc: 'Vũ khí độc quyền: Bắn sóng âm hình sin(x) lấp lánh!' },
             skill: { type: 'fire_ring', name: '✨ Bùng Nổ Đom Đóm', desc: 'Tỏa vòng sáng vàng đom đóm đốt cháy quái ở gần', color: '#ffe500' }
         },
         {
             id: 'sontung', name: 'Sếp Tùng M-TP', ico: '🕶️', price: 650,
-            desc: 'Tóc bạch kim rẽ ngôi, vest hồng-đỏ cực cháy, kính ngôi sao & hào quang',
+            desc: 'Tóc bạch kim rẽ ngôi, vest hồng-đỏ cực cháy, kính ngôi sao & micro',
             aura: '#ff2d78',
+            weapon: { id: 'sig_sontung', name: 'Guitar Sân Khấu', ico: '🎸', kind: 'ranged', tag: 'trig', dmg: 22, cd: 0.72, range: 290, pierce: 3, cost: 20, desc: 'Vũ khí độc quyền: Phóng sóng nhạc xuyên thủng 3 quái!' },
             skill: { type: 'star_nova', name: '🌟 Hào Quang Sân Khấu', desc: 'Bắn 6 ngôi sao hồng rực xuyên qua quái vật', color: '#ff2d78' }
         },
         {
             id: 'ninja', name: 'Ninja Làng Toán', ico: '🥷', price: 480,
-            desc: 'Băng đô thép, khăn bịt mặt, giáp đen đỏ & phi tiêu xoay',
+            desc: 'Băng đô thép, áo choàng ninja & phi tiêu tốc độ cao',
             aura: '#ef4444',
-            skill: { type: 'blade_orbit', name: '🌀 Phi Tiêu Shuriken', desc: 'Phóng vòng phi tiêu xoay tròn cắt đứt kẻ địch', color: '#ef4444' }
+            weapon: { id: 'sig_ninja', name: 'Phi Tiêu Fuma', ico: '💠', kind: 'shotgun', tag: 'geo', dmg: 15, cd: 0.82, range: 250, pellets: 3, cost: 20, desc: 'Vũ khí độc quyền: Ném quạt 3 phi tiêu siêu bén!' },
+            skill: { type: 'dash_slash', name: '⚔️ Chém Chữ Thập X', desc: 'Tung 2 đường kiếm đỏ chữ X cắt xuyên quái xung quanh', color: '#ef4444' }
         },
         {
             id: 'cyber', name: 'Cyberpunk 2099', ico: '🤖', price: 600,
-            desc: 'Kính visor neon phát sáng, giáp công nghệ tương lai',
+            desc: 'Kính visor neon phát sáng, tai nghe & giáp công nghệ tương lai',
             aura: '#00f2ff',
-            skill: { type: 'lightning', name: '⚡ Xung Điện Cyber', desc: 'Phóng tia điện neon xuyên nhiều mục tiêu', color: '#00f2ff' }
+            weapon: { id: 'sig_cyber', name: 'Railgun Laser 2099', ico: '🔫', kind: 'sniper', tag: 'alg', dmg: 30, cd: 1.05, range: 360, pierce: 4, critBonus: 20, cost: 20, desc: 'Vũ khí độc quyền: Tia laser bắn tỉa xuyên 4 mục tiêu!' },
+            skill: { type: 'emp_blast', name: '📡 Quá Tải EMP', desc: 'Phát xung điện từ làm chậm & giật sét quái vật', color: '#00f2ff' }
         },
         {
             id: 'astro', name: 'Phi Hành Gia', ico: '👨‍🚀', price: 580,
             desc: 'Mũ kính không gian phản quang & bộ đồ du hành NASA',
             aura: '#60a5fa',
-            skill: { type: 'magnet_vortex', name: '🪐 Trường Trọng Lực', desc: 'Hút mạnh XP & phát sóng trọng lực', color: '#60a5fa' }
+            weapon: { id: 'sig_astro', name: 'Đĩa Bay Plasma', ico: '🛸', kind: 'boomerang', tag: 'prob', dmg: 21, cd: 0.9, range: 280, pierce: 4, cost: 20, desc: 'Vũ khí độc quyền: Đĩa bay plasma bay xuyên rồi quay về!' },
+            skill: { type: 'meteor_rain', name: '☄️ Mưa Thiên Thạch', desc: 'Gọi 3 thiên thạch rơi nổ AoE ngay trên đầu quái', color: '#f97316' }
         },
         {
             id: 'mage', name: 'Pháp Sư Giải Tích', ico: '🧙', price: 680,
-            desc: 'Mũ nhọn phù thủy sao vàng, áo choàng tím & phép băng giá',
+            desc: 'Mũ nhọn phù thủy sao vàng, áo choàng tím & phép tích phân',
             aura: '#c084fc',
-            skill: { type: 'ice_wave', name: '❄️ Vòng Phép Tích Phân', desc: 'Đóng băng & làm chậm mọi quái xung quanh', color: '#c084fc' }
+            weapon: { id: 'sig_mage', name: 'Trượng Tích Phân ∫', ico: '🪄', kind: 'frost', tag: 'calc', dmg: 20, cd: 0.95, range: 280, aoe: 68, cost: 20, desc: 'Vũ khí độc quyền: Cầu phép nổ diện rộng làm chậm quái!' },
+            skill: { type: 'arcane_nova', name: '🔮 Hắc Động Vi Phân', desc: 'Tạo vòng phép tím khổng lồ làm chậm & nghiền nát quái', color: '#c084fc' }
         }
     ];
 
@@ -199,6 +213,24 @@
         if (!s.set) return null;
         const setObj = findSet(s.set);
         return (setObj && setObj.skill) ? setObj.skill : null;
+    }
+
+    function getSkinWeapon(skinObj) {
+        const s = normalizeSkin(skinObj);
+        if (!s.set) return null;
+        const setObj = findSet(s.set);
+        if (!setObj) return null;
+        if (setObj.weapon) return setObj.weapon;
+        if (setObj.isCustom) {
+            return {
+                id: 'sig_' + setObj.id,
+                name: 'Vũ Khí ' + setObj.name,
+                ico: setObj.ico || '🌟',
+                kind: 'ranged', tag: 'alg', dmg: 20, cd: 0.8, range: 270, pierce: 2, cost: 20,
+                desc: 'Vũ khí độc quyền của trang phục AI!'
+            };
+        }
+        return null;
     }
 
     function roundRectPath(ctx, x, y, w, h, r) {
@@ -895,13 +927,33 @@
                 ctx.beginPath(); ctx.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
                 ctx.restore();
             }
+        } else if (skill.type === 'dash_slash') {
+            ctx.strokeStyle = col; ctx.lineWidth = 6 * (1 - prog * 0.5); ctx.lineCap = 'round';
+            const len = r * (1.2 + prog * 1.5);
+            ctx.beginPath(); ctx.moveTo(-len, -len); ctx.lineTo(len, len); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(len, -len); ctx.lineTo(-len, len); ctx.stroke();
+        } else if (skill.type === 'emp_blast' || skill.type === 'arcane_nova') {
+            const rad = r * (0.6 + prog * 2.5);
+            ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.setLineDash([8, 6]);
+            ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.beginPath(); ctx.arc(0, 0, rad * 0.65, 0, Math.PI * 2); ctx.stroke();
+        } else if (skill.type === 'meteor_rain') {
+            for (let k = 0; k < 3; k++) {
+                const ox = (k - 1) * r * 1.3;
+                const oy = -r * 2.2 + prog * r * 3.4;
+                ctx.fillStyle = col;
+                ctx.beginPath(); ctx.arc(ox, oy, 10, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox - 12, oy - 22); ctx.stroke();
+            }
         }
         ctx.restore();
     }
 
     window.MWSkins = {
         DEFAULT_SKIN, BODIES, HAIRS, SHIRTS, PANTS, SETS, CUSTOM_SETS, SKILL_TYPES,
-        registerCustomSkins, getAllSets, findSet, normalizeSkin, getSkinSkill,
+        registerCustomSkins, getAllSets, findSet, normalizeSkin, getSkinSkill, getSkinWeapon,
         drawCharacter, drawSkillPreview
     };
 })();

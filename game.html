@@ -12,6 +12,7 @@
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="skins.js"></script>
     <script src="auth.js"></script>
+    <script src="math-quiz.js"></script>
     <script src="mathtato-data.js"></script>
     <style>
         :root {
@@ -698,7 +699,15 @@
                 crit: c.crit, pickup: c.pickup, invuln: 0,
                 synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
                 lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
-                weapons: c.weapons.map(id => ({ id, tier: 1, cd: 0, ang: 0, thrust: 0 }))
+                weapons: (() => {
+                    const baseIds = [...c.weapons];
+                    const sigWp = window.MWSkins && MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(getMySkin()) : null;
+                    if (sigWp) {
+                        WEAPONS[sigWp.id] = sigWp;
+                        baseIds[0] = sigWp.id;
+                    }
+                    return baseIds.map(id => ({ id, tier: 1, cd: 0, ang: 0, thrust: 0 }));
+                })()
             },
             spawns: [],   // warning X markers before enemy spawns
             enemies: [],
@@ -1128,6 +1137,31 @@
                             const d = Math.hypot(e.x - p.x, e.y - p.y) || 1;
                             if (d < 170) hitEnemy(e, Math.round(sDmg * 0.55), false, 240, Math.atan2(e.y - p.y, e.x - p.x));
                         });
+                    } else if (skinSkill.type === 'dash_slash') {
+                        const rad = 165;
+                        state.effects.push({ kind: 'line', x: p.x - 110, y: p.y - 110, x2: p.x + 110, y2: p.y + 110, color: sCol, life: 0.35, max: 0.35 });
+                        state.effects.push({ kind: 'line', x: p.x + 110, y: p.y - 110, x2: p.x - 110, y2: p.y + 110, color: sCol, life: 0.35, max: 0.35 });
+                        state.enemies.forEach(e => {
+                            if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) hitEnemy(e, Math.round(sDmg * 1.15), true, 120, Math.atan2(e.y - p.y, e.x - p.x));
+                        });
+                    } else if (skinSkill.type === 'emp_blast' || skinSkill.type === 'arcane_nova') {
+                        const rad = 205;
+                        state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.52, max: 0.52 });
+                        state.enemies.forEach(e => {
+                            if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) {
+                                e.slow = Math.max(e.slow || 0, 3.0);
+                                hitEnemy(e, Math.round(sDmg * 0.95), false, 80, Math.atan2(e.y - p.y, e.x - p.x));
+                            }
+                        });
+                    } else if (skinSkill.type === 'meteor_rain') {
+                        const picks = [...state.enemies].sort(() => Math.random() - 0.5).slice(0, 3);
+                        picks.forEach(t => {
+                            state.effects.push({ kind: 'line', x: t.x - 50, y: t.y - 130, x2: t.x, y2: t.y, color: '#fde047', life: 0.28, max: 0.28 });
+                            state.effects.push({ kind: 'ring', x: t.x, y: t.y, r: 75, color: sCol, life: 0.45, max: 0.45 });
+                            state.enemies.forEach(e => {
+                                if (Math.hypot(e.x - t.x, e.y - t.y) <= 75 + e.r) hitEnemy(e, Math.round(sDmg * 1.1), true, 110, Math.atan2(e.y - t.y, e.x - t.x));
+                            });
+                        });
                     }
                     beep(660, 0.08, 'triangle', 0.06);
                 }
@@ -1404,7 +1438,7 @@
     function openMathQuiz(title, cb) {
         const prevPaused = state.paused;
         state.paused = true;
-        const q = genVisualQuestion();
+        const q = (window.MWQuiz && Math.random() < 0.78) ? MWQuiz.generate({ visual: true }) : genVisualQuestion();
         $('mathTitle').textContent = title;
         $('mathQ').textContent = q.q;
         const visEl = $('mathQVis');

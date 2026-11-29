@@ -78,9 +78,13 @@
     <aside class="card">
         <div class="stage-box">
             <canvas id="previewCv" width="240" height="220"></canvas>
-            <div style="font-weight:800;font-size:.95rem;color:#fff" id="charTitle">Nhân vật của bạn</div>
-            <div style="font-size:.73rem;color:#94a3b8;margin-top:2px" id="charSkillTxt">Chibi Brotato · Tự đồng bộ vào game Solo &amp; Co-op!</div>
-            <button id="demoSkillBtn" type="button" style="margin-top:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,229,0,0.5);background:rgba(255,229,0,0.12);color:#ffe500;font:700 0.72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">⚡ Xem thử Tuyệt Chiêu</button>
+            <div style="font-weight:800;font-size:.98rem;color:#fff" id="charTitle">Nhân vật của bạn</div>
+            <div style="font-size:.73rem;color:#00ff9d;margin-top:4px;font-weight:700" id="charWeaponTxt"></div>
+            <div style="font-size:.73rem;color:#94a3b8;margin-top:3px;line-height:1.45" id="charSkillTxt">Bấm vào từng nhân vật bên phải để xem trước tạo hình, vũ khí &amp; hiệu ứng chiêu!</div>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
+                <button id="demoSkillBtn" type="button" style="padding:7px 12px;border-radius:10px;border:1px solid rgba(255,229,0,0.55);background:rgba(255,229,0,0.14);color:#ffe500;font:700 0.74rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">⚡ Xem hiệu ứng chiêu</button>
+                <button id="buyEquipBtn" type="button" style="padding:7px 14px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#04131c;font:800 0.76rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">🛒 MUA NGAY</button>
+            </div>
         </div>
 
         <div class="coin-box">
@@ -125,47 +129,116 @@
     'use strict';
     const $ = id => document.getElementById(id);
     let curCat = 'set';
+    let previewPick = null; // { cat, item } when user clicks an item to inspect before buying!
     let skillDemoProg = 0;
     const cv = $('previewCv'), ctx = cv.getContext('2d');
-    const demoWeapons = ['🗡️', '📈', '🪄', '⚡'];
+    const defaultDemoWeapons = ['🗡️', '📈', '🪄', '⚡'];
 
     $('demoSkillBtn').addEventListener('click', () => { skillDemoProg = 0.01; });
+
+    function getPreviewSkinObj(acc) {
+        const base = { ...(acc.skin || MWSkins.DEFAULT_SKIN) };
+        if (!previewPick) return base;
+        if (previewPick.cat === 'set') return { ...base, set: previewPick.item.id };
+        return { ...base, set: null, [previewPick.cat]: previewPick.item.id };
+    }
 
     function renderPreview() {
         const t = performance.now() / 1000;
         ctx.clearRect(0, 0, cv.width, cv.height);
         const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_SKIN };
-        const sk = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(acc.skin) : null;
+        const pvSkin = getPreviewSkinObj(acc);
+        const sk = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(pvSkin) : null;
+        const wp = MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(pvSkin) : null;
         if (sk && skillDemoProg > 0) {
             MWSkins.drawSkillPreview(ctx, 120, 122, 36, sk, skillDemoProg);
             skillDemoProg += 0.022;
             if (skillDemoProg >= 1) skillDemoProg = 0;
         }
-        // Draw floating Brotato weapons (NO circle borders!)
-        demoWeapons.forEach((ico, i) => {
-            const a = t * 1.1 + i * (Math.PI / 2);
+        // Show the character's Exclusive Weapon orbiting prominently (no circles!)
+        const orbList = wp ? [wp.ico, wp.ico, '✨', '⚡'] : defaultDemoWeapons;
+        orbList.forEach((ico, i) => {
+            const a = t * 1.15 + i * (Math.PI / 2);
             const wx = 120 + Math.cos(a) * 68, wy = 115 + Math.sin(a) * 48;
             ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.sin(t * 3 + i) * 0.25);
-            ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.font = (i < 2 && wp) ? '26px sans-serif' : '20px sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(ico, 0, 0);
             ctx.restore();
         });
-        MWSkins.drawCharacter(ctx, 120, 122, 34, acc.skin, { time: t, moving: true });
+        MWSkins.drawCharacter(ctx, 120, 122, 34, pvSkin, { time: t, moving: true });
         requestAnimationFrame(renderPreview);
     }
 
-    function renderWardrobe() {
-        const acc = window.MWAuth ? MWAuth.get() : { coins: 150, skin: MWSkins.DEFAULT_SKIN, ownedSkins: [] };
-        $('coinDisp').textContent = acc.coins || 0;
-        $('charTitle').textContent = acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn';
-        const activeSkill = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(acc.skin) : null;
+    function updatePreviewCard(acc) {
+        const pvSkin = getPreviewSkinObj(acc);
+        const activeSkill = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(pvSkin) : null;
+        const activeWeapon = MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(pvSkin) : null;
+
+        if (previewPick) {
+            $('charTitle').textContent = `${previewPick.item.ico || '🎭'} ${previewPick.item.name} (Đang xem trước)`;
+        } else {
+            $('charTitle').textContent = acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn';
+        }
+
+        $('charWeaponTxt').textContent = activeWeapon
+            ? `🗡️ Vũ khí độc quyền: ${activeWeapon.ico} ${activeWeapon.name}`
+            : '';
+
         if (activeSkill) {
             $('charSkillTxt').innerHTML = `<span style="color:#ffe500;font-weight:700">${activeSkill.name}</span> — ${activeSkill.desc}`;
             $('demoSkillBtn').style.display = 'inline-block';
         } else {
-            $('charSkillTxt').textContent = 'Chibi Brotato · Tự đồng bộ vào game Solo & Co-op!';
+            $('charSkillTxt').textContent = 'Bấm vào từng nhân vật bên phải để xem trước tạo hình, vũ khí & hiệu ứng chiêu!';
             $('demoSkillBtn').style.display = 'none';
         }
+
+        const btn = $('buyEquipBtn');
+        if (!previewPick) {
+            btn.style.display = 'none';
+            return;
+        }
+        const { cat, item } = previewPick;
+        const key = `${cat}:${item.id}`;
+        const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
+        const equipped = (cat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[cat] || 'none') === item.id));
+        const isGiftOnly = !!item.exclusive && !owned;
+
+        btn.style.display = 'inline-block';
+        if (equipped) {
+            btn.textContent = '✓ ĐANG MẶC';
+            btn.style.background = 'rgba(0,255,157,0.18)'; btn.style.color = '#00ff9d';
+            btn.disabled = true;
+        } else if (owned) {
+            btn.textContent = '✅ TRANG BỊ NGAY';
+            btn.style.background = 'linear-gradient(135deg,#00f2ff,#00ff9d)'; btn.style.color = '#04131c';
+            btn.disabled = false;
+        } else if (isGiftOnly) {
+            btn.textContent = '🎁 CHỈ NHẬN QUA GIFTCODE';
+            btn.style.background = 'rgba(191,95,255,0.22)'; btn.style.color = '#e9d5ff';
+            btn.disabled = true;
+        } else {
+            btn.textContent = `🛒 MUA NGAY (🪙 ${item.price} Xu)`;
+            btn.style.background = 'linear-gradient(135deg,#ffe500,#f59e0b)'; btn.style.color = '#0b1120';
+            btn.disabled = false;
+        }
+    }
+
+    $('buyEquipBtn').addEventListener('click', () => {
+        if (!previewPick) return;
+        const { cat, item } = previewPick;
+        const msg = $('shopMsg');
+        const r = MWAuth.buyOrEquipSkin(cat, item.id, item.price || 0);
+        msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
+        msg.textContent = r.ok ? `✅ Đã sở hữu & trang bị ${item.name}!` : ('❌ ' + r.error);
+        if (r.ok) skillDemoProg = 0.01;
+        renderWardrobe();
+    });
+
+    function renderWardrobe() {
+        const acc = window.MWAuth ? MWAuth.get() : { coins: 150, skin: MWSkins.DEFAULT_SKIN, ownedSkins: [] };
+        $('coinDisp').textContent = acc.coins || 0;
+        updatePreviewCard(acc);
 
         const map = { set: MWSkins.getAllSets(), body: MWSkins.BODIES, hair: MWSkins.HAIRS, shirt: MWSkins.SHIRTS, pants: MWSkins.PANTS };
         const list = map[curCat] || [];
@@ -175,31 +248,28 @@
             const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
             const equipped = (curCat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[curCat] || 'none') === item.id));
             const isGiftOnly = !!item.exclusive && !owned;
+            const isSelected = previewPick && previewPick.cat === curCat && previewPick.item.id === item.id;
 
             const el = document.createElement('button');
             el.type = 'button';
             el.className = 'item' + (equipped ? ' eq' : '') + (item.exclusive ? ' vip' : '');
+            if (isSelected) el.style.boxShadow = '0 0 0 2px #ffe500';
             const badgeHtml = equipped ? '<span class="badge on">✓ Đang mặc</span>'
-                : owned ? '<span class="badge own">Mặc ngay</span>'
+                : owned ? '<span class="badge own">Đã có</span>'
                 : isGiftOnly ? '<span class="badge gift">🎁 Giftcode</span>'
                 : `<span class="badge buy">🪙 ${item.price}</span>`;
-            const skillHtml = item.skill ? `<div style="margin-top:4px;font-size:.69rem;color:#00f2ff;font-weight:700">${item.skill.name}</div>` : '';
+            const wpHtml = item.weapon ? `<div style="margin-top:4px;font-size:.69rem;color:#00ff9d;font-weight:700">🗡️ ${item.weapon.ico} ${item.weapon.name}</div>` : '';
+            const skillHtml = item.skill ? `<div style="margin-top:2px;font-size:.69rem;color:#00f2ff;font-weight:700">${item.skill.name}</div>` : '';
             el.innerHTML = `
                 <div class="item-top"><span class="item-name">${item.ico ? item.ico + ' ' : ''}${item.name}</span>${badgeHtml}</div>
                 <div class="item-desc">${item.desc || 'Trang bị phối tự do cho nhân vật Chibi.'}</div>
-                ${skillHtml}
+                ${wpHtml}${skillHtml}
             `;
             el.addEventListener('click', () => {
-                const msg = $('shopMsg');
-                if (isGiftOnly) {
-                    msg.className = 'msg err';
-                    msg.textContent = '🎁 Bộ đồ Độc Quyền này chỉ mở khóa bằng Giftcode từ Admin!';
-                    return;
-                }
-                const r = MWAuth.buyOrEquipSkin(curCat, item.id, item.price || 0);
-                msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
-                msg.textContent = r.ok ? `✅ Đã trang bị ${item.name}!` : ('❌ ' + r.error);
-                if (r.ok && item.skill) skillDemoProg = 0.01;
+                // Click to PREVIEW character, weapon & live skill effect before buying!
+                previewPick = { cat: curCat, item };
+                if (item.skill) skillDemoProg = 0.01;
+                $('shopMsg').textContent = '';
                 renderWardrobe();
             });
             grid.appendChild(el);
