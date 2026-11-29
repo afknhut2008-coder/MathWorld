@@ -1476,7 +1476,9 @@
             }
         } catch (err) {}
 
-        // Effects
+        // Effects (capped to keep 60fps locked on Laptop & Phone!)
+        if (state.projs.length > 65) state.projs.splice(0, state.projs.length - 65);
+        if (state.effects.length > 38) state.effects.splice(0, state.effects.length - 38);
         for (let i = state.effects.length - 1; i >= 0; i--) {
             state.effects[i].life -= dt;
             if (state.effects[i].life <= 0) state.effects.splice(i, 1);
@@ -1834,6 +1836,23 @@
         }
         ctx.drawImage(sp, x - sp.width / 2, y - sp.height / 2);
     }
+    // Ultra-fast offscreen bitmap cache for colored Math symbols (eliminates 60fps fillText lag on Windows Chrome!)
+    function drawGlyph(sym, size, color, x, y) {
+        const s = Math.round(size);
+        const key = 'g|' + sym + '|' + s + '|' + color;
+        let sp = spriteCache.get(key);
+        if (!sp) {
+            const box = Math.ceil(s * 1.7);
+            sp = document.createElement('canvas'); sp.width = box; sp.height = box;
+            const sx = sp.getContext('2d');
+            sx.fillStyle = color;
+            sx.font = `900 ${s}px Orbitron, sans-serif`;
+            sx.textAlign = 'center'; sx.textBaseline = 'middle';
+            sx.fillText(sym, box / 2, box / 2 + 1);
+            spriteCache.set(key, sp);
+        }
+        ctx.drawImage(sp, x - sp.width / 2, y - sp.height / 2);
+    }
 
     const bgCache = document.createElement('canvas');
     bgCache.width = WORLD_W; bgCache.height = WORLD_H;
@@ -1903,10 +1922,7 @@
             ctx.fillStyle = e.flash > 0 ? '#ffffff' : '#111827';
             ctx.strokeStyle = e.color; ctx.lineWidth = e.boss ? 4 : 2.5;
             ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = e.flash > 0 ? '#000' : e.color;
-            ctx.font = `900 ${Math.round(e.r * 1.05)}px Orbitron, sans-serif`;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(e.sym, e.x, e.y + 1);
+            drawGlyph(e.sym, Math.round(e.r * 1.05), e.flash > 0 ? '#000000' : e.color, e.x, e.y);
             if (e.hp < e.maxHp) {
                 const bw = e.r * 2.1;
                 ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(e.x - bw / 2, e.y - e.r - 8, bw, 4);
@@ -2080,12 +2096,11 @@
                 }
                 ctx.closePath(); ctx.fill(); ctx.stroke();
             } else if (pr.kind === 'frost') {
-                // Glowing Integral Crystal Orb (∫)
+                // Glowing Integral Crystal Orb (∫) — cached bitmap!
                 ctx.fillStyle = col; ctx.globalAlpha = 0.3;
                 ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 1; ctx.fillStyle = '#fff';
-                ctx.font = '900 13px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('∫', 0, 0);
+                ctx.globalAlpha = 1;
+                drawGlyph('∫', 13, '#ffffff', 0, 0);
             } else if (pr.kind === 'star') {
                 // Spinning 4-Point Neon Math Star (✦)
                 ctx.rotate(nowSec * 8 + idx);
@@ -2098,27 +2113,24 @@
                 }
                 ctx.closePath(); ctx.fill();
             } else {
-                // Math Symbol Bullet (π, ∑, ∞, √) with sleek motion streak!
+                // Math Symbol Bullet (π, ∑, ∞, √) with sleek motion streak — cached bitmap!
                 ctx.save();
                 ctx.rotate(pr.ang);
                 ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 2.2;
                 ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(0, 0); ctx.stroke();
                 ctx.restore();
-                ctx.fillStyle = col;
-                ctx.font = '900 12px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText(MATH_BULLET_SYMS[(Math.round(pr.ox || 0) + idx) % MATH_BULLET_SYMS.length], 0, 0);
+                drawGlyph(MATH_BULLET_SYMS[(Math.round(pr.ox || 0) + idx) % MATH_BULLET_SYMS.length], 12, col, 0, 0);
             }
             ctx.restore();
         });
-        // Enemy Math Orbs (− / ×)
+        // Enemy Math Orbs (− / ×) — cached bitmap!
         state.eProjs.forEach((ep, idx) => {
             ctx.fillStyle = '#ff2d78';
             ctx.beginPath(); ctx.arc(ep.x, ep.y, 6.5, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = '#fff'; ctx.font = '900 9px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(idx % 2 ? '×' : '−', ep.x, ep.y + 0.5);
+            drawGlyph(idx % 2 ? '×' : '−', 9, '#ffffff', ep.x, ep.y);
         });
 
-        // Math-Themed Skill Effects (Rings with orbiting π ∑ ∫ Δ runes & Beams with d/dx sparks!)
+        // Math-Themed Skill Effects (Rings with orbiting π ∑ ∫ Δ cached runes!)
         const RING_SYMS = ['π', '∑', '∫', 'Δ'];
         state.effects.forEach(ef => {
             const pr = 1 - Math.max(0, ef.life / (ef.max || 1));
@@ -2127,16 +2139,14 @@
                 const rad = ef.r * (0.3 + pr * 0.7);
                 ctx.strokeStyle = ef.color; ctx.lineWidth = 3;
                 ctx.beginPath(); ctx.arc(ef.x, ef.y, rad, 0, Math.PI * 2); ctx.stroke();
-                ctx.fillStyle = ef.color; ctx.font = '800 12px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 for (let k = 0; k < 4; k++) {
                     const a = k * (Math.PI / 2) + pr * 2.2;
-                    ctx.fillText(RING_SYMS[k], ef.x + Math.cos(a) * rad, ef.y + Math.sin(a) * rad);
+                    drawGlyph(RING_SYMS[k], 12, ef.color, ef.x + Math.cos(a) * rad, ef.y + Math.sin(a) * rad);
                 }
             } else if (ef.kind === 'line') {
                 ctx.strokeStyle = ef.color; ctx.lineWidth = 3;
                 ctx.beginPath(); ctx.moveTo(ef.x, ef.y); ctx.lineTo(ef.x2, ef.y2); ctx.stroke();
-                ctx.fillStyle = '#fff'; ctx.font = '900 11px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                ctx.fillText('⚡', (ef.x + ef.x2) / 2, (ef.y + ef.y2) / 2);
+                drawSprite('⚡', 13, (ef.x + ef.x2) / 2, (ef.y + ef.y2) / 2);
             } else if (ef.kind === 'text') {
                 ctx.fillStyle = ef.color; ctx.font = '800 13px JetBrains Mono, monospace'; ctx.textAlign = 'center';
                 ctx.fillText(ef.text, ef.x, ef.y - pr * 22);
