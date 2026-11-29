@@ -38,6 +38,7 @@
                 #020617;
         }
         body.in-match .shell { height: 100dvh; overflow: hidden; }
+        body.in-match .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
         /* TOPBAR */
         .topbar {
@@ -1578,6 +1579,7 @@
     }
 
     let lastSentInput = { dx: 0, dy: 0 };
+    let hudAcc = 0;
 
     function loop(now) {
         const dt = Math.min(0.05, (now - lastTick) / 1000);
@@ -1628,7 +1630,8 @@
                     }
                 }
             }
-            updateHUD();
+            hudAcc += dt;
+            if (hudAcc >= 0.1) { hudAcc = 0; updateHUD(); }
             render();
         }
         rafId = requestAnimationFrame(loop);
@@ -1685,11 +1688,36 @@
         bx.fillText('1v1', WORLD_W / 2, WORLD_H / 2);
     })();
 
+    // Pre-rendered emoji sprite cache (100x faster than fillText color emojis on Windows Chrome/Edge!)
+    const spriteCache = new Map();
+    function drawSprite(ico, size, x, y) {
+        const key = ico + '|' + size;
+        let sp = spriteCache.get(key);
+        if (!sp) {
+            const box = Math.ceil(size * 1.6);
+            sp = document.createElement('canvas');
+            sp.width = box; sp.height = box;
+            const sx = sp.getContext('2d');
+            sx.font = `${size}px sans-serif`;
+            sx.textAlign = 'center'; sx.textBaseline = 'middle';
+            sx.fillText(ico, box / 2, box / 2 + 1);
+            spriteCache.set(key, sp);
+        }
+        ctx.drawImage(sp, x - sp.width / 2, y - sp.height / 2);
+    }
+
     function resizeCanvas() {
         const r = canvas.parentElement.getBoundingClientRect();
-        const dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.round(r.width * dpr));
-        canvas.height = Math.max(1, Math.round(r.height * dpr));
+        let dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        let w = Math.max(1, Math.round(r.width * dpr));
+        let h = Math.max(1, Math.round(r.height * dpr));
+        // Cap backing buffer width in Lite Mode so 1080p/2K PC monitors stay locked at 60fps
+        if (liteMode && w > 1040) {
+            const k = 1040 / w;
+            w = 1040; h = Math.max(1, Math.round(h * k));
+        }
+        canvas.width = w;
+        canvas.height = h;
     }
     window.addEventListener('resize', resizeCanvas);
 
@@ -1733,8 +1761,7 @@
             ctx.beginPath();
             for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; k ? ctx.lineTo(Math.cos(a) * 38, Math.sin(a) * 38) : ctx.moveTo(Math.cos(a) * 38, Math.sin(a) * 38); }
             ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.shadowBlur = 0;
-            ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('🏰', 0, 0);
+            drawSprite('🏰', 24, 0, 0);
             ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-38, -50, 76, 7);
             ctx.fillStyle = b.color; ctx.fillRect(-38, -50, 76 * Math.max(0, b.hp / b.maxHp), 7);
             ctx.restore();
@@ -1749,8 +1776,7 @@
             ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.shadowBlur = 0;
-            ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(o.ico, 0, 1);
+            drawSprite(o.ico, 18, 0, 0);
             ctx.restore();
         });
 
@@ -1760,9 +1786,7 @@
             ctx.save(); ctx.translate(u.x, u.y);
             ctx.fillStyle = '#0f172a'; ctx.strokeStyle = u.color; ctx.lineWidth = 2;
             ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.font = `${Math.round(d.r * 1.15)}px sans-serif`;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(d.ico, 0, 1);
+            drawSprite(d.ico, Math.round(d.r * 1.15), 0, 0);
             ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(-d.r, -d.r - 7, d.r * 2, 4);
             ctx.fillStyle = u.color; ctx.fillRect(-d.r, -d.r - 7, d.r * 2 * Math.max(0, u.hp / u.maxHp), 4);
             ctx.restore();

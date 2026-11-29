@@ -40,6 +40,7 @@
                 #020617;
         }
         body.in-match .arena-shell { height: 100dvh; overflow: hidden; }
+        body.in-match .topbar { backdrop-filter: none; -webkit-backdrop-filter: none; }
 
         .topbar {
             display: flex; align-items: center; justify-content: space-between;
@@ -1093,6 +1094,7 @@
     let rafId = null;
     let lastTick = 0;
     let netAcc = 0;
+    let hudAcc = 0;
     let currentQ = null;
     let qLocked = false;
     let localStreak = 0;
@@ -1534,7 +1536,8 @@
                     }
                 });
             }
-            updateMatchHUD();
+            hudAcc += dt;
+            if (hudAcc >= 0.1) { hudAcc = 0; updateMatchHUD(); }
             renderArena();
         }
         rafId = requestAnimationFrame(gameLoop);
@@ -1696,11 +1699,34 @@
         bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillText('∑ ∫ π', WORLD_W / 2, WORLD_H / 2);
     })();
 
+    const spriteCache = new Map();
+    function drawSprite(ico, size, x, y) {
+        const key = ico + '|' + size;
+        let sp = spriteCache.get(key);
+        if (!sp) {
+            const box = Math.ceil(size * 1.6);
+            sp = document.createElement('canvas');
+            sp.width = box; sp.height = box;
+            const sx = sp.getContext('2d');
+            sx.font = `${size}px sans-serif`;
+            sx.textAlign = 'center'; sx.textBaseline = 'middle';
+            sx.fillText(ico, box / 2, box / 2 + 1);
+            spriteCache.set(key, sp);
+        }
+        ctx.drawImage(sp, x - sp.width / 2, y - sp.height / 2);
+    }
+
     function resizeCanvas() {
         const rect = canvas.parentElement.getBoundingClientRect();
         const dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.round(rect.width * dpr));
-        canvas.height = Math.max(1, Math.round(rect.height * dpr));
+        let w = Math.max(1, Math.round(rect.width * dpr));
+        let h = Math.max(1, Math.round(rect.height * dpr));
+        if (liteMode && w > 1000) {
+            const k = 1000 / w;
+            w = 1000; h = Math.max(1, Math.round(h * k));
+        }
+        canvas.width = w;
+        canvas.height = h;
     }
     window.addEventListener('resize', resizeCanvas);
 
@@ -1785,8 +1811,7 @@
             ctx.restore();
 
             // Base icon + level
-            ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(PLAYER_BADGES[b.slot], 0, -2);
+            drawSprite(PLAYER_BADGES[b.slot], 24, 0, -2);
             ctx.font = '700 10px JetBrains Mono, monospace';
             ctx.fillStyle = '#fff';
             ctx.fillText('Lv.' + b.lv, 0, 20);
@@ -1834,9 +1859,7 @@
             ctx.fill(); ctx.stroke();
             ctx.shadowBlur = 0;
 
-            ctx.font = `${Math.round(def.r * 1.15)}px sans-serif`;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(def.ico, 0, 1);
+            drawSprite(def.ico, Math.round(def.r * 1.15), 0, 0);
 
             // Mini HP bar
             const w = def.r * 2.1;
