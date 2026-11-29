@@ -504,6 +504,7 @@
                     </div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap">
                         <button class="pill-btn" id="copyCodeBtn" type="button">📋 Copy mã</button>
+                        <button class="pill-btn" id="inviteFrBtn" type="button" style="border-color:rgba(0,255,157,0.55);color:#00ff9d">👥 Mời bạn bè</button>
                         <button class="pill-btn" id="copyLinkBtn" type="button">🔗 Copy link mời</button>
                         <button class="pill-btn danger" id="leaveRoomBtn" type="button">🚪 Rời phòng</button>
                     </div>
@@ -699,7 +700,9 @@
     if (window.MWAuth) {
         MWAuth.onChange(acc => { if (acc.name && !nameInp.value) nameInp.value = acc.name; });
     }
-    const urlRoom = new URLSearchParams(location.search).get('room');
+    const spArena = new URLSearchParams(location.search);
+    const urlRoom = spArena.get('room') || spArena.get('join');
+    if (spArena.get('join')) setTimeout(() => { if ($('joinRoomBtn')) $('joinRoomBtn').click(); }, 450);
     if (urlRoom) codeInp.value = urlRoom.replace(/\D/g, '').slice(0, 6);
 
     function setStatus(el, msg, cls='') { el.textContent = msg; el.className = 'status-msg ' + cls; }
@@ -1072,6 +1075,9 @@
     $('copyCodeBtn').addEventListener('click', () => {
         navigator.clipboard?.writeText(room.code);
         setStatus(roomStatus, '📋 Đã sao chép mã phòng: ' + room.code, 'ok');
+    });
+    $('inviteFrBtn').addEventListener('click', () => {
+        if (window.MWAuth && roomCode) MWAuth.openFriends({ gameName: 'Đấu Trường 2–4P', roomCode, url: `game-online.html?join=${roomCode}` });
     });
     $('copyLinkBtn').addEventListener('click', () => {
         const u = location.origin + location.pathname + '?room=' + room.code;

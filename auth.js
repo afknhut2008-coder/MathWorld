@@ -26,6 +26,7 @@
         skin: { ...DEFAULT_SKIN },
         ownedSkins: [...DEFAULT_OWNED],
         redeemedCodes: [],
+        friends: [],
         stats: { duelWins: 0, duelClashes: 0, arenaWins: 0, arenaSolved: 0 },
         history: []
     };
@@ -33,6 +34,7 @@
     let user = loadLocal();
     let fbDb = null;
     const listeners = new Set();
+    let activeRoomCtx = null;
 
     function loadLocal() {
         try {
@@ -44,6 +46,7 @@
                 skin: { ...DEFAULT_SKIN, ...(raw.skin || {}) },
                 ownedSkins: Array.isArray(raw.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...raw.ownedSkins])) : [...DEFAULT_OWNED],
                 redeemedCodes: Array.isArray(raw.redeemedCodes) ? raw.redeemedCodes : [],
+                friends: Array.isArray(raw.friends) ? raw.friends : [],
                 stats: { ...EMPTY_USER.stats, ...(raw.stats || {}) },
                 history: Array.isArray(raw.history) ? raw.history.slice(0, 12) : []
             };
@@ -164,6 +167,7 @@
                 if (c.skin) user.skin = { ...DEFAULT_SKIN, ...c.skin };
                 if (Array.isArray(c.ownedSkins)) user.ownedSkins = Array.from(new Set([...user.ownedSkins, ...c.ownedSkins]));
                 if (Array.isArray(c.redeemedCodes)) user.redeemedCodes = Array.from(new Set([...user.redeemedCodes, ...c.redeemedCodes]));
+                if (Array.isArray(c.friends)) user.friends = Array.from(new Set([...user.friends, ...c.friends]));
                 if (c.stats) {
                     for (const k in EMPTY_USER.stats) {
                         user.stats[k] = Math.max(user.stats[k] || 0, c.stats[k] || 0);
@@ -189,6 +193,8 @@
                 skin: user.skin,
                 ownedSkins: user.ownedSkins,
                 redeemedCodes: user.redeemedCodes,
+                friends: user.friends || [],
+                lastSeen: Date.now(),
                 stats: user.stats,
                 history: user.history.slice(0, 12),
                 updatedAt: Date.now()
@@ -356,7 +362,13 @@
             .mw-lb-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);font-size:.78rem}
             .mw-lb-row.me{border-color:#00f2ff;background:rgba(0,242,255,.1)}
             .mw-lb-rk{width:26px;font-weight:900;text-align:center;font-family:'JetBrains Mono',monospace}
-            .mw-tabs-3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:12px}
+            .mw-tabs-3{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:12px}
+            .mw-fr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:6px}
+            .mw-fr-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;flex-shrink:0}
+            .mw-fr-dot.on{background:#00ff9d;box-shadow:0 0 8px #00ff9d}
+            .mw-fr-dot.off{background:#64748b}
+            .mw-inv-toast{position:fixed;top:16px;right:16px;z-index:100001;width:min(330px,calc(100vw - 24px));background:linear-gradient(145deg,#0f172a,#1e1b4b);border:1.5px solid #00f2ff;border-radius:18px;padding:14px 16px;box-shadow:0 18px 45px rgba(0,0,0,.75),0 0 25px rgba(0,242,255,.3);color:#f8fafc;font-family:'Be Vietnam Pro',sans-serif;animation:mwInvIn .25s ease}
+            @keyframes mwInvIn{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
             .mw-sk-prev{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(2,6,23,.75);border:1px solid rgba(0,242,255,.25);margin-bottom:10px}
             .mw-sk-cats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}
             .mw-sk-cat{padding:6px 2px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#94a3b8;font:700 .64rem 'Be Vietnam Pro',sans-serif;cursor:pointer}
@@ -381,11 +393,12 @@
                     <button class="mw-auth-x" type="button">✕</button>
                 </div>
 
-                <!-- TOP VIEW SWITCH: ACCOUNT / SKINS / LEADERBOARD -->
+                <!-- TOP VIEW SWITCH: ACCOUNT / FRIENDS / SKINS / LEADERBOARD -->
                 <div class="mw-tabs-3">
-                    <button class="mw-tab on" id="mwaViewAcc" type="button">👤 Tài khoản</button>
-                    <button class="mw-tab" id="mwaViewSkin" type="button">🎨 Nhân vật</button>
-                    <button class="mw-tab" id="mwaViewLb" type="button">🏆 Top 10</button>
+                    <button class="mw-tab on" id="mwaViewAcc" type="button" style="font-size:.7rem;padding:7px 2px">👤 Tài khoản</button>
+                    <button class="mw-tab" id="mwaViewFr" type="button" style="font-size:.7rem;padding:7px 2px">👥 Bạn bè</button>
+                    <button class="mw-tab" id="mwaViewSkin" type="button" style="font-size:.7rem;padding:7px 2px">🎨 Nhân vật</button>
+                    <button class="mw-tab" id="mwaViewLb" type="button" style="font-size:.7rem;padding:7px 2px">🏆 Top 10</button>
                 </div>
 
                 <div id="mwaAccPane">
@@ -447,6 +460,17 @@
                     </div>
                     <div class="mw-sk-grid" id="mwaSkinGrid"></div>
                     <div class="mw-msg" id="mwaSkinMsg"></div>
+                </div>
+
+                <!-- FRIENDS & LIVE INVITE PANE -->
+                <div id="mwaFrPane" style="display:none">
+                    <div id="mwaFrCtx" style="display:none;margin-bottom:10px;padding:8px 10px;border-radius:11px;background:rgba(0,255,157,.12);border:1px solid rgba(0,255,157,.4);font-size:.75rem;color:#00ff9d;font-weight:700"></div>
+                    <div style="display:flex;gap:6px;margin-bottom:8px">
+                        <input id="mwaFrInp" maxlength="18" placeholder="Nhập tên tài khoản bạn bè..." style="flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid rgba(0,242,255,.35);background:#020617;color:#fff;font:600 .82rem 'Be Vietnam Pro',sans-serif">
+                        <button id="mwaFrAddBtn" type="button" style="padding:9px 13px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 .76rem 'Be Vietnam Pro',sans-serif;cursor:pointer;white-space:nowrap">➕ Kết bạn</button>
+                    </div>
+                    <div class="mw-msg" id="mwaFrMsg" style="margin:4px 0 8px"></div>
+                    <div id="mwaFrList" style="max-height:255px;overflow-y:auto"></div>
                 </div>
 
                 <!-- GLOBAL LEADERBOARD PANE -->
@@ -585,18 +609,161 @@
             });
         });
 
+        // Friends & Live Invite Renderer
+        async function addFriend(rawU) {
+            if (!user.username) return { ok: false, error: 'Hãy đăng nhập tài khoản trước để kết bạn!' };
+            const u = normalizeUsername(rawU);
+            if (!u || u.length < 3) return { ok: false, error: 'Tên tài khoản không hợp lệ!' };
+            if (u === user.username) return { ok: false, error: 'Không thể tự kết bạn với chính mình!' };
+            if ((user.friends || []).includes(u)) return { ok: false, error: 'Người này đã có trong danh sách bạn bè!' };
+            try {
+                const db = await getDb();
+                const ref = db.doc(db.fs, 'accounts', u);
+                const snap = await db.getDoc(ref);
+                if (!snap.exists()) return { ok: false, error: `Không tìm thấy tài khoản "${u}"!` };
+                user.friends = Array.from(new Set([...(user.friends || []), u]));
+                saveLocal();
+                await pushCloud();
+                // Mutual add so friend immediately sees you too!
+                const theirFr = Array.isArray(snap.data().friends) ? snap.data().friends : [];
+                if (!theirFr.includes(user.username)) {
+                    await db.setDoc(ref, { friends: [...theirFr, user.username] }, { merge: true });
+                }
+                return { ok: true, name: snap.data().name || u };
+            } catch (e) {
+                return { ok: false, error: 'Lỗi kết bạn: ' + (e.message || e) };
+            }
+        }
+
+        async function removeFriend(u) {
+            user.friends = (user.friends || []).filter(x => x !== u);
+            saveLocal();
+            await pushCloud();
+        }
+
+        async function sendInvite(toUser, ctx) {
+            if (!user.username) return { ok: false, error: 'Hãy đăng nhập trước!' };
+            try {
+                const db = await getDb();
+                let roomCtx = ctx || activeRoomCtx;
+                if (!roomCtx) {
+                    const code = String(Math.floor(1000 + Math.random() * 9000));
+                    roomCtx = { gameName: 'MathTato Co-op', roomCode: code, url: `game.html?join=${code}`, hostUrl: `game.html?host=${code}` };
+                }
+                await db.setDoc(db.doc(db.fs, 'invites', toUser), {
+                    fromUser: user.username,
+                    fromName: user.name || user.username,
+                    gameName: roomCtx.gameName || 'MathTato Co-op',
+                    roomCode: roomCtx.roomCode,
+                    url: roomCtx.url,
+                    createdAt: Date.now()
+                });
+                return { ok: true, roomCtx };
+            } catch (e) {
+                return { ok: false, error: 'Lỗi gửi lời mời: ' + (e.message || e) };
+            }
+        }
+
+        async function renderFriendsPane() {
+            const listEl = modalEl.querySelector('#mwaFrList');
+            const msgEl2 = modalEl.querySelector('#mwaFrMsg');
+            const ctxEl = modalEl.querySelector('#mwaFrCtx');
+            if (activeRoomCtx && activeRoomCtx.roomCode) {
+                ctxEl.style.display = 'block';
+                ctxEl.textContent = `🎯 Đang mời vào phòng: ${activeRoomCtx.gameName} — Mã ${activeRoomCtx.roomCode}`;
+            } else {
+                ctxEl.style.display = 'none';
+            }
+            if (!user.username) {
+                listEl.innerHTML = '<div style="text-align:center;padding:18px;font-size:.78rem;color:#94a3b8">🔐 Hãy đăng nhập ở tab <b>Tài khoản</b> để kết bạn &amp; mời bạn chơi chung nhé!</div>';
+                return;
+            }
+            const frs = user.friends || [];
+            if (!frs.length) {
+                listEl.innerHTML = '<div style="text-align:center;padding:18px;font-size:.76rem;color:#94a3b8">Chưa có bạn bè nào — nhập tên tài khoản bạn bè ở ô trên để kết bạn ngay!</div>';
+                return;
+            }
+            listEl.innerHTML = '<div style="text-align:center;padding:14px;font-size:.76rem;color:#94a3b8">⏳ Đang kiểm tra trạng thái Online...</div>';
+            try {
+                const db = await getDb();
+                const now = Date.now();
+                const items = await Promise.all(frs.map(async u => {
+                    try {
+                        const snap = await db.getDoc(db.doc(db.fs, 'accounts', u));
+                        const d = snap.exists() ? snap.data() : {};
+                        const online = d.lastSeen && (now - d.lastSeen < 75000);
+                        return { u, name: d.name || u, xp: d.xp || 0, online };
+                    } catch (e) { return { u, name: u, xp: 0, online: false }; }
+                }));
+                items.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0));
+                listEl.innerHTML = '';
+                items.forEach(f => {
+                    const row = document.createElement('div');
+                    row.className = 'mw-fr-row';
+                    row.innerHTML = `
+                        <div style="display:flex;align-items:center;min-width:0">
+                            <span class="mw-fr-dot ${f.online ? 'on' : 'off'}"></span>
+                            <div style="min-width:0">
+                                <div style="font-weight:800;font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${f.name} <small style="color:#64748b">@${f.u}</small></div>
+                                <div style="font-size:.68rem;color:${f.online ? '#00ff9d' : '#64748b'}">${f.online ? '🟢 Đang Online' : '⚫ Ngoại tuyến'} · Lv.${Math.floor(Math.sqrt(f.xp / 50)) + 1}</div>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:5px;flex-shrink:0">
+                            <button type="button" class="mwa-inv-btn" style="padding:6px 10px;border-radius:9px;border:none;background:linear-gradient(135deg,#ffe500,#f59e0b);color:#0b1120;font:800 .72rem 'Be Vietnam Pro',sans-serif;cursor:pointer">⚔️ Mời</button>
+                            <button type="button" class="mwa-rm-btn" style="padding:6px 8px;border-radius:9px;border:1px solid rgba(255,45,120,.35);background:rgba(255,45,120,.12);color:#ff6b9a;font:700 .7rem sans-serif;cursor:pointer">✕</button>
+                        </div>
+                    `;
+                    row.querySelector('.mwa-inv-btn').addEventListener('click', async () => {
+                        msgEl2.className = 'mw-msg'; msgEl2.textContent = `⏳ Đang gửi lời mời tới ${f.name}...`;
+                        const r = await sendInvite(f.u, activeRoomCtx);
+                        if (r.ok) {
+                            msgEl2.className = 'mw-msg ok';
+                            msgEl2.textContent = `✅ Đã gửi lời mời phòng ${r.roomCtx.roomCode} cho ${f.name}!`;
+                            if (r.roomCtx.hostUrl && !activeRoomCtx) {
+                                setTimeout(() => { location.href = r.roomCtx.hostUrl; }, 700);
+                            }
+                        } else {
+                            msgEl2.className = 'mw-msg err';
+                            msgEl2.textContent = '❌ ' + r.error;
+                        }
+                    });
+                    row.querySelector('.mwa-rm-btn').addEventListener('click', async () => {
+                        await removeFriend(f.u);
+                        renderFriendsPane();
+                    });
+                    listEl.appendChild(row);
+                });
+            } catch (e) {
+                listEl.innerHTML = '<div style="text-align:center;color:#ff6b9a;font-size:.76rem">Lỗi tải danh sách bạn bè.</div>';
+            }
+        }
+
+        modalEl.querySelector('#mwaFrAddBtn').addEventListener('click', async () => {
+            const inp = modalEl.querySelector('#mwaFrInp');
+            const msgEl2 = modalEl.querySelector('#mwaFrMsg');
+            msgEl2.className = 'mw-msg'; msgEl2.textContent = '⏳ Đang tìm bạn bè...';
+            const r = await addFriend(inp.value);
+            msgEl2.className = 'mw-msg ' + (r.ok ? 'ok' : 'err');
+            msgEl2.textContent = r.ok ? `✅ Đã kết bạn với ${r.name}!` : ('❌ ' + r.error);
+            if (r.ok) { inp.value = ''; renderFriendsPane(); }
+        });
+
         modalEl._switchPane = pane => {
-            const isLb = pane === 'lb', isSk = pane === 'skin';
-            modalEl.querySelector('#mwaViewAcc').classList.toggle('on', !isLb && !isSk);
+            const isLb = pane === 'lb', isSk = pane === 'skin', isFr = pane === 'fr';
+            modalEl.querySelector('#mwaViewAcc').classList.toggle('on', !isLb && !isSk && !isFr);
+            modalEl.querySelector('#mwaViewFr').classList.toggle('on', isFr);
             modalEl.querySelector('#mwaViewSkin').classList.toggle('on', isSk);
             modalEl.querySelector('#mwaViewLb').classList.toggle('on', isLb);
-            modalEl.querySelector('#mwaAccPane').style.display = (!isLb && !isSk) ? 'block' : 'none';
+            modalEl.querySelector('#mwaAccPane').style.display = (!isLb && !isSk && !isFr) ? 'block' : 'none';
+            modalEl.querySelector('#mwaFrPane').style.display = isFr ? 'block' : 'none';
             modalEl.querySelector('#mwaSkinPane').style.display = isSk ? 'block' : 'none';
             modalEl.querySelector('#mwaLbPane').style.display = isLb ? 'block' : 'none';
             if (isLb) loadAndRenderLb();
             if (isSk) renderSkinPane();
+            if (isFr) renderFriendsPane();
         };
         modalEl.querySelector('#mwaViewAcc').addEventListener('click', () => modalEl._switchPane('acc'));
+        modalEl.querySelector('#mwaViewFr').addEventListener('click', () => modalEl._switchPane('fr'));
         modalEl.querySelector('#mwaViewSkin').addEventListener('click', () => { location.href = 'character.html'; });
         modalEl.querySelector('#mwaViewLb').addEventListener('click', () => modalEl._switchPane('lb'));
         modalEl.querySelectorAll('.mw-lb-tab').forEach(b => {
@@ -635,12 +802,16 @@
     function openModal(pane) {
         ensureModal();
         renderModal();
-        if (modalEl._switchPane) modalEl._switchPane(pane === 'lb' ? 'lb' : pane === 'skin' ? 'skin' : 'acc');
+        if (modalEl._switchPane) modalEl._switchPane(pane === 'lb' ? 'lb' : pane === 'skin' ? 'skin' : pane === 'fr' ? 'fr' : 'acc');
         modalEl.classList.add('open');
     }
 
     function openLeaderboard() { openModal('lb'); }
     function openSkins() { location.href = 'character.html'; }
+    function openFriends(roomCtx) {
+        activeRoomCtx = roomCtx || null;
+        openModal('fr');
+    }
 
     function updateNavWidget() {
         const btn = document.getElementById('mwNavAuthBtn');
@@ -668,8 +839,57 @@
         updateNavWidget();
     }
 
-    // Auto-sync latest cloud stats & custom skins on load
-    if (user.username) syncFromCloud();
+    // Online Presence Heartbeat + Live Incoming Invite Listener (runs on every page!)
+    let shownInviteTs = 0, inviteBannerEl = null;
+    async function pingPresence() {
+        if (!user.username) return;
+        try {
+            const db = await getDb();
+            await db.setDoc(db.doc(db.fs, 'accounts', user.username), { lastSeen: Date.now() }, { merge: true });
+        } catch (e) {}
+    }
+    async function pollInvites() {
+        if (!user.username) return;
+        try {
+            const db = await getDb();
+            const ref = db.doc(db.fs, 'invites', user.username);
+            const snap = await db.getDoc(ref);
+            if (!snap.exists()) return;
+            const inv = snap.data();
+            if (!inv || !inv.createdAt || inv.createdAt <= shownInviteTs || Date.now() - inv.createdAt > 120000) return;
+            shownInviteTs = inv.createdAt;
+            injectStyles();
+            if (inviteBannerEl) inviteBannerEl.remove();
+            inviteBannerEl = document.createElement('div');
+            inviteBannerEl.className = 'mw-inv-toast';
+            inviteBannerEl.innerHTML = `
+                <div style="font:900 .86rem 'Orbitron',sans-serif;color:#00f2ff;margin-bottom:4px">🎮 LỜI MỜI CHƠI GAME!</div>
+                <div style="font-size:.82rem;line-height:1.45;margin-bottom:10px"><b>${inv.fromName || inv.fromUser}</b> mời bạn vào <b>${inv.gameName}</b> (Mã phòng: <b style="color:#ffe500">${inv.roomCode}</b>)</div>
+                <div style="display:flex;gap:8px">
+                    <button id="mwInvAccept" type="button" style="flex:1;padding:8px;border-radius:10px;border:none;background:linear-gradient(135deg,#00ff9d,#00f2ff);color:#020617;font:800 .78rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✅ VÀO NGAY</button>
+                    <button id="mwInvDeny" type="button" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#cbd5e1;font:700 .76rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✕</button>
+                </div>
+            `;
+            document.body.appendChild(inviteBannerEl);
+            inviteBannerEl.querySelector('#mwInvAccept').addEventListener('click', async () => {
+                try { await db.deleteDoc(ref); } catch (e) {}
+                location.href = inv.url || `game.html?join=${inv.roomCode}`;
+            });
+            inviteBannerEl.querySelector('#mwInvDeny').addEventListener('click', async () => {
+                try { await db.deleteDoc(ref); } catch (e) {}
+                if (inviteBannerEl) { inviteBannerEl.remove(); inviteBannerEl = null; }
+            });
+        } catch (e) {}
+    }
+
+    // Auto-sync latest cloud stats, custom skins, presence & invites on load
+    if (user.username) {
+        syncFromCloud();
+        pingPresence();
+        setTimeout(pollInvites, 1500);
+    }
+    setInterval(() => { if (user.username) pingPresence(); }, 25000);
+    setInterval(() => { if (user.username) pollInvites(); }, 4500);
     loadCustomSkins();
 
     window.MWAuth = {
@@ -686,6 +906,7 @@
         openModal,
         openLeaderboard,
         openSkins,
+        openFriends,
         mountNavButton,
         onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); }
     };

@@ -280,6 +280,7 @@
 
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
                 <a class="btn btn-cyan" href="character.html" style="padding:8px 14px;font-size:0.76rem;text-decoration:none">🎨 Nhân Vật &amp; Giftcode</a>
+                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="padding:8px 14px;font-size:0.76rem;color:#00ff9d">👥 Bạn bè</button>
                 <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="padding:8px 14px;font-size:0.76rem;color:var(--gold)">🏆 Bảng Xếp Hạng</button>
                 <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openModal()" style="padding:8px 14px;font-size:0.76rem">👤 Tài khoản</button>
             </div>
@@ -299,8 +300,9 @@
                     </div>
                     <div id="coopRoom" style="display:none;text-align:center">
                         <div style="font-size:0.78rem;color:#cbd5e1;margin-bottom:6px">Mã phòng Co-op: <b id="coopCodeDisp" style="color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:1.1rem;letter-spacing:3px">----</b> · <span id="coopList">1 người</span></div>
-                        <div style="display:flex;gap:6px;justify-content:center">
+                        <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">
                             <button class="btn btn-gold" id="coopStartBtn" type="button" style="padding:8px 14px;font-size:0.76rem">🚀 BẮT ĐẦU CO-OP</button>
+                            <button class="btn btn-cyan" id="coopInviteBtn" type="button" style="padding:8px 12px;font-size:0.74rem">👥 Mời bạn bè</button>
                             <button class="btn btn-ghost" id="coopLeaveBtn" type="button" style="padding:8px 12px;font-size:0.74rem">Rời</button>
                         </div>
                     </div>
@@ -662,11 +664,23 @@
         coopConnect(code, false);
     });
     $('coopLeaveBtn').addEventListener('click', coopDisconnect);
+    $('coopInviteBtn').addEventListener('click', () => {
+        if (!window.MWAuth || !coop.code) return;
+        MWAuth.openFriends({ gameName: 'MathTato Co-op', roomCode: coop.code, url: `game.html?join=${coop.code}` });
+    });
     $('coopStartBtn').addEventListener('click', () => {
         if (!coop.isHost) return;
         coopPub({ type: 'start' });
         startNewRun(true);
     });
+    // Auto-join or auto-host from Friend Invite link (?join=XXXX or ?host=XXXX)
+    (function checkInviteParams() {
+        const sp = new URLSearchParams(location.search);
+        const j = (sp.get('join') || '').replace(/\D/g, '');
+        const h = (sp.get('host') || '').replace(/\D/g, '');
+        if (j.length >= 4) { $('coopCodeInp').value = j; setTimeout(() => coopConnect(j, false), 300); }
+        else if (h.length >= 4) { setTimeout(() => coopConnect(h, true), 300); }
+    })();
 
     // ================== GAME STATE ==================
     let state = { phase: 'start', paused: false };
