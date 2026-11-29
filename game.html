@@ -1680,14 +1680,72 @@
             }
         });
 
-        // Co-op Teammates (rendered with their real Brotato Skins + Floating Orbiting Weapons!)
+        // Helper: Weapon Tier 1 -> 4 Skin Evolution Renderer (used for Player & Co-op Teammates!)
+        function drawWeaponTierSkin(tx, ty, ico, tier, ang, idx) {
+            const tCol = TIER_COLORS[Math.min(3, Math.max(0, (tier || 1) - 1))] || '#e2e8f0';
+            ctx.save();
+            ctx.translate(tx, ty);
+            // Tiny ground shadow
+            ctx.fillStyle = 'rgba(0,0,0,0.3)';
+            ctx.beginPath(); ctx.ellipse(0, 13, 8 + tier, 3, 0, 0, Math.PI * 2); ctx.fill();
+
+            // Tier Skin Evolution Visuals!
+            if (tier === 2) {
+                // Tier 2 (Lam Tinh): Neon Cyan Aura + Orbiting Spark
+                ctx.fillStyle = tCol; ctx.globalAlpha = 0.24;
+                ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 0.9;
+                const sa = nowSec * 4 + idx;
+                ctx.beginPath(); ctx.arc(Math.cos(sa) * 14, Math.sin(sa) * 14, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            } else if (tier === 3) {
+                // Tier 3 (Tử Quang): Rotating Purple Geometric Diamond Rune!
+                ctx.save();
+                ctx.rotate(nowSec * 2.6 + idx);
+                ctx.strokeStyle = tCol; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.75;
+                ctx.strokeRect(-11, -11, 22, 22);
+                ctx.rotate(Math.PI / 4);
+                ctx.strokeRect(-11, -11, 22, 22);
+                ctx.restore();
+                ctx.fillStyle = tCol; ctx.globalAlpha = 0.22;
+                ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            } else if (tier >= 4) {
+                // Tier 4 (👑 Huyền Thoại): Spinning Golden 6-Point Math Seal + Flame Sparks!
+                ctx.save();
+                ctx.rotate(nowSec * 3.2 + idx);
+                ctx.strokeStyle = '#ffe500'; ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
+                for (let k = 0; k < 2; k++) {
+                    ctx.beginPath();
+                    for (let v = 0; v < 3; v++) {
+                        const a = (v * Math.PI * 2) / 3 + k * (Math.PI / 3);
+                        const px = Math.cos(a) * 18, py = Math.sin(a) * 18;
+                        v ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+                    }
+                    ctx.closePath(); ctx.stroke();
+                }
+                ctx.restore();
+                ctx.fillStyle = '#ffe500'; ctx.globalAlpha = 0.28;
+                ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+
+            // Weapon Sprite (grows with Tier Skin!)
+            const sz = 21 + (tier - 1) * 3.5;
+            const aimLeft = Math.cos(ang) < 0;
+            ctx.rotate(ang);
+            if (aimLeft) ctx.scale(1, -1);
+            drawSprite(ico || '🗡️', sz, 0, 0);
+            ctx.restore();
+        }
+
+        // Co-op Teammates (rendered with their real Brotato Skins + Evolved Tier Weapons!)
         const nowSec = performance.now() / 1000;
         if (coop.active) {
             coop.mates.forEach(m => {
                 if (window.MWSkins) {
                     MWSkins.drawCharacter(ctx, m.x, m.y, 20, m.skin, { time: nowSec, moving: !!m.moving });
                 }
-                // Draw teammate's orbiting Brotato weapons identically (no circles!)
                 if (Array.isArray(m.ws) && m.ws.length) {
                     const wn = m.ws.length;
                     m.ws.forEach((mw, idx) => {
@@ -1697,19 +1755,7 @@
                         const th = mw[3] ? 18 : 0;
                         const tx = m.x + Math.cos(orbA) * 38 + Math.cos(ang) * th;
                         const ty = m.y + Math.sin(orbA) * 38 + Math.sin(ang) * th + bob;
-                        ctx.save();
-                        ctx.translate(tx, ty);
-                        if (mw[1] > 1) {
-                            ctx.fillStyle = TIER_COLORS[(mw[1] || 1) - 1] || '#00f2ff';
-                            ctx.globalAlpha = 0.24;
-                            ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
-                            ctx.globalAlpha = 1;
-                        }
-                        const aimLeft = Math.cos(ang) < 0;
-                        ctx.rotate(ang);
-                        if (aimLeft) ctx.scale(1, -1);
-                        drawSprite(mw[0] || '🗡️', 21, 0, 0);
-                        ctx.restore();
+                        drawWeaponTierSkin(tx, ty, mw[0], mw[1] || 1, ang, idx);
                     });
                 }
                 ctx.fillStyle = '#00ff9d'; ctx.font = '700 11px Be Vietnam Pro,sans-serif'; ctx.textAlign = 'center';
@@ -1717,6 +1763,26 @@
                 ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(m.x - 20, m.y - 26, 40, 4);
                 ctx.fillStyle = '#00ff9d'; ctx.fillRect(m.x - 20, m.y - 26, 40 * Math.max(0, (m.hp || 1) / (m.maxHp || 100)), 4);
             });
+        }
+
+        // Player Level-Up Evolution Aura (Lv.3+ Cyan Rune, Lv.5+ Gold Stars, Lv.8+ Legendary!)
+        if (p.lv >= 3) {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(nowSec * (p.lv >= 8 ? 2.6 : 1.4));
+            const lvCol = p.lv >= 8 ? '#ff2d78' : p.lv >= 5 ? '#ffe500' : '#00f2ff';
+            ctx.strokeStyle = lvCol; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.5;
+            ctx.setLineDash([7, 5]);
+            ctx.beginPath(); ctx.arc(0, 0, p.r + 12, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            if (p.lv >= 5) {
+                for (let k = 0; k < 3; k++) {
+                    const a = (k * Math.PI * 2) / 3;
+                    ctx.fillStyle = lvCol; ctx.globalAlpha = 0.85;
+                    ctx.beginPath(); ctx.arc(Math.cos(a) * (p.r + 13), Math.sin(a) * (p.r + 13), 3, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+            ctx.restore();
         }
 
         // Player (Brotato Custom Skin from MWAuth!)
@@ -1734,37 +1800,81 @@
             ctx.restore();
         }
 
-        // 6 Orbiting Weapons — Floating & aiming directly like Brotato (no circles!)
+        // 6 Orbiting Weapons — Floating & Evolved Tier Skins!
         p.weapons.forEach((w, idx) => {
             if (w.wx === undefined) return;
             const def = WEAPONS[w.id];
             const bob = Math.sin(nowSec * 5 + idx * 1.3) * 2.5;
             const tx = w.wx + Math.cos(w.ang) * (w.thrust * 30);
             const ty = w.wy + Math.sin(w.ang) * (w.thrust * 30) + bob;
-            ctx.save();
-            ctx.translate(tx, ty);
-            // Tiny ground shadow under weapon
-            ctx.fillStyle = 'rgba(0,0,0,0.32)';
-            ctx.beginPath(); ctx.ellipse(0, 12, 8, 3, 0, 0, Math.PI * 2); ctx.fill();
-            // Subtle tier glow for Tier 2+ weapons (no circle outline!)
-            if (w.tier > 1) {
-                ctx.fillStyle = TIER_COLORS[w.tier - 1];
-                ctx.globalAlpha = 0.22 + w.tier * 0.06;
-                ctx.beginPath(); ctx.arc(0, 0, 12 + w.tier, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 1;
-            }
-            // Rotate weapon toward target (flip vertically if aiming left so it stays upright)
-            const aimLeft = Math.cos(w.ang) < 0;
-            ctx.rotate(w.ang);
-            if (aimLeft) ctx.scale(1, -1);
-            drawSprite(def.ico, 22, 0, 0);
-            ctx.restore();
+            drawWeaponTierSkin(tx, ty, def.ico, w.tier, w.ang, idx);
         });
 
-        // Projectiles
-        state.projs.forEach(pr => {
-            ctx.fillStyle = pr.color;
-            ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.aoe ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+        // Math-Themed Unique Projectiles & Trails!
+        const MATH_BULLET_SYMS = ['π', '∑', '∞', '√', '∫', 'Δ'];
+        state.projs.forEach((pr, idx) => {
+            ctx.save();
+            ctx.translate(pr.x, pr.y);
+            const col = pr.color || '#00f2ff';
+            if (pr.kind === 'sniper') {
+                // Glowing Vector Ray Arrow (→)
+                ctx.rotate(pr.ang);
+                ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+                ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(10, 0); ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.moveTo(14, 0); ctx.lineTo(5, -5); ctx.lineTo(5, 5); ctx.closePath(); ctx.fill();
+            } else if (pr.kind === 'sin') {
+                // Sine-Wave Ribbon Trail (~)
+                ctx.rotate(pr.ang);
+                ctx.strokeStyle = col; ctx.lineWidth = 2.6;
+                ctx.beginPath();
+                for (let k = -16; k <= 6; k += 3) {
+                    const yy = Math.sin((k + nowSec * 40) * 0.45) * 5;
+                    k === -16 ? ctx.moveTo(k, yy) : ctx.lineTo(k, yy);
+                }
+                ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(6, 0, 3.5, 0, Math.PI * 2); ctx.fill();
+            } else if (pr.kind === 'boomerang') {
+                // Spinning Geometric Triangle Rune (△)
+                ctx.rotate(nowSec * 14);
+                ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.fillStyle = 'rgba(0,242,255,0.22)';
+                ctx.beginPath();
+                for (let v = 0; v < 3; v++) {
+                    const a = (v * Math.PI * 2) / 3;
+                    v ? ctx.lineTo(Math.cos(a) * 10, Math.sin(a) * 10) : ctx.moveTo(Math.cos(a) * 10, Math.sin(a) * 10);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            } else if (pr.kind === 'frost') {
+                // Glowing Integral Crystal Orb (∫)
+                ctx.fillStyle = col; ctx.globalAlpha = 0.3;
+                ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1; ctx.fillStyle = '#fff';
+                ctx.font = '900 13px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('∫', 0, 0);
+            } else if (pr.kind === 'star') {
+                // Spinning 4-Point Neon Math Star (✦)
+                ctx.rotate(nowSec * 8 + idx);
+                ctx.fillStyle = col;
+                ctx.beginPath();
+                for (let v = 0; v < 8; v++) {
+                    const r = v % 2 === 0 ? 10 : 4;
+                    const a = (v * Math.PI) / 4;
+                    v ? ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r) : ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                }
+                ctx.closePath(); ctx.fill();
+            } else {
+                // Math Symbol Bullet (π, ∑, ∞, √) with sleek motion streak!
+                ctx.save();
+                ctx.rotate(pr.ang);
+                ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.moveTo(-14, 0); ctx.lineTo(0, 0); ctx.stroke();
+                ctx.restore();
+                ctx.fillStyle = col;
+                ctx.font = '900 12px Orbitron, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(MATH_BULLET_SYMS[(Math.round(pr.ox || 0) + idx) % MATH_BULLET_SYMS.length], 0, 0);
+            }
+            ctx.restore();
         });
         ctx.fillStyle = '#ff2d78';
         state.eProjs.forEach(ep => {
