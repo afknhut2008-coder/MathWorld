@@ -7,17 +7,15 @@
 (function () {
     'use strict';
 
-    // 🔐 DÁN firebaseConfig CỦA BẠN VÀO ĐÂY (1 CHỖ DUY NHẤT CHO TOÀN WEB)
-    // Lấy miễn phí tại: https://console.firebase.google.com -> Project Settings -> Web App
-    const FIREBASE_CONFIG = null;
-    /* Ví dụ:
+    // 🔐 Firebase Config cho MathWorld (mathworld-c9110) — Google Login + Firestore Cloud Save
     const FIREBASE_CONFIG = {
-        apiKey: "AIza...",
-        authDomain: "mathworld-xxx.firebaseapp.com",
-        projectId: "mathworld-xxx",
-        appId: "1:123456:web:abcdef"
+        apiKey: "AIzaSyB3cJ3XjXTFoZP08SEMa210NbZetQX1lkQ",
+        authDomain: "mathworld-c9110.firebaseapp.com",
+        projectId: "mathworld-c9110",
+        storageBucket: "mathworld-c9110.firebasestorage.app",
+        messagingSenderId: "854359087703",
+        appId: "1:854359087703:web:e14787bdca4f5f1a5fe112"
     };
-    */
 
     const STORAGE_KEY = 'mw_account_v1';
     const DEFAULT_DATA = {
@@ -134,9 +132,18 @@
         }
         try {
             await ensureFirebase();
-            const { signInWithPopup, GoogleAuthProvider, FacebookAuthProvider } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+            const { signInWithPopup, signInWithRedirect, GoogleAuthProvider, FacebookAuthProvider } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
             const prov = providerName === 'facebook' ? new FacebookAuthProvider() : new GoogleAuthProvider();
-            const res = await signInWithPopup(fbAuth, prov);
+            let res;
+            try {
+                res = await signInWithPopup(fbAuth, prov);
+            } catch (popErr) {
+                if (popErr && (popErr.code === 'auth/popup-blocked' || popErr.code === 'auth/operation-not-supported-in-this-environment')) {
+                    await signInWithRedirect(fbAuth, prov);
+                    return { ok: true, redirecting: true };
+                }
+                throw popErr;
+            }
             if (res.user) {
                 data.uid = res.user.uid;
                 data.name = (res.user.displayName || 'Người chơi').slice(0, 18);
@@ -145,9 +152,14 @@
                 await pullCloud();
                 saveLocal();
                 notify();
+                renderModalContent(false);
                 return { ok: true, user: data };
             }
         } catch (err) {
+            if (err && err.code === 'auth/operation-not-allowed' && providerName === 'facebook') {
+                return { ok: false, error: 'Đăng nhập Google đã bật sẵn! Để bật thêm Facebook, cần thêm Facebook App ID trong Firebase Authentication.' };
+            }
+            if (err && err.code === 'auth/popup-closed-by-user') return { ok: false };
             return { ok: false, error: err.message || String(err) };
         }
         return { ok: false };
