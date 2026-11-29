@@ -25,6 +25,7 @@
         coins: 150,
         skin: { ...DEFAULT_SKIN },
         ownedSkins: [...DEFAULT_OWNED],
+        redeemedCodes: [],
         stats: { duelWins: 0, duelClashes: 0, arenaWins: 0, arenaSolved: 0 },
         history: []
     };
@@ -42,6 +43,7 @@
                 coins: typeof raw.coins === 'number' ? raw.coins : 150,
                 skin: { ...DEFAULT_SKIN, ...(raw.skin || {}) },
                 ownedSkins: Array.isArray(raw.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...raw.ownedSkins])) : [...DEFAULT_OWNED],
+                redeemedCodes: Array.isArray(raw.redeemedCodes) ? raw.redeemedCodes : [],
                 stats: { ...EMPTY_USER.stats, ...(raw.stats || {}) },
                 history: Array.isArray(raw.history) ? raw.history.slice(0, 12) : []
             };
@@ -75,10 +77,58 @@
     async function getDb() {
         if (fbDb) return fbDb;
         const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-        const { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+        const { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, orderBy, limit } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
         const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-        fbDb = { fs: getFirestore(app), doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit };
+        fbDb = { fs: getFirestore(app), doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, orderBy, limit };
         return fbDb;
+    }
+
+    async function loadCustomSkins() {
+        try {
+            const db = await getDb();
+            const snap = await db.getDocs(db.collection(db.fs, 'custom_skins'));
+            const list = [];
+            snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+            if (window.MWSkins) MWSkins.registerCustomSkins(list);
+            notify();
+            return list;
+        } catch (e) { return []; }
+    }
+
+    async function redeemCode(rawCode) {
+        const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (code.length < 3) return { ok: false, error: 'Vui lòng nhập mã Giftcode hợp lệ!' };
+        if (user.redeemedCodes.includes(code)) return { ok: false, error: 'Bạn đã nhập mã Giftcode này rồi!' };
+        try {
+            const db = await getDb();
+            const ref = db.doc(db.fs, 'giftcodes', code);
+            const snap = await db.getDoc(ref);
+            if (!snap.exists()) return { ok: false, error: 'Mã Giftcode không tồn tại hoặc đã hết hạn!' };
+            const gc = snap.data();
+            const used = gc.usedCount || 0;
+            const maxUses = gc.maxUses || 9999;
+            if (used >= maxUses) return { ok: false, error: 'Mã Giftcode này đã hết lượt sử dụng!' };
+
+            // Grant rewards!
+            const rewards = [];
+            if (gc.coins > 0) { user.coins = (user.coins || 0) + gc.coins; rewards.push(`+${gc.coins} Xu 🪙`); }
+            if (gc.xp > 0) { user.xp = (user.xp || 0) + gc.xp; rewards.push(`+${gc.xp} XP ⭐`); }
+            if (gc.skinId && gc.skinId !== 'none') {
+                const key = `set:${gc.skinId}`;
+                if (!user.ownedSkins.includes(key)) user.ownedSkins.push(key);
+                user.skin.set = gc.skinId;
+                rewards.push(`Trang phục ${gc.skinName || gc.skinId} 🎁`);
+            }
+            user.redeemedCodes.push(code);
+            await db.setDoc(ref, { usedCount: used + 1 }, { merge: true });
+            recordActivity({ icon: '🎁', text: `Nhập code ${code}`, xp: 0, coins: 0 });
+            saveLocal();
+            pushCloud();
+            notify();
+            return { ok: true, msg: '🎉 Nhận thành công: ' + (rewards.join(' · ') || 'Quà đặc biệt!') };
+        } catch (err) {
+            return { ok: false, error: 'Lỗi kiểm tra mã: ' + (err.message || err) };
+        }
     }
 
     async function fetchLeaderboard() {
@@ -112,6 +162,7 @@
                 if (typeof c.coins === 'number') user.coins = Math.max(user.coins || 0, c.coins);
                 if (c.skin) user.skin = { ...DEFAULT_SKIN, ...c.skin };
                 if (Array.isArray(c.ownedSkins)) user.ownedSkins = Array.from(new Set([...user.ownedSkins, ...c.ownedSkins]));
+                if (Array.isArray(c.redeemedCodes)) user.redeemedCodes = Array.from(new Set([...user.redeemedCodes, ...c.redeemedCodes]));
                 if (c.stats) {
                     for (const k in EMPTY_USER.stats) {
                         user.stats[k] = Math.max(user.stats[k] || 0, c.stats[k] || 0);
@@ -136,6 +187,7 @@
                 coins: user.coins,
                 skin: user.skin,
                 ownedSkins: user.ownedSkins,
+                redeemedCodes: user.redeemedCodes,
                 stats: user.stats,
                 history: user.history.slice(0, 12),
                 updatedAt: Date.now()
@@ -544,7 +596,7 @@
             if (isSk) renderSkinPane();
         };
         modalEl.querySelector('#mwaViewAcc').addEventListener('click', () => modalEl._switchPane('acc'));
-        modalEl.querySelector('#mwaViewSkin').addEventListener('click', () => modalEl._switchPane('skin'));
+        modalEl.querySelector('#mwaViewSkin').addEventListener('click', () => { location.href = 'character.html'; });
         modalEl.querySelector('#mwaViewLb').addEventListener('click', () => modalEl._switchPane('lb'));
         modalEl.querySelectorAll('.mw-lb-tab').forEach(b => {
             b.addEventListener('click', () => {
@@ -587,7 +639,7 @@
     }
 
     function openLeaderboard() { openModal('lb'); }
-    function openSkins() { openModal('skin'); }
+    function openSkins() { location.href = 'character.html'; }
 
     function updateNavWidget() {
         const btn = document.getElementById('mwNavAuthBtn');
@@ -615,17 +667,21 @@
         updateNavWidget();
     }
 
-    // Auto-sync latest cloud stats on load if already signed in
+    // Auto-sync latest cloud stats & custom skins on load
     if (user.username) syncFromCloud();
+    loadCustomSkins();
 
     window.MWAuth = {
         get: () => user,
         getLevel,
+        getDb,
         login,
         register,
         logout,
         recordActivity,
         buyOrEquipSkin,
+        redeemCode,
+        loadCustomSkins,
         openModal,
         openLeaderboard,
         openSkins,

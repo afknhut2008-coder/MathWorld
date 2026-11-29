@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MathWorld — Tủ Đồ Nhân Vật &amp; Giftcode</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@600;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="skins.js"></script>
+    <script src="auth.js"></script>
+    <style>
+        :root { --bg:#040814; --card:rgba(10,16,34,.94); --cyan:#00f2ff; --pink:#ff2d78; --green:#00ff9d; --gold:#ffe500; --purple:#bf5fff; }
+        * { box-sizing:border-box; }
+        html,body { margin:0; padding:0; min-height:100vh; background:radial-gradient(circle at 20% 15%,rgba(0,242,255,.09),transparent 42%),radial-gradient(circle at 80% 85%,rgba(255,45,120,.09),transparent 42%),#040814; color:#e2e8f0; font-family:'Be Vietnam Pro',sans-serif; }
+        .topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 16px; background:rgba(4,9,22,.94); border-bottom:1px solid rgba(0,242,255,.22); position:sticky; top:0; z-index:20; }
+        .brand { font:900 1rem 'Orbitron',monospace; color:#fff; text-decoration:none; letter-spacing:1.5px; }
+        .brand span { color:var(--cyan); }
+        .top-btns { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+        .pill { padding:6px 12px; border-radius:999px; border:1px solid rgba(0,242,255,.32); background:rgba(0,242,255,.09); color:var(--cyan); text-decoration:none; font:700 .72rem 'Orbitron',monospace; cursor:pointer; }
+        .pill.gold { border-color:rgba(255,229,0,.45); background:rgba(255,229,0,.14); color:var(--gold); }
+
+        .wrap { max-width:1060px; margin:18px auto 40px; padding:0 14px; display:grid; grid-template-columns:340px 1fr; gap:16px; }
+        @media(max-width:840px){ .wrap{ grid-template-columns:1fr; } }
+
+        .card { background:var(--card); border:1px solid rgba(0,242,255,.24); border-radius:22px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.55); }
+        .stage-box { background:radial-gradient(circle at 50% 60%,rgba(0,242,255,.12),#050a18 72%); border:1px solid rgba(0,242,255,.22); border-radius:18px; padding:10px; text-align:center; margin-bottom:14px; }
+        #previewCv { width:240px; height:220px; display:block; margin:0 auto; }
+
+        .coin-box { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-radius:14px; background:rgba(255,229,0,.09); border:1px solid rgba(255,229,0,.35); margin-bottom:14px; }
+        .coin-val { font:800 1.15rem 'JetBrains Mono',monospace; color:var(--gold); }
+
+        .gift-box { padding:12px; border-radius:16px; background:rgba(191,95,255,.08); border:1px solid rgba(191,95,255,.35); margin-bottom:14px; }
+        .gift-box h3 { margin:0 0 8px; font:800 .8rem 'Orbitron',monospace; color:#e2b8ff; }
+        .gift-row { display:flex; gap:6px; }
+        .gift-row input { flex:1; min-width:0; padding:10px 12px; border-radius:11px; border:1px solid rgba(191,95,255,.45); background:#020617; color:#fff; font:700 16px 'JetBrains Mono',monospace; text-transform:uppercase; outline:none; }
+        .gift-row button { padding:0 16px; border-radius:11px; border:none; background:linear-gradient(135deg,var(--pink),var(--purple)); color:#fff; font:800 .78rem 'Orbitron',monospace; cursor:pointer; }
+        .msg { min-height:18px; font-size:.76rem; margin-top:7px; text-align:center; }
+        .msg.ok { color:var(--green); }
+        .msg.err { color:#ff6b9a; }
+
+        .cats { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:14px; }
+        @media(max-width:520px){ .cats{ grid-template-columns:repeat(3,1fr); } }
+        .cat-btn { padding:9px 6px; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); color:#94a3b8; font:700 .75rem 'Be Vietnam Pro',sans-serif; cursor:pointer; transition:.15s; }
+        .cat-btn.on { background:rgba(0,242,255,.18); border-color:var(--cyan); color:#fff; }
+
+        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:10px; }
+        .item { display:flex; flex-direction:column; justify-content:space-between; gap:6px; padding:11px; border-radius:14px; border:2px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); color:#e2e8f0; cursor:pointer; text-align:left; transition:.16s; }
+        .item:hover { background:rgba(255,255,255,.07); transform:translateY(-2px); }
+        .item.eq { border-color:var(--green); background:rgba(0,255,157,.11); }
+        .item.vip { border-color:rgba(255,229,0,.5); background:rgba(255,229,0,.07); }
+        .item-top { display:flex; justify-content:space-between; align-items:center; gap:6px; }
+        .item-name { font-weight:800; font-size:.82rem; color:#fff; }
+        .item-desc { font-size:.69rem; color:#94a3b8; line-height:1.4; }
+        .badge { font:800 .7rem 'JetBrains Mono',monospace; padding:3px 7px; border-radius:8px; }
+        .badge.on { background:rgba(0,255,157,.2); color:var(--green); }
+        .badge.own { background:rgba(56,189,248,.2); color:#38bdf8; }
+        .badge.buy { background:rgba(255,229,0,.18); color:var(--gold); }
+        .badge.gift { background:rgba(191,95,255,.22); color:#e2b8ff; }
+
+        .play-cta { display:block; width:100%; padding:13px; border-radius:14px; text-align:center; text-decoration:none; background:linear-gradient(135deg,var(--gold),#ff8c00); color:#020617; font:900 .88rem 'Orbitron',monospace; letter-spacing:1px; }
+    </style>
+</head>
+<body>
+<header class="topbar">
+    <a class="brand" href="index.html#giai-tri">🎨 MATHWORLD <span>NHÂN VẬT</span></a>
+    <div class="top-btns">
+        <button class="pill" type="button" onclick="window.MWAuth && MWAuth.openModal()">👤 Tài khoản</button>
+        <a class="pill gold" href="game.html">🥔 Chơi MathTato</a>
+        <a class="pill" href="index.html#giai-tri">🏠 Trang chủ</a>
+    </div>
+</header>
+
+<div class="wrap">
+    <!-- LEFT: LIVE CHIBI PREVIEW & GIFTCODE -->
+    <aside class="card">
+        <div class="stage-box">
+            <canvas id="previewCv" width="240" height="220"></canvas>
+            <div style="font-weight:800;font-size:.95rem;color:#fff" id="charTitle">Nhân vật của bạn</div>
+            <div style="font-size:.73rem;color:#94a3b8;margin-top:2px">Chibi Brotato · Tự đồng bộ vào game Solo &amp; Co-op!</div>
+        </div>
+
+        <div class="coin-box">
+            <span style="font-size:.8rem;font-weight:700;color:#cbd5e1">Số dư Xu hiện có</span>
+            <span class="coin-val">🪙 <span id="coinDisp">150</span></span>
+        </div>
+
+        <div class="gift-box">
+            <h3>🎁 NHẬP GIFTCODE NHẬN QUÀ</h3>
+            <div class="gift-row">
+                <input id="codeInp" maxlength="24" placeholder="VD: LOP12B2">
+                <button id="redeemBtn" type="button">NHẬN</button>
+            </div>
+            <div class="msg" id="giftMsg"></div>
+        </div>
+
+        <a class="play-cta" href="game.html">▶ VÀO GAME MATHTATO NGAY</a>
+    </aside>
+
+    <!-- RIGHT: WARDROBE & SKIN SHOP -->
+    <main class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+            <h2 style="margin:0;font:900 1.05rem 'Orbitron',monospace;color:var(--cyan)">🛍️ TỦ ĐỒ &amp; CỬA HÀNG SKIN</h2>
+            <span style="font-size:.74rem;color:#94a3b8">Chơi game để tích Xu 🪙 mở khóa tất cả!</span>
+        </div>
+
+        <div class="cats">
+            <button class="cat-btn on" data-cat="set" type="button">🎁 Cả Bộ</button>
+            <button class="cat-btn" data-cat="body" type="button">🥔 Màu Da</button>
+            <button class="cat-btn" data-cat="hair" type="button">💇 Đầu &amp; Tóc</button>
+            <button class="cat-btn" data-cat="shirt" type="button">👕 Áo</button>
+            <button class="cat-btn" data-cat="pants" type="button">👖 Quần</button>
+        </div>
+
+        <div class="grid" id="skinGrid"></div>
+        <div class="msg" id="shopMsg"></div>
+    </main>
+</div>
+
+<script>
+(function(){
+    'use strict';
+    const $ = id => document.getElementById(id);
+    let curCat = 'set';
+    const cv = $('previewCv'), ctx = cv.getContext('2d');
+    const demoWeapons = ['🗡️', '📈', '🪄', '⚡'];
+
+    function renderPreview() {
+        const t = performance.now() / 1000;
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_EQUIP };
+        // Draw floating Brotato weapons (NO circle borders!)
+        demoWeapons.forEach((ico, i) => {
+            const a = t * 1.1 + i * (Math.PI / 2);
+            const wx = 120 + Math.cos(a) * 68, wy = 115 + Math.sin(a) * 48;
+            ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.sin(t * 3 + i) * 0.25);
+            ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(ico, 0, 0);
+            ctx.restore();
+        });
+        MWSkins.drawCharacter(ctx, 120, 122, 34, acc.skin, { time: t, moving: true });
+        requestAnimationFrame(renderPreview);
+    }
+
+    function renderWardrobe() {
+        const acc = window.MWAuth ? MWAuth.get() : { coins: 150, skin: MWSkins.DEFAULT_EQUIP, ownedSkins: [] };
+        $('coinDisp').textContent = acc.coins || 0;
+        $('charTitle').textContent = acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn';
+
+        const map = { set: MWSkins.getAllSets(), body: MWSkins.BODIES, hair: MWSkins.HAIRS, shirt: MWSkins.SHIRTS, pants: MWSkins.PANTS };
+        const list = map[curCat] || [];
+        const grid = $('skinGrid'); grid.innerHTML = '';
+        list.forEach(item => {
+            const key = `${curCat}:${item.id}`;
+            const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
+            const equipped = (curCat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[curCat] || 'none') === item.id));
+            // Hide unowned exclusive giftcode-only skins unless they have price > 0, or show as Giftcode Exclusive!
+            const isGiftOnly = !!item.exclusive && !owned;
+
+            const el = document.createElement('button');
+            el.type = 'button';
+            el.className = 'item' + (equipped ? ' eq' : '') + (item.exclusive ? ' vip' : '');
+            const badgeHtml = equipped ? '<span class="badge on">✓ Đang mặc</span>'
+                : owned ? '<span class="badge own">Mặc ngay</span>'
+                : isGiftOnly ? '<span class="badge gift">🎁 Giftcode</span>'
+                : `<span class="badge buy">🪙 ${item.price}</span>`;
+            el.innerHTML = `
+                <div class="item-top"><span class="item-name">${item.ico ? item.ico + ' ' : ''}${item.name}</span>${badgeHtml}</div>
+                <div class="item-desc">${item.desc || (item.color ? 'Màu sắc nổi bật cho nhân vật Chibi.' : 'Trang bị phối tự do.')}</div>
+            `;
+            el.addEventListener('click', () => {
+                const msg = $('shopMsg');
+                if (isGiftOnly) {
+                    msg.className = 'msg err';
+                    msg.textContent = '🎁 Bộ đồ Độc Quyền này chỉ mở khóa bằng Giftcode từ Admin!';
+                    return;
+                }
+                const r = MWAuth.buyOrEquipSkin(curCat, item.id, item.price || 0);
+                msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
+                msg.textContent = r.ok ? `✅ Đã trang bị ${item.name}!` : ('❌ ' + r.error);
+                renderWardrobe();
+            });
+            grid.appendChild(el);
+        });
+    }
+
+    document.querySelectorAll('.cat-btn').forEach(b => {
+        b.addEventListener('click', () => {
+            curCat = b.dataset.cat;
+            document.querySelectorAll('.cat-btn').forEach(x => x.classList.toggle('on', x === b));
+            renderWardrobe();
+        });
+    });
+
+    $('redeemBtn').addEventListener('click', async () => {
+        const msg = $('giftMsg');
+        const code = $('codeInp').value;
+        msg.className = 'msg'; msg.textContent = '⏳ Đang kiểm tra Giftcode...';
+        const r = await MWAuth.redeemCode(code);
+        msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
+        msg.textContent = r.ok ? r.msg : ('❌ ' + r.error);
+        if (r.ok) { $('codeInp').value = ''; renderWardrobe(); }
+    });
+
+    if (window.MWAuth) {
+        MWAuth.onChange(renderWardrobe);
+        MWAuth.loadCustomSkins().then(renderWardrobe);
+    }
+    renderWardrobe();
+    requestAnimationFrame(renderPreview);
+})();
+</script>
+</body>
+</html>

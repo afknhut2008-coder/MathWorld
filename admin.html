@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MathWorld Admin Studio — Tạo Giftcode &amp; Trang Phục Đặc Biệt</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@600;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+    <script src="skins.js"></script>
+    <script src="auth.js"></script>
+    <style>
+        :root { --bg:#040814; --card:rgba(10,16,34,.95); --cyan:#00f2ff; --pink:#ff2d78; --green:#00ff9d; --gold:#ffe500; --purple:#bf5fff; }
+        * { box-sizing:border-box; }
+        body { margin:0; min-height:100vh; background:#040814; color:#e2e8f0; font-family:'Be Vietnam Pro',sans-serif; padding:16px; }
+        .wrap { max-width:980px; margin:0 auto; }
+        .head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid rgba(0,242,255,.22); }
+        .head h1 { margin:0; font:900 1.25rem 'Orbitron',monospace; color:var(--gold); }
+        .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+        @media(max-width:820px){ .grid{ grid-template-columns:1fr; } }
+        .card { background:var(--card); border:1px solid rgba(0,242,255,.26); border-radius:20px; padding:18px; }
+        .card h2 { margin:0 0 12px; font:800 .95rem 'Orbitron',monospace; color:var(--cyan); }
+        .f { margin-bottom:10px; }
+        .f label { display:block; font-size:.74rem; color:#94a3b8; margin-bottom:4px; font-weight:700; }
+        .inp, .sel { width:100%; padding:9px 11px; border-radius:10px; border:1px solid rgba(0,242,255,.3); background:#020617; color:#fff; font:600 .86rem 'Be Vietnam Pro',sans-serif; outline:none; }
+        .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+        .btn { width:100%; padding:11px; border-radius:12px; border:none; font:800 .82rem 'Orbitron',monospace; cursor:pointer; }
+        .btn-gold { background:linear-gradient(135deg,var(--gold),#ff8c00); color:#020617; }
+        .btn-cyan { background:linear-gradient(135deg,var(--cyan),#10b981); color:#020617; }
+        .btn-pink { background:linear-gradient(135deg,var(--pink),var(--purple)); color:#fff; }
+        .msg { min-height:20px; font-size:.78rem; margin-top:8px; text-align:center; }
+        .msg.ok { color:var(--green); }
+        .msg.err { color:#ff6b9a; }
+        .list { display:flex; flex-direction:column; gap:8px; margin-top:12px; max-height:290px; overflow-y:auto; }
+        .lrow { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); font-size:.76rem; }
+        .mini-btn { padding:5px 9px; border-radius:8px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:#fff; font-size:.7rem; font-weight:700; cursor:pointer; }
+        .mini-btn.del { border-color:rgba(255,45,120,.45); color:#ff7aa8; }
+        #lockBox { max-width:380px; margin:80px auto; text-align:center; }
+        #previewCv { display:block; margin:0 auto 10px; background:radial-gradient(circle,#0f1f3d,#040814); border:1px solid rgba(0,242,255,.28); border-radius:16px; }
+    </style>
+</head>
+<body>
+<!-- ADMIN PIN LOCK -->
+<div class="card" id="lockBox">
+    <h2>🔐 TRANG QUẢN TRỊ RIÊNG</h2>
+    <p style="font-size:.8rem;color:#94a3b8;margin-bottom:14px">Nhập mã PIN Admin để mở Xưởng Tạo Giftcode &amp; Trang Phục Đặc Biệt.</p>
+    <div class="f"><input class="inp" id="pinInp" type="password" placeholder="Nhập mã PIN..." style="text-align:center;font-size:1.1rem;letter-spacing:4px"></div>
+    <button class="btn btn-gold" id="unlockBtn" type="button">MỞ KHÓA ADMIN</button>
+    <div class="msg" id="pinMsg"></div>
+</div>
+
+<!-- ADMIN STUDIO -->
+<div class="wrap" id="adminApp" style="display:none">
+    <div class="head">
+        <h1>👑 MATHWORLD ADMIN STUDIO</h1>
+        <div style="display:flex;gap:8px">
+            <a class="mini-btn" href="character.html" style="text-decoration:none">🎨 Xem Tủ Đồ</a>
+            <a class="mini-btn" href="index.html#giai-tri" style="text-decoration:none">🏠 Trang chủ</a>
+        </div>
+    </div>
+
+    <div class="grid">
+        <!-- 1. GIFTCODE GENERATOR -->
+        <section class="card">
+            <h2>🎁 TẠO GIFTCODE TẶNG NGƯỜI CHƠI</h2>
+            <div class="f">
+                <label>Mã Giftcode (chữ in hoa/số, VD: LOP12B2, JACKVIP)</label>
+                <input class="inp" id="gcCode" maxlength="20" placeholder="VD: TANGBAN2026" style="text-transform:uppercase;font-family:'JetBrains Mono',monospace">
+            </div>
+            <div class="row3">
+                <div class="f"><label>Tặng Xu 🪙</label><input class="inp" id="gcCoins" type="number" value="200" min="0"></div>
+                <div class="f"><label>Tặng XP ⭐</label><input class="inp" id="gcXp" type="number" value="50" min="0"></div>
+                <div class="f"><label>Số lượt tối đa</label><input class="inp" id="gcMax" type="number" value="50" min="1"></div>
+            </div>
+            <div class="f">
+                <label>Tặng kèm Bộ Trang Phục (tùy chọn)</label>
+                <select class="sel" id="gcSkin"></select>
+            </div>
+            <button class="btn btn-gold" id="createGcBtn" type="button">✨ TẠO &amp; PHÁT HÀNH GIFTCODE</button>
+            <div class="msg" id="gcMsg"></div>
+
+            <div style="font-size:.76rem;font-weight:800;color:#94a3b8;margin-top:14px">📋 DANH SÁCH GIFTCODE ĐANG HOẠT ĐỘNG</div>
+            <div class="list" id="gcList"></div>
+        </section>
+
+        <!-- 2. CUSTOM EXCLUSIVE SKIN DESIGNER -->
+        <section class="card">
+            <h2>✨ XƯỞNG THIẾT KẾ TRANG PHỤC ĐẶC BIỆT</h2>
+            <canvas id="previewCv" width="180" height="150"></canvas>
+            <div class="row2">
+                <div class="f"><label>Tên Bộ Trang Phục</label><input class="inp" id="skName" maxlength="20" placeholder="VD: Áo Lớp 12B2 VIP"></div>
+                <div class="f"><label>Icon &amp; Chữ in trên áo</label><div class="row2"><input class="inp" id="skIco" maxlength="3" value="🔥"><input class="inp" id="skBadge" maxlength="4" value="VIP"></div></div>
+            </div>
+            <div class="row3">
+                <div class="f"><label>Màu Da</label><input class="inp" id="skSkin" type="color" value="#fde68a" style="height:38px;padding:2px"></div>
+                <div class="f"><label>Màu Áo</label><input class="inp" id="skShirt" type="color" value="#0f172a" style="height:38px;padding:2px"></div>
+                <div class="f"><label>Màu Quần</label><input class="inp" id="skPants" type="color" value="#1e293b" style="height:38px;padding:2px"></div>
+            </div>
+            <div class="row3">
+                <div class="f"><label>Màu Sọc Áo</label><input class="inp" id="skAcc" type="color" value="#facc15" style="height:38px;padding:2px"></div>
+                <div class="f">
+                    <label>Kiểu Tóc / Mũ</label>
+                    <select class="sel" id="skHair">
+                        <option value="crown">👑 Vương Miện</option>
+                        <option value="j97hair">🌟 Tóc Bạch Kim</option>
+                        <option value="spiky">⚡ Tóc Đinh</option>
+                        <option value="wizard">🧙 Mũ Pháp Sư</option>
+                        <option value="ninja">🥷 Băng Đô Ninja</option>
+                        <option value="cat">🐱 Tai Mèo</option>
+                        <option value="cap">🧢 Mũ Street</option>
+                        <option value="astro">👨‍🚀 Mũ Phi Hành</option>
+                    </select>
+                </div>
+                <div class="f">
+                    <label>Hào Quang</label>
+                    <select class="sel" id="skAura">
+                        <option value="fireflies">✨ Đom Đóm Vàng</option>
+                        <option value="fire">🔥 Lửa Rực</option>
+                        <option value="cyan">⚡ Điện Xanh</option>
+                        <option value="pink">💖 Ánh Sao Hồng</option>
+                        <option value="purple">🔮 Phép Tím</option>
+                        <option value="">Không</option>
+                    </select>
+                </div>
+            </div>
+            <div class="row2">
+                <div class="f"><label>Giá bán Xu (0 nếu chỉ tặng Code)</label><input class="inp" id="skPrice" type="number" value="0" min="0"></div>
+                <div class="f" style="display:flex;align-items:flex-end">
+                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#fde047;margin:0;padding:10px 0">
+                        <input id="skExcl" type="checkbox" checked> 🔒 Độc quyền (Chỉ nhận qua Giftcode)
+                    </label>
+                </div>
+            </div>
+            <button class="btn btn-cyan" id="saveSkinBtn" type="button">💾 LƯU TRANG PHỤC LÊN SERVER</button>
+            <div class="msg" id="skMsg"></div>
+
+            <div style="font-size:.76rem;font-weight:800;color:#94a3b8;margin-top:14px">🎨 TRANG PHỤC ĐẶC BIỆT ĐÃ TẠO</div>
+            <div class="list" id="skList"></div>
+        </section>
+    </div>
+</div>
+
+<script>
+(function(){
+    'use strict';
+    const ADMIN_PIN = '12B2'; // 🔐 Bạn có thể đổi mã PIN Admin tại đây!
+    const $ = id => document.getElementById(id);
+
+    function unlock() {
+        if ($('pinInp').value.trim().toUpperCase() === ADMIN_PIN.toUpperCase()) {
+            $('lockBox').style.display = 'none';
+            $('adminApp').style.display = 'block';
+            refreshAll();
+            requestAnimationFrame(drawPreview);
+        } else {
+            $('pinMsg').className = 'msg err';
+            $('pinMsg').textContent = '❌ Sai mã PIN!';
+        }
+    }
+    $('unlockBtn').addEventListener('click', unlock);
+    $('pinInp').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+
+    function getDraftSkin() {
+        return {
+            name: $('skName').value.trim() || 'Bộ Đặc Biệt',
+            ico: $('skIco').value.trim() || '🔥',
+            badge: $('skBadge').value.trim().toUpperCase(),
+            skinCol: $('skSkin').value,
+            shirtCol: $('skShirt').value,
+            accentCol: $('skAcc').value,
+            pantsCol: $('skPants').value,
+            hair: $('skHair').value,
+            aura: $('skAura').value,
+            price: Number($('skPrice').value) || 0,
+            exclusive: $('skExcl').checked,
+            desc: $('skExcl').checked ? 'Trang phục Độc Quyền từ Giftcode của Admin!' : 'Trang phục Đặc Biệt thiết kế riêng!'
+        };
+    }
+
+    function drawPreview() {
+        const cv = $('previewCv'), cx = cv.getContext('2d');
+        cx.clearRect(0, 0, cv.width, cv.height);
+        MWSkins.drawCharacter(cx, 90, 86, 28, { set: 'custom_preview' }, { time: performance.now() / 1000, moving: true, customPreview: getDraftSkin() });
+        requestAnimationFrame(drawPreview);
+    }
+
+    async function refreshAll() {
+        await MWAuth.loadCustomSkins();
+        // Fill Giftcode Skin dropdown
+        const sel = $('gcSkin'); sel.innerHTML = '<option value="none">-- Không tặng trang phục --</option>';
+        MWSkins.getAllSets().forEach(s => {
+            if (s.id === 'none') return;
+            const o = document.createElement('option');
+            o.value = s.id; o.textContent = `${s.ico || '🎁'} ${s.name}${s.exclusive ? ' (Độc quyền)' : ''}`;
+            sel.appendChild(o);
+        });
+        await loadGiftcodes();
+        await loadCustomSkinsList();
+    }
+
+    async function loadGiftcodes() {
+        const box = $('gcList'); box.innerHTML = '<div style="color:#64748b;text-align:center">Đang tải...</div>';
+        try {
+            const db = await MWAuth.getDb();
+            const snap = await db.getDocs(db.collection(db.fs, 'giftcodes'));
+            box.innerHTML = '';
+            if (snap.empty) { box.innerHTML = '<div style="color:#64748b;text-align:center;font-size:.76rem">Chưa có Giftcode nào.</div>'; return; }
+            snap.forEach(d => {
+                const v = d.data();
+                const r = document.createElement('div'); r.className = 'lrow';
+                r.innerHTML = `<div><b style="color:var(--gold);font-family:monospace">${d.id}</b> · 🪙${v.coins||0} · ⭐${v.xp||0}${v.skinName ? ' · 🎁'+v.skinName : ''}<br><small style="color:#94a3b8">Đã dùng: ${v.usedCount||0}/${v.maxUses||99}</small></div>
+                    <div style="display:flex;gap:4px"><button class="mini-btn cp" type="button">📋</button><button class="mini-btn del" type="button">✕</button></div>`;
+                r.querySelector('.cp').addEventListener('click', () => { navigator.clipboard?.writeText(d.id); $('gcMsg').className='msg ok'; $('gcMsg').textContent='📋 Đã copy mã: '+d.id; });
+                r.querySelector('.del').addEventListener('click', async () => { await db.deleteDoc(db.doc(db.fs, 'giftcodes', d.id)); loadGiftcodes(); });
+                box.appendChild(r);
+            });
+        } catch(e) { box.innerHTML = '<div style="color:#ff6b9a">Lỗi tải danh sách!</div>'; }
+    }
+
+    async function loadCustomSkinsList() {
+        const box = $('skList'); box.innerHTML = '';
+        const db = await MWAuth.getDb();
+        const snap = await db.getDocs(db.collection(db.fs, 'custom_skins'));
+        if (snap.empty) { box.innerHTML = '<div style="color:#64748b;text-align:center;font-size:.76rem">Chưa tạo trang phục đặc biệt nào.</div>'; return; }
+        snap.forEach(d => {
+            const v = d.data();
+            const r = document.createElement('div'); r.className = 'lrow';
+            r.innerHTML = `<div><b>${v.ico||'✨'} ${v.name}</b> <small style="color:#94a3b8">(${v.exclusive ? 'Chỉ Giftcode' : 'Bán ' + v.price + '🪙'})</small></div>
+                <button class="mini-btn del" type="button">✕ Xóa</button>`;
+            r.querySelector('.del').addEventListener('click', async () => { await db.deleteDoc(db.doc(db.fs, 'custom_skins', d.id)); refreshAll(); });
+            box.appendChild(r);
+        });
+    }
+
+    $('createGcBtn').addEventListener('click', async () => {
+        const code = $('gcCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (code.length < 3) { $('gcMsg').className = 'msg err'; $('gcMsg').textContent = '❌ Mã code cần ít nhất 3 ký tự!'; return; }
+        const skinId = $('gcSkin').value;
+        const skinObj = MWSkins.getAllSets().find(s => s.id === skinId);
+        try {
+            const db = await MWAuth.getDb();
+            await db.setDoc(db.doc(db.fs, 'giftcodes', code), {
+                coins: Math.max(0, Number($('gcCoins').value) || 0),
+                xp: Math.max(0, Number($('gcXp').value) || 0),
+                maxUses: Math.max(1, Number($('gcMax').value) || 50),
+                usedCount: 0,
+                skinId: skinId === 'none' ? '' : skinId,
+                skinName: skinObj && skinId !== 'none' ? skinObj.name : '',
+                createdAt: Date.now()
+            });
+            $('gcMsg').className = 'msg ok';
+            $('gcMsg').textContent = `✅ Đã tạo Giftcode "${code}"! Gửi mã này cho người chơi nhập ở trang Nhân Vật.`;
+            $('gcCode').value = '';
+            loadGiftcodes();
+        } catch(e) { $('gcMsg').className = 'msg err'; $('gcMsg').textContent = '❌ Lỗi: ' + e.message; }
+    });
+
+    $('saveSkinBtn').addEventListener('click', async () => {
+        const draft = getDraftSkin();
+        const id = 'vip_' + Date.now().toString(36);
+        try {
+            const db = await MWAuth.getDb();
+            await db.setDoc(db.doc(db.fs, 'custom_skins', id), { id, ...draft, createdAt: Date.now() });
+            $('skMsg').className = 'msg ok';
+            $('skMsg').textContent = `✅ Đã lưu "${draft.name}"! Bạn có thể chọn nó trong mục Tạo Giftcode ngay bây giờ.`;
+            $('skName').value = '';
+            refreshAll();
+        } catch(e) { $('skMsg').className = 'msg err'; $('skMsg').textContent = '❌ Lỗi: ' + e.message; }
+    });
+})();
+</script>
+</body>
+</html>
