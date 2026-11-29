@@ -79,7 +79,8 @@
         <div class="stage-box">
             <canvas id="previewCv" width="240" height="220"></canvas>
             <div style="font-weight:800;font-size:.95rem;color:#fff" id="charTitle">Nhân vật của bạn</div>
-            <div style="font-size:.73rem;color:#94a3b8;margin-top:2px">Chibi Brotato · Tự đồng bộ vào game Solo &amp; Co-op!</div>
+            <div style="font-size:.73rem;color:#94a3b8;margin-top:2px" id="charSkillTxt">Chibi Brotato · Tự đồng bộ vào game Solo &amp; Co-op!</div>
+            <button id="demoSkillBtn" type="button" style="margin-top:8px;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,229,0,0.5);background:rgba(255,229,0,0.12);color:#ffe500;font:700 0.72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">⚡ Xem thử Tuyệt Chiêu</button>
         </div>
 
         <div class="coin-box">
@@ -124,13 +125,22 @@
     'use strict';
     const $ = id => document.getElementById(id);
     let curCat = 'set';
+    let skillDemoProg = 0;
     const cv = $('previewCv'), ctx = cv.getContext('2d');
     const demoWeapons = ['🗡️', '📈', '🪄', '⚡'];
+
+    $('demoSkillBtn').addEventListener('click', () => { skillDemoProg = 0.01; });
 
     function renderPreview() {
         const t = performance.now() / 1000;
         ctx.clearRect(0, 0, cv.width, cv.height);
-        const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_EQUIP };
+        const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_SKIN };
+        const sk = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(acc.skin) : null;
+        if (sk && skillDemoProg > 0) {
+            MWSkins.drawSkillPreview(ctx, 120, 122, 36, sk, skillDemoProg);
+            skillDemoProg += 0.022;
+            if (skillDemoProg >= 1) skillDemoProg = 0;
+        }
         // Draw floating Brotato weapons (NO circle borders!)
         demoWeapons.forEach((ico, i) => {
             const a = t * 1.1 + i * (Math.PI / 2);
@@ -145,9 +155,17 @@
     }
 
     function renderWardrobe() {
-        const acc = window.MWAuth ? MWAuth.get() : { coins: 150, skin: MWSkins.DEFAULT_EQUIP, ownedSkins: [] };
+        const acc = window.MWAuth ? MWAuth.get() : { coins: 150, skin: MWSkins.DEFAULT_SKIN, ownedSkins: [] };
         $('coinDisp').textContent = acc.coins || 0;
         $('charTitle').textContent = acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn';
+        const activeSkill = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(acc.skin) : null;
+        if (activeSkill) {
+            $('charSkillTxt').innerHTML = `<span style="color:#ffe500;font-weight:700">${activeSkill.name}</span> — ${activeSkill.desc}`;
+            $('demoSkillBtn').style.display = 'inline-block';
+        } else {
+            $('charSkillTxt').textContent = 'Chibi Brotato · Tự đồng bộ vào game Solo & Co-op!';
+            $('demoSkillBtn').style.display = 'none';
+        }
 
         const map = { set: MWSkins.getAllSets(), body: MWSkins.BODIES, hair: MWSkins.HAIRS, shirt: MWSkins.SHIRTS, pants: MWSkins.PANTS };
         const list = map[curCat] || [];
@@ -156,7 +174,6 @@
             const key = `${curCat}:${item.id}`;
             const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
             const equipped = (curCat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[curCat] || 'none') === item.id));
-            // Hide unowned exclusive giftcode-only skins unless they have price > 0, or show as Giftcode Exclusive!
             const isGiftOnly = !!item.exclusive && !owned;
 
             const el = document.createElement('button');
@@ -166,9 +183,11 @@
                 : owned ? '<span class="badge own">Mặc ngay</span>'
                 : isGiftOnly ? '<span class="badge gift">🎁 Giftcode</span>'
                 : `<span class="badge buy">🪙 ${item.price}</span>`;
+            const skillHtml = item.skill ? `<div style="margin-top:4px;font-size:.69rem;color:#00f2ff;font-weight:700">${item.skill.name}</div>` : '';
             el.innerHTML = `
                 <div class="item-top"><span class="item-name">${item.ico ? item.ico + ' ' : ''}${item.name}</span>${badgeHtml}</div>
-                <div class="item-desc">${item.desc || (item.color ? 'Màu sắc nổi bật cho nhân vật Chibi.' : 'Trang bị phối tự do.')}</div>
+                <div class="item-desc">${item.desc || 'Trang bị phối tự do cho nhân vật Chibi.'}</div>
+                ${skillHtml}
             `;
             el.addEventListener('click', () => {
                 const msg = $('shopMsg');
@@ -180,6 +199,7 @@
                 const r = MWAuth.buyOrEquipSkin(curCat, item.id, item.price || 0);
                 msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
                 msg.textContent = r.ok ? `✅ Đã trang bị ${item.name}!` : ('❌ ' + r.error);
+                if (r.ok && item.skill) skillDemoProg = 0.01;
                 renderWardrobe();
             });
             grid.appendChild(el);

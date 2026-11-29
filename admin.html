@@ -3,270 +3,763 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MathWorld Admin Studio — Tạo Giftcode &amp; Trang Phục Đặc Biệt</title>
-    <link rel="icon" type="image/png" href="logo.png">
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@600;800&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
-    <script src="skins.js"></script>
-    <script src="auth.js"></script>
+    <title>🔐 MathWorld Game Master — AI Skin & Giftcode Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Orbitron:wght@700;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --bg:#040814; --card:rgba(10,16,34,.95); --cyan:#00f2ff; --pink:#ff2d78; --green:#00ff9d; --gold:#ffe500; --purple:#bf5fff; }
-        * { box-sizing:border-box; }
-        body { margin:0; min-height:100vh; background:#040814; color:#e2e8f0; font-family:'Be Vietnam Pro',sans-serif; padding:16px; }
-        .wrap { max-width:980px; margin:0 auto; }
-        .head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:18px; padding-bottom:12px; border-bottom:1px solid rgba(0,242,255,.22); }
-        .head h1 { margin:0; font:900 1.25rem 'Orbitron',monospace; color:var(--gold); }
-        .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
-        @media(max-width:820px){ .grid{ grid-template-columns:1fr; } }
-        .card { background:var(--card); border:1px solid rgba(0,242,255,.26); border-radius:20px; padding:18px; }
-        .card h2 { margin:0 0 12px; font:800 .95rem 'Orbitron',monospace; color:var(--cyan); }
-        .f { margin-bottom:10px; }
-        .f label { display:block; font-size:.74rem; color:#94a3b8; margin-bottom:4px; font-weight:700; }
-        .inp, .sel { width:100%; padding:9px 11px; border-radius:10px; border:1px solid rgba(0,242,255,.3); background:#020617; color:#fff; font:600 .86rem 'Be Vietnam Pro',sans-serif; outline:none; }
-        .row2 { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-        .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
-        .btn { width:100%; padding:11px; border-radius:12px; border:none; font:800 .82rem 'Orbitron',monospace; cursor:pointer; }
-        .btn-gold { background:linear-gradient(135deg,var(--gold),#ff8c00); color:#020617; }
-        .btn-cyan { background:linear-gradient(135deg,var(--cyan),#10b981); color:#020617; }
-        .btn-pink { background:linear-gradient(135deg,var(--pink),var(--purple)); color:#fff; }
-        .msg { min-height:20px; font-size:.78rem; margin-top:8px; text-align:center; }
-        .msg.ok { color:var(--green); }
-        .msg.err { color:#ff6b9a; }
-        .list { display:flex; flex-direction:column; gap:8px; margin-top:12px; max-height:290px; overflow-y:auto; }
-        .lrow { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border-radius:12px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); font-size:.76rem; }
-        .mini-btn { padding:5px 9px; border-radius:8px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.06); color:#fff; font-size:.7rem; font-weight:700; cursor:pointer; }
-        .mini-btn.del { border-color:rgba(255,45,120,.45); color:#ff7aa8; }
-        #lockBox { max-width:380px; margin:80px auto; text-align:center; }
-        #previewCv { display:block; margin:0 auto 10px; background:radial-gradient(circle,#0f1f3d,#040814); border:1px solid rgba(0,242,255,.28); border-radius:16px; }
+        :root {
+            --bg: #030712; --card: rgba(15,23,42,0.92); --border: rgba(255,229,0,0.28);
+            --cyan: #00f2ff; --green: #00ff9d; --pink: #ff2d78; --gold: #ffe500; --purple: #bf5fff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at top, #1b0c2e 0%, #030712 65%);
+            color: #f8fafc; font-family: 'Be Vietnam Pro', sans-serif; min-height: 100vh;
+            padding-bottom: 48px;
+        }
+        #pinGate {
+            position: fixed; inset: 0; z-index: 999; background: rgba(2,6,23,0.97);
+            display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .pin-box {
+            width: min(380px, 100%); background: #0f172a; border: 1px solid rgba(255,229,0,0.4);
+            border-radius: 22px; padding: 28px 24px; text-align: center;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+        }
+        .pin-box h1 { font: 900 1.2rem 'Orbitron', sans-serif; color: var(--gold); margin-bottom: 8px; }
+        .pin-box p { font-size: 0.82rem; color: #94a3b8; margin-bottom: 18px; }
+        .pin-inp {
+            width: 100%; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,229,0,0.4);
+            background: #020617; color: #fff; font: 800 1.2rem 'JetBrains Mono', monospace;
+            text-align: center; letter-spacing: 6px; margin-bottom: 12px;
+        }
+        header {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+            padding: 14px 20px; background: rgba(5,10,24,0.92); border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 50;
+        }
+        .brand { font: 900 1rem 'Orbitron', sans-serif; color: var(--gold); }
+        .wrap { max-width: 1220px; margin: 20px auto; padding: 0 16px; display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; }
+        @media (max-width: 960px) { .wrap { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--card); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 22px; padding: 20px; box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+        }
+        .card h2 {
+            font: 900 0.96rem 'Orbitron', sans-serif; color: var(--cyan);
+            margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+        }
+        .ai-box {
+            background: linear-gradient(135deg, rgba(191,95,255,0.14), rgba(0,242,255,0.1));
+            border: 1px solid rgba(191,95,255,0.45); border-radius: 16px; padding: 14px;
+            margin-bottom: 14px;
+        }
+        .ai-title { font: 800 0.85rem 'Orbitron', sans-serif; color: #e879f9; margin-bottom: 8px; display:flex; align-items:center; gap:6px; }
+        .drop-zone {
+            border: 2px dashed rgba(0,242,255,0.45); border-radius: 14px; padding: 14px;
+            text-align: center; cursor: pointer; background: rgba(2,6,23,0.65); transition: 0.2s;
+            margin-bottom: 10px;
+        }
+        .drop-zone:hover { border-color: var(--gold); background: rgba(0,242,255,0.08); }
+        .drop-zone img { max-height: 92px; border-radius: 10px; margin-bottom: 6px; border: 1px solid rgba(255,255,255,0.2); }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        @media (max-width: 520px) { .form-grid { grid-template-columns: 1fr; } }
+        .field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+        .field label { font-size: 0.72rem; font-weight: 700; color: #cbd5e1; }
+        .field input, .field select {
+            padding: 9px 11px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
+            background: #020617; color: #fff; font: 600 0.84rem 'Be Vietnam Pro', sans-serif;
+        }
+        .field input[type="color"] { height: 38px; padding: 3px; cursor: pointer; }
+        .btn {
+            padding: 10px 15px; border-radius: 11px; border: none; cursor: pointer;
+            font: 800 0.8rem 'Be Vietnam Pro', sans-serif; transition: 0.15s;
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+        .btn:disabled { opacity: 0.55; cursor: wait; }
+        .btn-gold { background: linear-gradient(135deg, #ffe500, #f59e0b); color: #0b1120; }
+        .btn-cyan { background: linear-gradient(135deg, #00f2ff, #00ff9d); color: #04131c; }
+        .btn-ai { background: linear-gradient(135deg, #c084fc, #ff2d78); color: #fff; }
+        .btn-pink { background: linear-gradient(135deg, #ff2d78, #f97316); color: #fff; }
+        .btn-ghost { background: rgba(255,255,255,0.08); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.18); }
+
+        .preview-row {
+            display: flex; align-items: center; gap: 14px; background: rgba(2,6,23,0.75);
+            border: 1px solid rgba(0,242,255,0.25); border-radius: 16px; padding: 12px; margin-bottom: 12px;
+        }
+        #skinPreviewCv { width: 140px; height: 140px; border-radius: 14px; background: radial-gradient(circle, rgba(0,242,255,0.12), #020617); flex-shrink: 0; }
+        .list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; max-height: 360px; overflow-y: auto; }
+        .item {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            background: rgba(2,6,23,0.72); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px; padding: 10px 12px;
+        }
+        .item-code { font: 800 0.92rem 'JetBrains Mono', monospace; color: var(--gold); letter-spacing: 1px; }
+        .item-meta { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
+        .msg { font-size: 0.78rem; font-weight: 700; min-height: 18px; margin-top: 6px; }
+        .msg.ok { color: var(--green); }
+        .msg.err { color: #ff6b9a; }
+        .chk-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 0.78rem; color: #fde047; font-weight: 700; cursor: pointer; }
+        .acc-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .acc-pill {
+            padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+            background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 0.72rem; font-weight: 700; cursor: pointer;
+        }
+        .acc-pill.on { border-color: var(--cyan); background: rgba(0,242,255,0.2); color: #fff; }
     </style>
 </head>
 <body>
-<!-- ADMIN PIN LOCK -->
-<div class="card" id="lockBox">
-    <h2>🔐 TRANG QUẢN TRỊ RIÊNG</h2>
-    <p style="font-size:.8rem;color:#94a3b8;margin-bottom:14px">Nhập mã PIN Admin để mở Xưởng Tạo Giftcode &amp; Trang Phục Đặc Biệt.</p>
-    <div class="f"><input class="inp" id="pinInp" type="password" placeholder="Nhập mã PIN..." style="text-align:center;font-size:1.1rem;letter-spacing:4px"></div>
-    <button class="btn btn-gold" id="unlockBtn" type="button">MỞ KHÓA ADMIN</button>
-    <div class="msg" id="pinMsg"></div>
+
+<div id="pinGate">
+    <div class="pin-box">
+        <h1>🔐 ADMIN STUDIO</h1>
+        <p>Trang quản trị riêng của bạn để tạo <b>Giftcode</b> &amp; dùng <b>AI tạo Skin + Skill</b> từ ảnh.</p>
+        <input class="pin-inp" id="pinInp" type="password" placeholder="••••" autocomplete="off">
+        <button class="btn btn-gold" id="pinBtn" style="width:100%" type="button">🔓 MỞ KHÓA</button>
+        <div class="msg err" id="pinErr"></div>
+    </div>
 </div>
 
-<!-- ADMIN STUDIO -->
-<div class="wrap" id="adminApp" style="display:none">
-    <div class="head">
-        <h1>👑 MATHWORLD ADMIN STUDIO</h1>
-        <div style="display:flex;gap:8px">
-            <a class="mini-btn" href="character.html" style="text-decoration:none">🎨 Xem Tủ Đồ</a>
-            <a class="mini-btn" href="index.html#giai-tri" style="text-decoration:none">🏠 Trang chủ</a>
+<header>
+    <div class="brand">👑 MATHWORLD — AI SKIN &amp; GIFTCODE STUDIO</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn-ghost" href="character.html" style="text-decoration:none">🎨 Tủ Nhân Vật</a>
+        <a class="btn btn-ghost" href="game.html" style="text-decoration:none">🥔 MathTato</a>
+    </div>
+</header>
+
+<div class="wrap">
+    <!-- LEFT: GIFTCODE GENERATOR -->
+    <section class="card">
+        <h2>🎁 TẠO &amp; QUẢN LÝ GIFTCODE</h2>
+        <div class="form-grid">
+            <div class="field">
+                <label>Mã Giftcode (VD: VIP12B2, J97GIFT)</label>
+                <input id="gcCode" placeholder="MATH2026" style="text-transform:uppercase;font-family:'JetBrains Mono',monospace">
+            </div>
+            <div class="field">
+                <label>Giới hạn số người nhập</label>
+                <input id="gcMax" type="number" value="50" min="1" max="9999">
+            </div>
+            <div class="field">
+                <label>🪙 Tặng Xu</label>
+                <input id="gcCoins" type="number" value="500" min="0" step="50">
+            </div>
+            <div class="field">
+                <label>⭐ Tặng XP</label>
+                <input id="gcXp" type="number" value="200" min="0" step="50">
+            </div>
         </div>
-    </div>
+        <div class="field">
+            <label>🎭 Tặng kèm Bộ Trang Phục (kể cả Skin AI Độc Quyền)</label>
+            <select id="gcSkin"><option value="">— Không tặng trang phục —</option></select>
+        </div>
+        <div style="display:flex;gap:8px">
+            <button class="btn btn-gold" id="gcCreateBtn" type="button" style="flex:1">✨ TẠO GIFTCODE</button>
+            <button class="btn btn-ghost" id="gcRndBtn" type="button">🎲 Mã ngẫu nhiên</button>
+        </div>
+        <div class="msg" id="gcMsg"></div>
 
-    <div class="grid">
-        <!-- 1. GIFTCODE GENERATOR -->
-        <section class="card">
-            <h2>🎁 TẠO GIFTCODE TẶNG NGƯỜI CHƠI</h2>
-            <div class="f">
-                <label>Mã Giftcode (chữ in hoa/số, VD: LOP12B2, JACKVIP)</label>
-                <input class="inp" id="gcCode" maxlength="20" placeholder="VD: TANGBAN2026" style="text-transform:uppercase;font-family:'JetBrains Mono',monospace">
-            </div>
-            <div class="row3">
-                <div class="f"><label>Tặng Xu 🪙</label><input class="inp" id="gcCoins" type="number" value="200" min="0"></div>
-                <div class="f"><label>Tặng XP ⭐</label><input class="inp" id="gcXp" type="number" value="50" min="0"></div>
-                <div class="f"><label>Số lượt tối đa</label><input class="inp" id="gcMax" type="number" value="50" min="1"></div>
-            </div>
-            <div class="f">
-                <label>Tặng kèm Bộ Trang Phục (tùy chọn)</label>
-                <select class="sel" id="gcSkin"></select>
-            </div>
-            <button class="btn btn-gold" id="createGcBtn" type="button">✨ TẠO &amp; PHÁT HÀNH GIFTCODE</button>
-            <div class="msg" id="gcMsg"></div>
+        <h3 style="font:800 0.82rem 'Orbitron',sans-serif;color:#cbd5e1;margin-top:16px">📋 DANH SÁCH GIFTCODE ĐANG HOẠT ĐỘNG</h3>
+        <div class="list" id="gcList"><div class="item-meta">Đang tải...</div></div>
+    </section>
 
-            <div style="font-size:.76rem;font-weight:800;color:#94a3b8;margin-top:14px">📋 DANH SÁCH GIFTCODE ĐANG HOẠT ĐỘNG</div>
-            <div class="list" id="gcList"></div>
-        </section>
+    <!-- RIGHT: AI PHOTO-TO-SKIN & SKILL DESIGNER -->
+    <section class="card">
+        <h2>🤖 AI TẠO SKIN &amp; SKILL TỪ ẢNH</h2>
 
-        <!-- 2. CUSTOM EXCLUSIVE SKIN DESIGNER -->
-        <section class="card">
-            <h2>✨ XƯỞNG THIẾT KẾ TRANG PHỤC ĐẶC BIỆT</h2>
-            <canvas id="previewCv" width="180" height="150"></canvas>
-            <div class="row2">
-                <div class="f"><label>Tên Bộ Trang Phục</label><input class="inp" id="skName" maxlength="20" placeholder="VD: Áo Lớp 12B2 VIP"></div>
-                <div class="f"><label>Icon &amp; Chữ in trên áo</label><div class="row2"><input class="inp" id="skIco" maxlength="3" value="🔥"><input class="inp" id="skBadge" maxlength="4" value="VIP"></div></div>
+        <!-- AI IMAGE UPLOAD & GEMINI VISION PANEL -->
+        <div class="ai-box">
+            <div class="ai-title">✨ Đưa ảnh nhân vật lên → AI tự tạo Skin &amp; Tuyệt Chiêu (Skill) trực quan</div>
+            <div class="drop-zone" id="dropZone">
+                <input type="file" id="photoInp" accept="image/*" style="display:none">
+                <div id="photoPreviewWrap">
+                    <div style="font-size:1.8rem;margin-bottom:4px">📸</div>
+                    <div style="font-size:0.8rem;font-weight:700;color:#00f2ff">Bấm để chọn ảnh nhân vật (PNG/JPG/WebP)</div>
+                    <div style="font-size:0.7rem;color:#94a3b8;margin-top:2px">Hỗ trợ ảnh Doremon, Anime, Idol, Meme, hay bất kỳ nhân vật nào!</div>
+                </div>
             </div>
-            <div class="row3">
-                <div class="f"><label>Màu Da</label><input class="inp" id="skSkin" type="color" value="#fde68a" style="height:38px;padding:2px"></div>
-                <div class="f"><label>Màu Áo</label><input class="inp" id="skShirt" type="color" value="#0f172a" style="height:38px;padding:2px"></div>
-                <div class="f"><label>Màu Quần</label><input class="inp" id="skPants" type="color" value="#1e293b" style="height:38px;padding:2px"></div>
+
+            <div class="field" style="margin-bottom:8px">
+                <label>🔑 Gemini API Key (tùy chọn — miễn phí tại aistudio.google.com/apikey, chỉ lưu trên máy bạn)</label>
+                <input id="geminiKey" type="password" placeholder="Dán AIza... để bật AI Gemini Vision phân tích ảnh siêu chuẩn">
             </div>
-            <div class="row3">
-                <div class="f"><label>Màu Sọc Áo</label><input class="inp" id="skAcc" type="color" value="#facc15" style="height:38px;padding:2px"></div>
-                <div class="f">
-                    <label>Kiểu Tóc / Mũ</label>
-                    <select class="sel" id="skHair">
-                        <option value="crown">👑 Vương Miện</option>
-                        <option value="j97hair">🌟 Tóc Bạch Kim</option>
-                        <option value="spiky">⚡ Tóc Đinh</option>
-                        <option value="wizard">🧙 Mũ Pháp Sư</option>
-                        <option value="ninja">🥷 Băng Đô Ninja</option>
-                        <option value="cat">🐱 Tai Mèo</option>
-                        <option value="cap">🧢 Mũ Street</option>
-                        <option value="astro">👨‍🚀 Mũ Phi Hành</option>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-ai" id="aiAnalyzeBtn" type="button" style="flex:1">✨ AI Gemini Phân Tích Ảnh → Skin &amp; Skill</button>
+                <button class="btn btn-cyan" id="quickAnalyzeBtn" type="button">⚡ Tạo Nhanh (Không cần Key)</button>
+            </div>
+
+            <label class="chk-row" style="margin-top:10px;color:#00ff9d">
+                <input type="checkbox" id="usePhotoSprite" checked>
+                🖼️ Dùng chính ảnh nhân vật làm Skin trong game (Giống 100% ảnh gốc!)
+            </label>
+            <div id="bgTolRow" style="display:flex;align-items:center;gap:8px;font-size:0.72rem;color:#cbd5e1;margin-top:4px">
+                <span>✂️ Tách nền tự động:</span>
+                <input type="range" id="bgTol" min="0" max="85" value="28" style="flex:1">
+                <span id="bgTolVal">28</span>
+            </div>
+            <div class="msg" id="aiMsg"></div>
+        </div>
+
+        <!-- LIVE PREVIEW WITH SKILL TEST -->
+        <div class="preview-row">
+            <canvas id="skinPreviewCv" width="280" height="280"></canvas>
+            <div style="flex:1;min-width:0">
+                <div style="font-weight:800;font-size:0.96rem;color:#fff" id="pvName">Skin Độc Quyền</div>
+                <div style="font-size:0.74rem;color:#94a3b8;margin:2px 0 6px" id="pvDesc">Xem trước nhân vật + hiệu ứng Skill trực tiếp</div>
+                <div style="font-size:0.76rem;font-weight:800;color:var(--gold);margin-bottom:8px" id="pvSkill">⚡ Skill: Sấm Sét Chuỗi</div>
+                <button class="btn btn-pink" id="testSkillBtn" type="button" style="padding:7px 12px;font-size:0.74rem">⚡ Xem thử hiệu ứng Skill</button>
+            </div>
+        </div>
+
+        <!-- SKIN & SKILL FINE-TUNE FIELDS -->
+        <div class="form-grid">
+            <div class="field"><label>Tên Skin</label><input id="skName" value="Chiến Thần Toán"></div>
+            <div class="field"><label>Emoji đại diện</label><input id="skIco" value="⚡"></div>
+            <div class="field"><label>Chữ in trên áo</label><input id="skBadge" value="VIP" maxlength="4"></div>
+            <div class="field"><label>Giá Xu (nếu mở bán)</label><input id="skPrice" type="number" value="999" min="0"></div>
+        </div>
+        <div class="field"><label>Mô tả ngắn</label><input id="skDesc" value="Trang phục đặc biệt do Admin tạo bằng AI"></div>
+
+        <!-- SKILL CONFIG -->
+        <div style="background:rgba(0,242,255,0.06);border:1px solid rgba(0,242,255,0.25);border-radius:14px;padding:12px;margin:10px 0">
+            <div style="font:800 0.76rem 'Orbitron',sans-serif;color:var(--cyan);margin-bottom:8px">⚡ TUYỆT CHIÊU TRỰC QUAN (TỰ ĐỘNG KÍCH HOẠT TRONG GAME)</div>
+            <div class="form-grid">
+                <div class="field">
+                    <label>Kiểu Hiệu Ứng Skill</label>
+                    <select id="skSkillType">
+                        <option value="lightning">⚡ Sấm Sét Chuỗi (Lightning)</option>
+                        <option value="fire_ring">🔥 Vòng Lửa Bùng Nổ (Fire Ring)</option>
+                        <option value="star_nova">🌟 Mưa Ngôi Sao (Star Nova)</option>
+                        <option value="ice_wave">❄️ Sóng Băng Đóng Cứng (Ice Wave)</option>
+                        <option value="magnet_vortex">🌀 Xoáy Hút Thần Kỳ (Magnet Vortex)</option>
+                        <option value="blade_orbit">🗡️ Kiếm / Gậy Xoay (Blade Orbit)</option>
                     </select>
                 </div>
-                <div class="f">
-                    <label>Hào Quang</label>
-                    <select class="sel" id="skAura">
-                        <option value="fireflies">✨ Đom Đóm Vàng</option>
-                        <option value="fire">🔥 Lửa Rực</option>
-                        <option value="cyan">⚡ Điện Xanh</option>
-                        <option value="pink">💖 Ánh Sao Hồng</option>
-                        <option value="purple">🔮 Phép Tím</option>
-                        <option value="">Không</option>
-                    </select>
-                </div>
+                <div class="field"><label>Màu hiệu ứng Skill</label><input id="skSkillCol" type="color" value="#ffe500"></div>
+                <div class="field"><label>Tên tuyệt chiêu</label><input id="skSkillName" value="⚡ Tia Sét AI"></div>
+                <div class="field"><label>Mô tả tuyệt chiêu</label><input id="skSkillDesc" value="Giật tia sét năng lượng vào quái xung quanh"></div>
             </div>
-            <div class="row2">
-                <div class="f"><label>Giá bán Xu (0 nếu chỉ tặng Code)</label><input class="inp" id="skPrice" type="number" value="0" min="0"></div>
-                <div class="f" style="display:flex;align-items:flex-end">
-                    <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:#fde047;margin:0;padding:10px 0">
-                        <input id="skExcl" type="checkbox" checked> 🔒 Độc quyền (Chỉ nhận qua Giftcode)
-                    </label>
-                </div>
-            </div>
-            <button class="btn btn-cyan" id="saveSkinBtn" type="button">💾 LƯU TRANG PHỤC LÊN SERVER</button>
-            <div class="msg" id="skMsg"></div>
+        </div>
 
-            <div style="font-size:.76rem;font-weight:800;color:#94a3b8;margin-top:14px">🎨 TRANG PHỤC ĐẶC BIỆT ĐÃ TẠO</div>
-            <div class="list" id="skList"></div>
-        </section>
-    </div>
+        <!-- CHIBI COLORS (used when Photo-Sprite is unchecked or as fallback) -->
+        <details style="margin-bottom:10px">
+            <summary style="cursor:pointer;font-size:0.78rem;font-weight:700;color:#cbd5e1;margin-bottom:8px">🎨 Tùy chỉnh màu Chibi &amp; Phụ kiện (khi không dùng ảnh thật)</summary>
+            <div class="form-grid">
+                <div class="field"><label>Màu da</label><input id="skSkinCol" type="color" value="#fde0b6"></div>
+                <div class="field"><label>Màu áo</label><input id="skShirtCol" type="color" value="#7c3aed"></div>
+                <div class="field"><label>Màu viền áo</label><input id="skAccentCol" type="color" value="#ffe500"></div>
+                <div class="field"><label>Màu quần</label><input id="skPantsCol" type="color" value="#0f172a"></div>
+                <div class="field"><label>Màu tóc</label><input id="skHairCol" type="color" value="#1e1b4b"></div>
+                <div class="field"><label>Màu hào quang</label><input id="skAura" type="color" value="#ffe500"></div>
+            </div>
+            <div class="field">
+                <label>Kiểu tóc / Mũ</label>
+                <select id="skHair">
+                    <option value="crown">👑 Vương Miện</option>
+                    <option value="spiky">🦔 Tóc Dựng Ngầu</option>
+                    <option value="idol">💇 Tóc Idol 7/3</option>
+                    <option value="cat_ears">🐱 Tai Mèo Cute</option>
+                    <option value="halo">😇 Vòng Thiên Thần</option>
+                    <option value="cap">🧢 Mũ Lưỡi Trai</option>
+                    <option value="beanie">🧶 Mũ Len</option>
+                    <option value="headband">🥷 Băng Đô Ninja</option>
+                    <option value="wizard">🧙 Mũ Phù Thủy</option>
+                    <option value="none">🥚 Không mũ</option>
+                </select>
+            </div>
+            <div class="acc-pills" id="accPills">
+                <span class="acc-pill" data-acc="glasses">🕶️ Kính râm</span>
+                <span class="acc-pill" data-acc="wings">🪽 Cánh thiên thần</span>
+                <span class="acc-pill" data-acc="cape">🦸 Áo choàng</span>
+                <span class="acc-pill" data-acc="horns">😈 Sừng quỷ</span>
+                <span class="acc-pill" data-acc="headphones">🎧 Tai nghe</span>
+            </div>
+        </details>
+
+        <label class="chk-row">
+            <input type="checkbox" id="skExclusive" checked>
+            🔒 Skin Độc Quyền (Chỉ nhận được qua Giftcode, không bán bằng Xu)
+        </label>
+
+        <button class="btn btn-cyan" id="skSaveBtn" type="button" style="width:100%">💾 LƯU SKIN &amp; SKILL LÊN GAME</button>
+        <div class="msg" id="skMsg"></div>
+
+        <h3 style="font:800 0.82rem 'Orbitron',sans-serif;color:#cbd5e1;margin-top:16px">✨ SKIN ĐỘC QUYỀN ĐÃ TẠO</h3>
+        <div class="list" id="skList"><div class="item-meta">Chưa có skin độc quyền nào.</div></div>
+    </section>
 </div>
 
+<script src="skins.js"></script>
+<script src="auth.js"></script>
 <script>
-(function(){
+(function () {
     'use strict';
-    const ADMIN_PIN = '12B2'; // 🔐 Bạn có thể đổi mã PIN Admin tại đây!
-    const $ = id => document.getElementById(id);
 
-    function unlock() {
+    // === ĐỔI MÃ PIN ADMIN CỦA BẠN TẠI ĐÂY ===
+    const ADMIN_PIN = '12B2';
+
+    const $ = id => document.getElementById(id);
+    let rawImageObj = null;
+    let rawImageBase64 = '';
+    let rawImageMime = 'image/png';
+    let processedSpriteDataUrl = '';
+    let selectedAcc = new Set();
+    let skillDemoProg = 0;
+
+    // Load saved Gemini API key (local only!)
+    try { $('geminiKey').value = localStorage.getItem('mw_gemini_key') || ''; } catch (e) {}
+    $('geminiKey').addEventListener('change', () => {
+        try { localStorage.setItem('mw_gemini_key', $('geminiKey').value.trim()); } catch (e) {}
+    });
+
+    // PIN Gate
+    function checkPin() {
         if ($('pinInp').value.trim().toUpperCase() === ADMIN_PIN.toUpperCase()) {
-            $('lockBox').style.display = 'none';
-            $('adminApp').style.display = 'block';
-            refreshAll();
-            requestAnimationFrame(drawPreview);
+            $('pinGate').style.display = 'none';
+            sessionStorage.setItem('mw_admin_ok', '1');
+            initAdmin();
         } else {
-            $('pinMsg').className = 'msg err';
-            $('pinMsg').textContent = '❌ Sai mã PIN!';
+            $('pinErr').textContent = '❌ Sai mã PIN!';
         }
     }
-    $('unlockBtn').addEventListener('click', unlock);
-    $('pinInp').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+    $('pinBtn').addEventListener('click', checkPin);
+    $('pinInp').addEventListener('keydown', e => { if (e.key === 'Enter') checkPin(); });
+    if (sessionStorage.getItem('mw_admin_ok') === '1') {
+        $('pinGate').style.display = 'none';
+        setTimeout(initAdmin, 50);
+    }
 
-    function getDraftSkin() {
+    // Accessories pills
+    document.querySelectorAll('#accPills .acc-pill').forEach(el => {
+        el.addEventListener('click', () => {
+            const a = el.dataset.acc;
+            if (selectedAcc.has(a)) { selectedAcc.delete(a); el.classList.remove('on'); }
+            else { selectedAcc.add(a); el.classList.add('on'); }
+        });
+    });
+
+    // Photo Upload & Auto Background Removal -> Compact 144x144 Sprite
+    $('dropZone').addEventListener('click', () => $('photoInp').click());
+    $('photoInp').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        rawImageMime = file.type || 'image/png';
+        const reader = new FileReader();
+        reader.onload = () => {
+            const dataUrl = reader.result;
+            rawImageBase64 = String(dataUrl).split(',')[1] || '';
+            const img = new Image();
+            img.onload = () => {
+                rawImageObj = img;
+                $('photoPreviewWrap').innerHTML = `<img src="${dataUrl}" alt="preview"><div style="font-size:0.74rem;color:#00ff9d;font-weight:700">✅ Đã tải ảnh (${img.width}×${img.height}) — Bấm AI Phân Tích hoặc Tạo Nhanh!</div>`;
+                rebuildSpriteFromPhoto();
+            };
+            img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    $('bgTol').addEventListener('input', () => {
+        $('bgTolVal').textContent = $('bgTol').value;
+        if (rawImageObj) rebuildSpriteFromPhoto();
+    });
+
+    function rebuildSpriteFromPhoto() {
+        if (!rawImageObj) return;
+        const size = 144;
+        const cv = document.createElement('canvas');
+        cv.width = size; cv.height = size;
+        const c = cv.getContext('2d');
+        // Fit image centered (contain)
+        const scale = Math.min(size / rawImageObj.width, size / rawImageObj.height);
+        const w = rawImageObj.width * scale, h = rawImageObj.height * scale;
+        c.drawImage(rawImageObj, (size - w) / 2, (size - h) / 2, w, h);
+
+        // Soft corner flood-fill / chroma background removal when tolerance > 0
+        const tol = Number($('bgTol').value) || 0;
+        if (tol > 0) {
+            const imgData = c.getImageData(0, 0, size, size);
+            const d = imgData.data;
+            // Sample top-left corner pixel as background color
+            const br = d[0], bg = d[1], bb = d[2], ba = d[3];
+            if (ba > 200) {
+                const visited = new Uint8Array(size * size);
+                const queue = [0, size - 1, (size - 1) * size, size * size - 1];
+                const tolSq = tol * tol * 3;
+                while (queue.length) {
+                    const idx = queue.pop();
+                    if (visited[idx]) continue;
+                    visited[idx] = 1;
+                    const p = idx * 4;
+                    const dr = d[p] - br, dg = d[p + 1] - bg, db = d[p + 2] - bb;
+                    if (dr * dr + dg * dg + db * db <= tolSq) {
+                        d[p + 3] = 0;
+                        const x = idx % size, y = (idx / size) | 0;
+                        if (x > 0) queue.push(idx - 1);
+                        if (x < size - 1) queue.push(idx + 1);
+                        if (y > 0) queue.push(idx - size);
+                        if (y < size - 1) queue.push(idx + size);
+                    }
+                }
+                c.putImageData(imgData, 0, 0);
+            }
+        }
+        processedSpriteDataUrl = cv.toDataURL('image/webp', 0.86);
+        if (!processedSpriteDataUrl.startsWith('data:image/webp')) {
+            processedSpriteDataUrl = cv.toDataURL('image/png');
+        }
+        // Cache immediately in MWSkins preview
+        MWSkins.registerCustomSkins([...MWSkins.CUSTOM_SETS.filter(x => x.id !== '__preview'), getDraftSkinObj()]);
+    }
+
+    function rgbToHex(r, g, b) {
+        return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+    }
+
+    // Quick Offline Image Color & Skill Analyzer (No API Key Needed!)
+    $('quickAnalyzeBtn').addEventListener('click', () => {
+        if (!rawImageObj) {
+            $('aiMsg').className = 'msg err';
+            $('aiMsg').textContent = '⚠️ Hãy chọn 1 ảnh nhân vật trước đã!';
+            return;
+        }
+        const cv = document.createElement('canvas'); cv.width = 48; cv.height = 48;
+        const c = cv.getContext('2d'); c.drawImage(rawImageObj, 0, 0, 48, 48);
+        const d = c.getImageData(0, 0, 48, 48).data;
+        function avgBand(y0, y1) {
+            let r = 0, g = 0, b = 0, n = 0;
+            for (let y = y0; y < y1; y++) for (let x = 10; x < 38; x++) {
+                const p = (y * 48 + x) * 4;
+                if (d[p + 3] < 80) continue;
+                r += d[p]; g += d[p + 1]; b += d[p + 2]; n++;
+            }
+            return n ? [r / n, g / n, b / n] : [120, 120, 200];
+        }
+        const top = avgBand(4, 16), mid = avgBand(18, 34), bot = avgBand(34, 46);
+        const topHex = rgbToHex(...top), midHex = rgbToHex(...mid), botHex = rgbToHex(...bot);
+        $('skHairCol').value = topHex;
+        $('skShirtCol').value = midHex;
+        $('skPantsCol').value = botHex;
+        $('skAura').value = midHex;
+        $('skSkillCol').value = midHex;
+        $('usePhotoSprite').checked = true;
+
+        // Pick fitting visual skill from dominant hue!
+        const [r, g, b] = mid;
+        let skType = 'star_nova', skName = '🌟 Hào Quang Nhân Vật', skDesc = 'Bắn 6 ngôi sao năng lượng tỏa tròn!';
+        if (r > g + 35 && r > b + 35) { skType = 'fire_ring'; skName = '🔥 Vòng Lửa Rực Cháy'; skDesc = 'Bùng phát sóng lửa 360° thiêu đốt quái'; }
+        else if (r > 180 && g > 170 && b < 110) { skType = 'lightning'; skName = '⚡ Sấm Sét Hoàng Kim'; skDesc = 'Giật tia sét chuỗi vào 3 quái gần nhất'; }
+        else if (b > r + 25 && g > 130) { skType = 'ice_wave'; skName = '❄️ Sóng Băng Xanh'; skDesc = 'Phóng sóng băng đóng cứng & làm chậm quái'; }
+        else if (g > r + 20 && g > b + 20) { skType = 'blade_orbit'; skName = '🗡️ Xoáy Năng Lượng Xanh'; skDesc = 'Triệu hồi luồng vũ khí xoay tròn quanh người'; }
+        else if (b > r + 25) { skType = 'magnet_vortex'; skName = '🌀 Xoáy Hút Không Gian'; skDesc = 'Hút XP/Xu mạnh & đẩy lùi quái vật'; }
+
+        $('skSkillType').value = skType;
+        $('skSkillName').value = skName;
+        $('skSkillDesc').value = skDesc;
+        rebuildSpriteFromPhoto();
+        triggerSkillDemo();
+        $('aiMsg').className = 'msg ok';
+        $('aiMsg').textContent = '✅ Đã trích xuất ảnh thật + màu sắc + tạo Skill tự động! Xem trước bên dưới.';
+    });
+
+    // Real Google Gemini Vision AI Photo-to-Skin & Skill Generator!
+    $('aiAnalyzeBtn').addEventListener('click', async () => {
+        if (!rawImageObj || !rawImageBase64) {
+            $('aiMsg').className = 'msg err';
+            $('aiMsg').textContent = '⚠️ Hãy chọn ảnh nhân vật trước nhé!';
+            return;
+        }
+        const apiKey = $('geminiKey').value.trim();
+        if (!apiKey) {
+            $('aiMsg').className = 'msg err';
+            $('aiMsg').textContent = '⚠️ Chưa có Gemini API Key! Dán key miễn phí từ aistudio.google.com/apikey hoặc bấm "Tạo Nhanh (Không cần Key)".';
+            return;
+        }
+        $('aiAnalyzeBtn').disabled = true;
+        $('aiMsg').className = 'msg';
+        $('aiMsg').textContent = '🤖 AI Gemini đang phân tích đặc điểm nhân vật trên ảnh để tạo Skin & Skill...';
+
+        const prompt = `Bạn là nhà thiết kế nhân vật game Brotato/Chibi. Hãy nhìn ảnh nhân vật này và trả về DUY NHẤT 1 JSON hợp lệ (không markdown, không giải thích) với cấu trúc sau:
+{
+  "name": "Tên nhân vật ngầu/cute bằng tiếng Việt (tối đa 22 ký tự)",
+  "ico": "1 emoji phù hợp nhất",
+  "badge": "1-3 ký tự in áo",
+  "desc": "Mô tả ngắn đặc điểm nhân vật (tối đa 70 ký tự)",
+  "skinCol": "#hex màu da/mặt",
+  "shirtCol": "#hex màu áo/thân chính",
+  "accentCol": "#hex màu điểm nhấn",
+  "pantsCol": "#hex màu quần/chân",
+  "hair": "chọn 1 trong: crown, spiky, idol, cat_ears, halo, cap, beanie, headband, wizard, none",
+  "hairCol": "#hex màu tóc/đầu",
+  "aura": "#hex màu hào quang nổi bật",
+  "accessories": ["chọn các phụ kiện phù hợp từ: glasses, wings, cape, horns, headphones"],
+  "skill": {
+    "type": "chọn 1 hiệu ứng trực quan hợp đặc điểm nhân vật nhất: lightning, fire_ring, star_nova, ice_wave, magnet_vortex, blade_orbit",
+    "name": "Emoji + Tên tuyệt chiêu sáng tạo gắn với nhân vật trong ảnh",
+    "desc": "Mô tả ngắn hiệu ứng chiêu trong trận (tối đa 65 ký tự)",
+    "color": "#hex màu hiệu ứng chiêu thật rực rỡ"
+  }
+}`;
+        try {
+            const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inline_data: { mime_type: rawImageMime, data: rawImageBase64 } }
+                        ]
+                    }],
+                    generationConfig: { responseMimeType: 'application/json' }
+                })
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.error?.message || ('HTTP ' + resp.status));
+            const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            const parsed = JSON.parse(text.replace(/```json|```/g, '').trim());
+
+            if (parsed.name) $('skName').value = parsed.name;
+            if (parsed.ico) $('skIco').value = parsed.ico;
+            if (parsed.badge) $('skBadge').value = parsed.badge;
+            if (parsed.desc) $('skDesc').value = parsed.desc;
+            if (parsed.skinCol) $('skSkinCol').value = parsed.skinCol;
+            if (parsed.shirtCol) $('skShirtCol').value = parsed.shirtCol;
+            if (parsed.accentCol) $('skAccentCol').value = parsed.accentCol;
+            if (parsed.pantsCol) $('skPantsCol').value = parsed.pantsCol;
+            if (parsed.hairCol) $('skHairCol').value = parsed.hairCol;
+            if (parsed.hair) $('skHair').value = parsed.hair;
+            if (parsed.aura) $('skAura').value = parsed.aura;
+
+            selectedAcc = new Set(Array.isArray(parsed.accessories) ? parsed.accessories : []);
+            document.querySelectorAll('#accPills .acc-pill').forEach(el => {
+                el.classList.toggle('on', selectedAcc.has(el.dataset.acc));
+            });
+
+            if (parsed.skill) {
+                if (parsed.skill.type) $('skSkillType').value = parsed.skill.type;
+                if (parsed.skill.name) $('skSkillName').value = parsed.skill.name;
+                if (parsed.skill.desc) $('skSkillDesc').value = parsed.skill.desc;
+                if (parsed.skill.color) $('skSkillCol').value = parsed.skill.color;
+            }
+            rebuildSpriteFromPhoto();
+            triggerSkillDemo();
+            $('aiMsg').className = 'msg ok';
+            $('aiMsg').textContent = `✨ AI đã phân tích xong nhân vật "${parsed.name}" và tạo tuyệt chiêu "${parsed.skill?.name}"!`;
+        } catch (err) {
+            $('aiMsg').className = 'msg err';
+            $('aiMsg').textContent = '❌ Lỗi Gemini API: ' + (err.message || err);
+        } finally {
+            $('aiAnalyzeBtn').disabled = false;
+        }
+    });
+
+    function getDraftSkinObj() {
         return {
-            name: $('skName').value.trim() || 'Bộ Đặc Biệt',
-            ico: $('skIco').value.trim() || '🔥',
-            badge: $('skBadge').value.trim().toUpperCase(),
-            skinCol: $('skSkin').value,
-            shirtCol: $('skShirt').value,
-            accentCol: $('skAcc').value,
-            pantsCol: $('skPants').value,
+            id: '__preview',
+            name: $('skName').value.trim() || 'Skin Độc Quyền',
+            ico: $('skIco').value.trim() || '🌟',
+            badge: $('skBadge').value.trim() || '★',
+            desc: $('skDesc').value.trim() || 'Trang phục đặc biệt từ Admin',
+            skinCol: $('skSkinCol').value,
+            shirtCol: $('skShirtCol').value,
+            accentCol: $('skAccentCol').value,
+            pantsCol: $('skPantsCol').value,
             hair: $('skHair').value,
+            hairCol: $('skHairCol').value,
             aura: $('skAura').value,
-            price: Number($('skPrice').value) || 0,
-            exclusive: $('skExcl').checked,
-            desc: $('skExcl').checked ? 'Trang phục Độc Quyền từ Giftcode của Admin!' : 'Trang phục Đặc Biệt thiết kế riêng!'
+            accessories: [...selectedAcc],
+            spriteDataUrl: ($('usePhotoSprite').checked && processedSpriteDataUrl) ? processedSpriteDataUrl : '',
+            skill: {
+                type: $('skSkillType').value,
+                name: $('skSkillName').value.trim() || '⚡ Tuyệt Chiêu AI',
+                desc: $('skSkillDesc').value.trim() || 'Hiệu ứng kỹ năng đặc biệt',
+                color: $('skSkillCol').value
+            }
         };
     }
 
+    function triggerSkillDemo() { skillDemoProg = 0.01; }
+    $('testSkillBtn').addEventListener('click', triggerSkillDemo);
+
+    // Live Preview Loop
+    const pvCv = $('skinPreviewCv'), pvCtx = pvCv.getContext('2d');
     function drawPreview() {
-        const cv = $('previewCv'), cx = cv.getContext('2d');
-        cx.clearRect(0, 0, cv.width, cv.height);
-        MWSkins.drawCharacter(cx, 90, 86, 28, { set: 'custom_preview' }, { time: performance.now() / 1000, moving: true, customPreview: getDraftSkin() });
+        const t = performance.now() / 1000;
+        const draft = getDraftSkinObj();
+        $('pvName').textContent = draft.ico + ' ' + draft.name;
+        $('pvDesc').textContent = draft.desc;
+        $('pvSkill').textContent = 'Skill: ' + draft.skill.name + ' — ' + draft.skill.desc;
+
+        pvCtx.clearRect(0, 0, pvCv.width, pvCv.height);
+        // Temporarily register __preview
+        const idx = MWSkins.CUSTOM_SETS.findIndex(x => x.id === '__preview');
+        if (idx >= 0) MWSkins.CUSTOM_SETS[idx] = draft;
+        else MWSkins.CUSTOM_SETS.push(draft);
+
+        if (skillDemoProg > 0) {
+            MWSkins.drawSkillPreview(pvCtx, 140, 148, 48, draft.skill, skillDemoProg);
+            skillDemoProg += 0.022;
+            if (skillDemoProg >= 1) skillDemoProg = 0;
+        }
+        MWSkins.drawCharacter(pvCtx, 140, 148, 46, { set: '__preview' }, { time: t, moving: true });
         requestAnimationFrame(drawPreview);
     }
+    drawPreview();
 
-    async function refreshAll() {
-        await MWAuth.loadCustomSkins();
-        // Fill Giftcode Skin dropdown
-        const sel = $('gcSkin'); sel.innerHTML = '<option value="none">-- Không tặng trang phục --</option>';
-        MWSkins.getAllSets().forEach(s => {
-            if (s.id === 'none') return;
-            const o = document.createElement('option');
-            o.value = s.id; o.textContent = `${s.ico || '🎁'} ${s.name}${s.exclusive ? ' (Độc quyền)' : ''}`;
-            sel.appendChild(o);
-        });
-        await loadGiftcodes();
-        await loadCustomSkinsList();
+    async function initAdmin() {
+        await refreshSkins();
+        await refreshCodes();
     }
 
-    async function loadGiftcodes() {
-        const box = $('gcList'); box.innerHTML = '<div style="color:#64748b;text-align:center">Đang tải...</div>';
+    async function refreshSkins() {
         try {
-            const db = await MWAuth.getDb();
-            const snap = await db.getDocs(db.collection(db.fs, 'giftcodes'));
-            box.innerHTML = '';
-            if (snap.empty) { box.innerHTML = '<div style="color:#64748b;text-align:center;font-size:.76rem">Chưa có Giftcode nào.</div>'; return; }
-            snap.forEach(d => {
-                const v = d.data();
-                const r = document.createElement('div'); r.className = 'lrow';
-                r.innerHTML = `<div><b style="color:var(--gold);font-family:monospace">${d.id}</b> · 🪙${v.coins||0} · ⭐${v.xp||0}${v.skinName ? ' · 🎁'+v.skinName : ''}<br><small style="color:#94a3b8">Đã dùng: ${v.usedCount||0}/${v.maxUses||99}</small></div>
-                    <div style="display:flex;gap:4px"><button class="mini-btn cp" type="button">📋</button><button class="mini-btn del" type="button">✕</button></div>`;
-                r.querySelector('.cp').addEventListener('click', () => { navigator.clipboard?.writeText(d.id); $('gcMsg').className='msg ok'; $('gcMsg').textContent='📋 Đã copy mã: '+d.id; });
-                r.querySelector('.del').addEventListener('click', async () => { await db.deleteDoc(db.doc(db.fs, 'giftcodes', d.id)); loadGiftcodes(); });
-                box.appendChild(r);
+            const { db, collection, getDocs } = await MWAuth.getDb();
+            const snap = await getDocs(collection(db, 'custom_skins'));
+            const list = [];
+            snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+            MWSkins.registerCustomSkins(list);
+
+            const sel = $('gcSkin');
+            const prev = sel.value;
+            sel.innerHTML = '<option value="">— Không tặng trang phục —</option>';
+            MWSkins.getAllSets().forEach(s => {
+                if (s.id === '__preview') return;
+                const tag = s.exclusive ? ' [🔒 ĐỘC QUYỀN]' : (s.isCustom ? ' [✨ AI]' : '');
+                sel.innerHTML += `<option value="${s.id}">${s.ico} ${s.name}${tag}</option>`;
             });
-        } catch(e) { box.innerHTML = '<div style="color:#ff6b9a">Lỗi tải danh sách!</div>'; }
+            sel.value = prev;
+
+            const box = $('skList');
+            if (!list.length) {
+                box.innerHTML = '<div class="item-meta">Chưa có skin độc quyền nào. Hãy tải ảnh lên để AI tạo nhé!</div>';
+                return;
+            }
+            box.innerHTML = list.map(s => `
+                <div class="item">
+                    <div>
+                        <div style="font-weight:800;font-size:0.86rem">${s.ico || '🌟'} ${s.name} ${s.spriteDataUrl ? '<span style="color:#00f2ff;font-size:0.7rem">[🖼️ Ảnh thật]</span>' : ''} ${s.exclusive ? '<span style="color:#ffe500;font-size:0.7rem">[🔒 ĐỘC QUYỀN]</span>' : ''}</div>
+                        <div class="item-meta">Skill: ${s.skill ? s.skill.name : 'Không'} · ID: <code>${s.id}</code></div>
+                    </div>
+                    <button class="btn btn-pink" style="padding:6px 10px;font-size:0.72rem" onclick="window._delSkin('${s.id}')">Xóa</button>
+                </div>
+            `).join('');
+        } catch (e) {
+            $('skList').innerHTML = '<div class="item-meta" style="color:#ff6b9a">Lỗi tải skin: ' + e.message + '</div>';
+        }
     }
 
-    async function loadCustomSkinsList() {
-        const box = $('skList'); box.innerHTML = '';
-        const db = await MWAuth.getDb();
-        const snap = await db.getDocs(db.collection(db.fs, 'custom_skins'));
-        if (snap.empty) { box.innerHTML = '<div style="color:#64748b;text-align:center;font-size:.76rem">Chưa tạo trang phục đặc biệt nào.</div>'; return; }
-        snap.forEach(d => {
-            const v = d.data();
-            const r = document.createElement('div'); r.className = 'lrow';
-            r.innerHTML = `<div><b>${v.ico||'✨'} ${v.name}</b> <small style="color:#94a3b8">(${v.exclusive ? 'Chỉ Giftcode' : 'Bán ' + v.price + '🪙'})</small></div>
-                <button class="mini-btn del" type="button">✕ Xóa</button>`;
-            r.querySelector('.del').addEventListener('click', async () => { await db.deleteDoc(db.doc(db.fs, 'custom_skins', d.id)); refreshAll(); });
-            box.appendChild(r);
-        });
-    }
-
-    $('createGcBtn').addEventListener('click', async () => {
-        const code = $('gcCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
-        if (code.length < 3) { $('gcMsg').className = 'msg err'; $('gcMsg').textContent = '❌ Mã code cần ít nhất 3 ký tự!'; return; }
-        const skinId = $('gcSkin').value;
-        const skinObj = MWSkins.getAllSets().find(s => s.id === skinId);
+    $('skSaveBtn').addEventListener('click', async () => {
+        const draft = getDraftSkinObj();
+        const id = 'custom_' + Date.now().toString(36);
+        const data = {
+            id, name: draft.name, ico: draft.ico, badge: draft.badge, desc: draft.desc,
+            price: Math.max(0, Number($('skPrice').value) || 0),
+            exclusive: $('skExclusive').checked,
+            skinCol: draft.skinCol, shirtCol: draft.shirtCol, accentCol: draft.accentCol,
+            pantsCol: draft.pantsCol, hair: draft.hair, hairCol: draft.hairCol,
+            aura: draft.aura, accessories: draft.accessories,
+            spriteDataUrl: draft.spriteDataUrl,
+            skill: draft.skill,
+            createdAt: Date.now()
+        };
+        $('skMsg').className = 'msg'; $('skMsg').textContent = '⏳ Đang lưu Skin & Skill lên Firestore...';
         try {
-            const db = await MWAuth.getDb();
-            await db.setDoc(db.doc(db.fs, 'giftcodes', code), {
-                coins: Math.max(0, Number($('gcCoins').value) || 0),
-                xp: Math.max(0, Number($('gcXp').value) || 0),
-                maxUses: Math.max(1, Number($('gcMax').value) || 50),
-                usedCount: 0,
-                skinId: skinId === 'none' ? '' : skinId,
-                skinName: skinObj && skinId !== 'none' ? skinObj.name : '',
-                createdAt: Date.now()
-            });
-            $('gcMsg').className = 'msg ok';
-            $('gcMsg').textContent = `✅ Đã tạo Giftcode "${code}"! Gửi mã này cho người chơi nhập ở trang Nhân Vật.`;
-            $('gcCode').value = '';
-            loadGiftcodes();
-        } catch(e) { $('gcMsg').className = 'msg err'; $('gcMsg').textContent = '❌ Lỗi: ' + e.message; }
-    });
-
-    $('saveSkinBtn').addEventListener('click', async () => {
-        const draft = getDraftSkin();
-        const id = 'vip_' + Date.now().toString(36);
-        try {
-            const db = await MWAuth.getDb();
-            await db.setDoc(db.doc(db.fs, 'custom_skins', id), { id, ...draft, createdAt: Date.now() });
+            const { db, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(db, 'custom_skins', id), data);
             $('skMsg').className = 'msg ok';
-            $('skMsg').textContent = `✅ Đã lưu "${draft.name}"! Bạn có thể chọn nó trong mục Tạo Giftcode ngay bây giờ.`;
-            $('skName').value = '';
-            refreshAll();
-        } catch(e) { $('skMsg').className = 'msg err'; $('skMsg').textContent = '❌ Lỗi: ' + e.message; }
+            $('skMsg').textContent = `✅ Đã lưu "${data.name}"! Bạn có thể chọn nó trong mục Tạo Giftcode bên trái ngay bây giờ.`;
+            await refreshSkins();
+        } catch (e) {
+            $('skMsg').className = 'msg err';
+            $('skMsg').textContent = '❌ Lỗi lưu skin: ' + e.message;
+        }
     });
+
+    window._delSkin = async function (id) {
+        if (!confirm('Xóa trang phục này khỏi Firestore?')) return;
+        const { db, doc, deleteDoc } = await MWAuth.getDb();
+        await deleteDoc(doc(db, 'custom_skins', id));
+        await refreshSkins();
+    };
+
+    $('gcRndBtn').addEventListener('click', () => {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let code = 'MW';
+        for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+        $('gcCode').value = code;
+    });
+
+    async function refreshCodes() {
+        try {
+            const { db, collection, getDocs } = await MWAuth.getDb();
+            const snap = await getDocs(collection(db, 'giftcodes'));
+            const list = [];
+            snap.forEach(d => list.push({ code: d.id, ...d.data() }));
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            const box = $('gcList');
+            if (!list.length) {
+                box.innerHTML = '<div class="item-meta">Chưa có Giftcode nào.</div>';
+                return;
+            }
+            box.innerHTML = list.map(g => `
+                <div class="item">
+                    <div>
+                        <div class="item-code">${g.code}</div>
+                        <div class="item-meta">🪙 ${g.coins || 0} Xu · ⭐ ${g.xp || 0} XP ${g.skinName ? '· 🎁 ' + g.skinName : ''} · Đã dùng: ${g.usedCount || 0}/${g.maxUses || 999}</div>
+                    </div>
+                    <div style="display:flex;gap:6px">
+                        <button class="btn btn-ghost" style="padding:6px 10px;font-size:0.72rem" onclick="navigator.clipboard&&navigator.clipboard.writeText('${g.code}');alert('Đã copy mã: ${g.code}')">📋</button>
+                        <button class="btn btn-pink" style="padding:6px 10px;font-size:0.72rem" onclick="window._delCode('${g.code}')">Xóa</button>
+                    </div>
+                </div>
+            `).join('');
+        } catch (e) {
+            $('gcList').innerHTML = '<div class="item-meta" style="color:#ff6b9a">Lỗi tải giftcode: ' + e.message + '</div>';
+        }
+    }
+
+    $('gcCreateBtn').addEventListener('click', async () => {
+        const code = $('gcCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        if (!code || code.length < 3) {
+            $('gcMsg').className = 'msg err'; $('gcMsg').textContent = '⚠️ Mã Giftcode tối thiểu 3 ký tự (chữ/số).';
+            return;
+        }
+        const skinId = $('gcSkin').value;
+        const setObj = skinId ? MWSkins.findSet(skinId) : null;
+        const data = {
+            coins: Math.max(0, Number($('gcCoins').value) || 0),
+            xp: Math.max(0, Number($('gcXp').value) || 0),
+            maxUses: Math.max(1, Number($('gcMax').value) || 50),
+            usedCount: 0,
+            skinId: skinId || '',
+            skinName: setObj ? setObj.name : '',
+            createdAt: Date.now()
+        };
+        $('gcMsg').className = 'msg'; $('gcMsg').textContent = '⏳ Đang tạo Giftcode...';
+        try {
+            const { db, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(db, 'giftcodes', code), data);
+            $('gcMsg').className = 'msg ok';
+            $('gcMsg').textContent = `✅ Đã tạo mã ${code}! Gửi cho bạn bè nhập tại trang character.html.`;
+            $('gcCode').value = '';
+            await refreshCodes();
+        } catch (e) {
+            $('gcMsg').className = 'msg err';
+            $('gcMsg').textContent = '❌ Lỗi tạo mã: ' + e.message;
+        }
+    });
+
+    window._delCode = async function (code) {
+        if (!confirm('Xóa Giftcode ' + code + '?')) return;
+        const { db, doc, deleteDoc } = await MWAuth.getDb();
+        await deleteDoc(doc(db, 'giftcodes', code));
+        await refreshCodes();
+    };
 })();
 </script>
 </body>
