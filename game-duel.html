@@ -298,6 +298,20 @@
             .duel-hud { padding: 4px 8px; gap: 6px; }
             .action-dock { padding: 5px 8px; justify-content: center; }
         }
+        @media (orientation: portrait) and (max-width: 768px) {
+            .duel-hud { font-size: 0.68rem; gap: 4px; }
+            .p-hud-row { gap: 4px; font-size: 0.66rem; }
+            .hp-bar-wrap { height: 7px; }
+            .action-dock { padding: 5px 6px max(6px, env(safe-area-inset-bottom, 6px)); gap: 4px; }
+            .act-btn { padding: 7px 8px; font-size: 0.68rem; }
+            .gold-tag { font-size: 0.74rem; padding: 4px 8px; }
+            .mob-circle { width: 52px; height: 52px; font-size: 0.66rem; }
+            .mob-circle.big { width: 62px; height: 62px; }
+            #joyWrap { width: 96px; height: 96px; left: 12px; bottom: 12px; }
+            #mobSkillPad { right: 10px; bottom: 12px; gap: 7px; }
+            .clash-box { padding: 14px 14px; }
+            .clash-opt { padding: 14px 8px; font-size: 1.05rem; }
+        }
 
         /* RESULT MODAL */
         .modal-bg {
@@ -1615,12 +1629,27 @@
     }
     window.addEventListener('resize', resizeCanvas);
 
+    let camX = 0;
+
     function render() {
         const cw = canvas.width, ch = canvas.height;
         ctx.clearRect(0, 0, cw, ch);
-        const scale = Math.min(cw / WORLD_W, ch / WORLD_H);
-        const ox = (cw - WORLD_W * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
-        const oy = (ch - WORLD_H * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
+        const isPortrait = ch > cw * 1.05;
+        let scale, ox, oy;
+        if (isPortrait) {
+            // Portrait Camera Follow: fill vertical height cleanly and track player's hero!
+            scale = ch / WORLD_H;
+            const viewW = cw / scale;
+            const me = sim.heroes[myIdx];
+            const targetCamX = me ? Math.max(0, Math.min(WORLD_W - viewW, me.x - viewW / 2)) : 0;
+            camX += (targetCamX - camX) * 0.14;
+            ox = -camX * scale + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
+            oy = (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
+        } else {
+            scale = Math.min(cw / WORLD_W, ch / WORLD_H);
+            ox = (cw - WORLD_W * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
+            oy = (ch - WORLD_H * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
+        }
         const glow = !liteMode;
 
         ctx.save();
@@ -1732,6 +1761,48 @@
         });
 
         ctx.restore();
+
+        // Portrait Minimap (top-center) so player always sees the whole battlefield!
+        if (isPortrait) {
+            const mw = Math.min(156, cw * 0.42), mh = mw * (WORLD_H / WORLD_W);
+            const mx = (cw - mw) / 2, my = 8;
+            ctx.save();
+            ctx.fillStyle = 'rgba(4, 10, 24, 0.78)';
+            ctx.strokeStyle = 'rgba(0, 242, 255, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.fillRect(mx, my, mw, mh);
+            ctx.strokeRect(mx, my, mw, mh);
+
+            const sx = mw / WORLD_W, sy = mh / WORLD_H;
+            // Viewport indicator
+            const viewW = cw / scale;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(mx + camX * sx, my, Math.min(mw, viewW * sx), mh);
+
+            // Bases
+            sim.bases.forEach(b => {
+                ctx.fillStyle = b.color;
+                ctx.fillRect(mx + b.x * sx - 3, my + b.y * sy - 3, 6, 6);
+            });
+            // Powerup orbs
+            sim.orbs.forEach(o => {
+                ctx.fillStyle = '#ffe500';
+                ctx.fillRect(mx + o.x * sx - 1.5, my + o.y * sy - 1.5, 3, 3);
+            });
+            // Units
+            sim.units.forEach(u => {
+                ctx.fillStyle = u.color;
+                ctx.fillRect(mx + u.x * sx - 1, my + u.y * sy - 1, 2, 2);
+            });
+            // Heroes
+            sim.heroes.forEach(h => {
+                if (h.respawn > 0) return;
+                ctx.fillStyle = h.color;
+                ctx.beginPath(); ctx.arc(mx + h.x * sx, my + h.y * sy, 3.5, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.restore();
+        }
     }
 
     function showResult(res) {

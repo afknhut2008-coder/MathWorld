@@ -371,6 +371,24 @@
             font: 700 0.56rem 'JetBrains Mono', monospace; color: rgba(255,255,255,0.45);
         }
 
+        @media (orientation: portrait) and (max-width: 768px) {
+            body.in-match .topbar { padding: 4px 8px; }
+            body.in-match .topbar a.pill-btn { display: none; }
+            .match-hud-top { padding: 4px 8px; gap: 4px; font-size: 0.68rem; }
+            .hud-stats { gap: 5px; }
+            .hud-pill { padding: 2px 6px; }
+            .dock { padding: 6px 6px max(6px, env(safe-area-inset-bottom, 6px)); gap: 5px; }
+            .math-box { padding: 6px 8px; }
+            .math-q { font-size: 1rem; margin: 2px 0 5px; }
+            .math-opt { padding: 10px 4px; font-size: 0.9rem; }
+            .unit-bar { gap: 4px; }
+            .unit-btn { padding: 6px 2px; border-radius: 10px; }
+            .unit-btn .u-key { display: none; }
+            .unit-btn .u-name { font-size: 0.58rem; }
+            .unit-btn .u-cost { font-size: 0.62rem; }
+            .sp-btn { padding: 5px 7px; font-size: 0.64rem; }
+        }
+
         /* ===== GAME OVER MODAL ===== */
         .modal-bg {
             position: fixed; inset: 0; background: rgba(2,6,23,0.82);
