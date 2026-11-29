@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="auth.js"></script>
+    <script src="mathtato-data.js"></script>
     <style>
         :root {
             --bg: #050914;
@@ -209,15 +210,20 @@
         }
 
         /* MATH QUIZ MODAL */
-        .math-q { font: 800 clamp(1.2rem, 4vw, 1.7rem) 'JetBrains Mono', monospace; text-align: center; color: #fff; margin: 10px 0 14px; }
+        .math-q { font: 800 clamp(1.02rem, 3.4vw, 1.35rem) 'Be Vietnam Pro', sans-serif; text-align: center; color: #fff; margin: 8px 0 10px; line-height: 1.4; }
+        .math-q-vis { max-width: 170px; margin: 0 auto 10px; background: rgba(2,6,23,0.75); border: 1px solid rgba(0,242,255,0.28); border-radius: 12px; padding: 6px; }
         .math-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .math-opt {
-            padding: 13px 8px; border-radius: 12px;
-            border: 1px solid rgba(0,242,255,0.4); background: rgba(0,242,255,0.1);
-            color: #fff; font: 800 1rem 'JetBrains Mono', monospace; cursor: pointer;
+            padding: 11px 8px; border-radius: 12px;
+            border: 1px solid rgba(0,242,255,0.4); background: rgba(0,242,255,0.08);
+            color: #fff; font: 700 0.9rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; min-height: 54px;
         }
+        .math-opt:hover:not(:disabled) { background: rgba(0,242,255,0.22); }
         .math-opt.ok { background: rgba(0,255,157,0.38); border-color: var(--green); }
         .math-opt.bad { background: rgba(255,45,120,0.38); border-color: var(--pink); }
+        .syn-strip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
+        .syn-badge { padding: 3px 8px; border-radius: 999px; font: 700 0.68rem 'Be Vietnam Pro', sans-serif; border: 1px solid var(--sc, var(--cyan)); background: rgba(255,255,255,0.05); color: var(--sc, #fff); }
 
         @media (max-width: 640px) {
             .topbar { padding: 4px 8px; }
@@ -264,7 +270,7 @@
     <div class="ov show" id="startOv">
         <div class="panel">
             <h1 class="title-grad">🥔 MATHTATO — PHIÊU LƯU TOÁN</h1>
-            <div class="sub">Sinh tồn phong cách <b>Brotato</b>: Cầm tối đa <b>6 vũ khí Toán học tự ngắm bắn</b>, ghép vũ khí lên Cấp 4 Huyền Thoại, vượt 20 Đợt quái &amp; Boss!</div>
+            <div class="sub">Sinh tồn phong cách <b>Brotato</b>: <b>40 vũ khí Toán học</b> · <b>5 Hệ Bộ Tộc</b> · Ghép Cấp 4 Huyền Thoại · Giải Toán Trực Quan (đồ thị, hình học, phản xạ) nhận Siêu Buff &amp; Hồi Sinh!</div>
 
             <div style="font:700 0.74rem 'Orbitron',monospace;color:var(--gold);margin-bottom:6px">🎭 CHỌN NHÂN VẬT KHỞI ĐẦU</div>
             <div class="char-grid" id="charGrid"></div>
@@ -317,17 +323,19 @@
             <div style="font:700 0.72rem 'Orbitron',monospace;color:var(--cyan);margin-bottom:6px">⚔️ KHO VŨ KHÍ ĐANG MANG (<span id="wCount">0</span>/6)</div>
             <div class="wslots" id="wSlots"></div>
             <div class="wslot-menu" id="wSlotMenu"></div>
+            <div class="syn-strip" id="synStrip"></div>
 
             <div class="stats-strip" id="statsStrip"></div>
             <button class="btn btn-gold" id="nextWaveBtn" type="button" style="width:100%;font-size:0.92rem">▶ VÀO ĐỢT TIẾP THEO</button>
         </div>
     </div>
 
-    <!-- MATH BONUS OVERLAY -->
+    <!-- MATH BONUS OVERLAY (VISUAL SVG QUIZ!) -->
     <div class="ov" id="mathOv">
-        <div class="panel" style="max-width:420px;text-align:center">
-            <h2 style="color:var(--cyan);font-size:1.05rem" id="mathTitle">🧠 GIẢI TOÁN NHẬN THƯỞNG</h2>
+        <div class="panel" style="max-width:460px;text-align:center">
+            <h2 style="color:var(--cyan);font-size:1.05rem" id="mathTitle">🧠 GIẢI TOÁN TRỰC QUAN</h2>
             <div class="math-q" id="mathQ">12 + 8 = ?</div>
+            <div class="math-q-vis" id="mathQVis" style="display:none"></div>
             <div class="math-opts" id="mathOpts"></div>
         </div>
     </div>
@@ -362,29 +370,8 @@
         { id: 'inf', sym: '∞',   name: 'Đa Năng ∞',     color: '#ffe500', hp: 100, armor: 1, dmgPct: 5,  spdPct: 12, atkPct: 8,  crit: 8,  pickup: 115, mat: 45, weapons: ['quad_smg', 'sigma_hammer'], desc: '+12% Tốc chạy · +45🪙 · Liên thanh x² + Búa Σ' }
     ];
 
-    // 8 MATH WEAPONS (Brotato orbiting style!)
-    const WEAPONS = {
-        ruler:          { id: 'ruler',          ico: '🗡️', name: 'Thước Laser',   kind: 'melee',  dmg: 18, cd: 0.72, range: 115, cost: 16, desc: 'Cận chiến đâm nhanh, xuyên nhiều quái.' },
-        compass:        { id: 'compass',        ico: '🏹', name: 'Compa Xuyên',   kind: 'ranged', dmg: 20, cd: 0.85, range: 360, cost: 18, pierce: 2, critBonus: 15, desc: 'Bắn tia chính xác xuyên 2 quái, +15% Crit.' },
-        sin_gun:        { id: 'sin_gun',        ico: '📈', name: 'Súng Sóng sin', kind: 'sin',    dmg: 15, cd: 0.78, range: 340, cost: 20, pierce: 2, desc: 'Bắn đạn đồ thị sin(x) lượn sóng xuyên 2 quái.' },
-        integral_staff: { id: 'integral_staff', ico: '🪄', name: 'Trượng ∫ AoE',  kind: 'aoe',    dmg: 22, cd: 1.15, range: 320, cost: 24, aoe: 78, desc: 'Cầu tích phân nổ lan sát thương diện rộng.' },
-        deriv_coil:     { id: 'deriv_coil',     ico: '⚡', name: 'Cuộn Sét d/dx', kind: 'chain',  dmg: 16, cd: 0.92, range: 290, cost: 22, chains: 3, desc: 'Giật sét đạo hàm lan sang 3 quái liên tiếp.' },
-        pi_shield:      { id: 'pi_shield',      ico: '🛡️', name: 'Khiên Số π',    kind: 'sweep',  dmg: 16, cd: 1.05, range: 105, cost: 18, kb: 220, desc: 'Quét vòng đẩy lùi quái áp sát cực an toàn.' },
-        quad_smg:       { id: 'quad_smg',       ico: '🔫', name: 'Liên Thanh x²', kind: 'ranged', dmg: 9,  cd: 0.34, range: 310, cost: 22, pierce: 1, desc: 'Tốc độ bắn siêu nhanh, xả đạn như mưa!' },
-        sigma_hammer:   { id: 'sigma_hammer',   ico: '🪓', name: 'Búa Sigma Σ',   kind: 'melee',  dmg: 34, cd: 1.28, range: 125, cost: 24, kb: 260, desc: 'Đập cực mạnh + đẩy lùi, chuyên trị Boss!' }
-    };
-    const WEAPON_IDS = Object.keys(WEAPONS);
-
-    // PASSIVE MATH ITEMS IN SHOP
-    const ITEMS = [
-        { id: 'glasses', ico: '👓', name: 'Kính Lúp lim',     cost: 22, tier: 1, desc: '+12% Tỉ lệ Chí Mạng, +25 Tầm hút', apply: p => { p.crit += 12; p.pickup += 25; } },
-        { id: 'boots',   ico: '👟', name: 'Giày Vector v⃗',    cost: 20, tier: 1, desc: '+12% Tốc chạy, +10 HP tối đa', apply: p => { p.spdPct += 12; p.maxHp += 10; p.hp += 10; } },
-        { id: 'matrix',  ico: '🧱', name: 'Giáp Ma Trận',     cost: 26, tier: 2, desc: '+3 Giáp, +20 HP tối đa', apply: p => { p.armor += 3; p.maxHp += 20; p.hp += 20; } },
-        { id: 'coffee',  ico: '☕', name: 'Cà Phê Giải Tích', cost: 28, tier: 2, desc: '+18% Tốc bắn, +8% Sát thương', apply: p => { p.atkPct += 18; p.dmgPct += 8; } },
-        { id: 'magnet',  ico: '🧲', name: 'Nam Châm ∞',       cost: 18, tier: 1, desc: '+70 Tầm hút vật liệu, +1 Hồi máu/s', apply: p => { p.pickup += 70; p.regen += 1; } },
-        { id: 'crown',   ico: '👑', name: 'Vương Miện Gauss', cost: 42, tier: 3, desc: '+25% Sát thương, +15% Tốc bắn, +10% Crit', apply: p => { p.dmgPct += 25; p.atkPct += 15; p.crit += 10; } },
-        { id: 'medkit',  ico: '🌿', name: 'Hồi Phục Euler',   cost: 24, tier: 2, desc: '+2.5 Hồi máu/giây, +15 HP tối đa', apply: p => { p.regen += 2.5; p.maxHp += 15; p.hp += 15; } }
-    ];
+    // Load 40 Weapons, 5 Synergies, 12 Items & Visual SVG Quiz from mathtato-data.js
+    const { SYNERGIES, WEAPONS, WEAPON_IDS, ITEMS, genVisualQuestion } = window.MTData;
 
     // LEVEL-UP STAT UPGRADES
     const STAT_UPGS = [
@@ -533,7 +520,9 @@
             solved: 0,
             pendingLevelUps: 0,
             rerollCost: 6,
-            shopMathUsed: false,
+            shopMathLeft: 2,
+            reviveUsed: false,
+            overdrive: 0,
             shopOffers: [],
             selectedSlot: -1,
             p: {
@@ -542,6 +531,7 @@
                 hp: c.hp, maxHp: c.hp, regen: 0.4, armor: c.armor,
                 dmgPct: c.dmgPct, atkPct: c.atkPct, spdPct: c.spdPct,
                 crit: c.crit, pickup: c.pickup, invuln: 0,
+                synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
                 lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
                 weapons: c.weapons.map(id => ({ id, tier: 1, cd: 0, ang: 0, thrust: 0 }))
             },
@@ -561,7 +551,19 @@
         rafId = requestAnimationFrame(loop);
     }
 
+    function recalcSynergies() {
+        const p = state.p; if (!p) return {};
+        p.synDmg = 0; p.synAtk = 0; p.synCrit = 0; p.synSpd = 0; p.synArmor = 0;
+        const counts = {};
+        p.weapons.forEach(w => { const t = WEAPONS[w.id]?.tag; if (t) counts[t] = (counts[t] || 0) + 1; });
+        for (const [k, n] of Object.entries(counts)) {
+            if (n >= 2 && SYNERGIES[k]) SYNERGIES[k].apply(p, n);
+        }
+        return counts;
+    }
+
     function beginWave(w) {
+        recalcSynergies();
         state.phase = 'wave';
         state.wave = w;
         state.waveTime = Math.min(45, 22 + w * 2);
@@ -632,11 +634,12 @@
             return;
         }
 
-        // Player regen & movement
+        // Player regen, overdrive & movement
         if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
+        if (state.overdrive > 0) state.overdrive = Math.max(0, state.overdrive - dt);
         p.hp = Math.min(p.maxHp, p.hp + p.regen * dt);
         const mv = getMoveVec();
-        const spd = 210 * (1 + p.spdPct / 100);
+        const spd = 210 * (1 + (p.spdPct + p.synSpd) / 100);
         if (Math.hypot(mv.dx, mv.dy) > 0.05) p.spin += dt * 7;
         p.x = Math.max(p.r + 8, Math.min(WORLD_W - p.r - 8, p.x + mv.dx * spd * dt));
         p.y = Math.max(p.r + 8, Math.min(WORLD_H - p.r - 8, p.y + mv.dy * spd * dt));
@@ -663,10 +666,10 @@
             state.drops.push({ kind: 'chest', x: ri(100, WORLD_W - 100), y: ri(100, WORLD_H - 100), val: 40 });
         }
 
-        // 6 ORBITING WEAPONS AUTO-AIM & AUTO-FIRE!
+        // 6 ORBITING WEAPONS AUTO-AIM & AUTO-FIRE (40 WEAPONS / 10 MECHANICS!)
         const wCount = p.weapons.length;
-        const atkMul = 1 + p.atkPct / 100;
-        const dmgMul = 1 + p.dmgPct / 100;
+        const atkMul = 1 + (p.atkPct + p.synAtk + (state.overdrive > 0 ? 40 : 0)) / 100;
+        const dmgMul = 1 + (p.dmgPct + p.synDmg) / 100;
         p.weapons.forEach((wObj, idx) => {
             const def = WEAPONS[wObj.id];
             const tierMul = Math.pow(1.52, wObj.tier - 1);
@@ -686,14 +689,14 @@
             if (tgt) wObj.ang = Math.atan2(tgt.y - wObj.wy, tgt.x - wObj.wx);
 
             if (tgt && wObj.cd <= 0) {
-                wObj.cd = Math.max(0.16, def.cd / atkMul);
-                const isCrit = Math.random() * 100 < (p.crit + (def.critBonus || 0));
-                const dmg = Math.round(def.dmg * tierMul * dmgMul * (isCrit ? 1.8 : 1));
+                wObj.cd = Math.max(0.14, def.cd / atkMul);
+                const isCrit = Math.random() * 100 < (p.crit + p.synCrit + (def.critBonus || 0));
+                const dmg = Math.round(def.dmg * tierMul * dmgMul * (isCrit ? 1.85 : 1));
 
                 if (def.kind === 'melee' || def.kind === 'sweep') {
                     wObj.thrust = 1;
                     beep(320, 0.05, 'triangle', 0.04);
-                    const hitR = def.kind === 'sweep' ? def.range : 52;
+                    const hitR = def.kind === 'sweep' ? def.range : 54;
                     const hx = def.kind === 'sweep' ? p.x : wObj.wx + Math.cos(wObj.ang) * 44;
                     const hy = def.kind === 'sweep' ? p.y : wObj.wy + Math.sin(wObj.ang) * 44;
                     if (def.kind === 'sweep') state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: def.range, color: '#00ff9d', life: 0.25, max: 0.25 });
@@ -705,7 +708,7 @@
                 } else if (def.kind === 'chain') {
                     beep(760, 0.06, 'sawtooth', 0.04);
                     let cur = tgt, hitSet = new Set();
-                    for (let c = 0; c < (def.chains + wObj.tier - 1) && cur; c++) {
+                    for (let c = 0; c < ((def.chains || 3) + wObj.tier - 1) && cur; c++) {
                         hitSet.add(cur);
                         hitEnemy(cur, dmg, isCrit, 60, wObj.ang);
                         let next = null, nd = 165;
@@ -717,19 +720,31 @@
                         if (next) state.effects.push({ kind: 'line', x: cur.x, y: cur.y, x2: next.x, y2: next.y, color: '#ffe500', life: 0.2, max: 0.2 });
                         cur = next;
                     }
+                } else if (def.kind === 'shotgun') {
+                    beep(420, 0.05, 'square', 0.04);
+                    const n = (def.pellets || 4) + (wObj.tier >= 4 ? 2 : 0);
+                    for (let k = 0; k < n; k++) {
+                        const off = (k - (n - 1) / 2) * 0.14;
+                        state.projs.push({
+                            kind: 'ranged', x: wObj.wx, y: wObj.wy, ox: wObj.wx, oy: wObj.wy,
+                            ang: wObj.ang + off, speed: 440, t: 0, maxT: 0.72, dmg, crit: isCrit,
+                            pierce: 1, aoe: 0, color: TIER_COLORS[wObj.tier - 1], hitIds: new Set()
+                        });
+                    }
                 } else {
-                    beep(540, 0.04, 'triangle', 0.03);
+                    beep(def.kind === 'sniper' ? 880 : 540, 0.04, 'triangle', 0.03);
                     state.projs.push({
                         kind: def.kind, x: wObj.wx, y: wObj.wy, ox: wObj.wx, oy: wObj.wy,
-                        ang: wObj.ang, speed: 460, t: 0, dmg, crit: isCrit,
+                        ang: wObj.ang, speed: def.kind === 'sniper' ? 760 : 460, t: 0, maxT: def.kind === 'boomerang' ? 1.15 : 1.6,
+                        dmg, crit: isCrit, frost: def.kind === 'frost',
                         pierce: (def.pierce || 1) + (wObj.tier >= 3 ? 1 : 0),
-                        aoe: def.aoe || 0, color: TIER_COLORS[wObj.tier - 1], hitIds: new Set()
+                        aoe: def.aoe || 0, color: def.kind === 'frost' ? '#7dd3fc' : TIER_COLORS[wObj.tier - 1], hitIds: new Set()
                     });
                 }
             }
         });
 
-        // Player projectiles
+        // Player projectiles (including sin(x) wave, boomerang return, frost AoE & sniper!)
         for (let i = state.projs.length - 1; i >= 0; i--) {
             const pr = state.projs[i];
             pr.t += dt;
@@ -737,21 +752,37 @@
                 const dist = pr.speed * pr.t, wave = Math.sin(pr.t * 16) * 20;
                 pr.x = pr.ox + Math.cos(pr.ang) * dist - Math.sin(pr.ang) * wave;
                 pr.y = pr.oy + Math.sin(pr.ang) * dist + Math.cos(pr.ang) * wave;
+            } else if (pr.kind === 'boomerang') {
+                if (pr.t < 0.52) {
+                    pr.x += Math.cos(pr.ang) * pr.speed * dt;
+                    pr.y += Math.sin(pr.ang) * pr.speed * dt;
+                } else {
+                    if (!pr.returned) { pr.returned = true; pr.hitIds.clear(); }
+                    const dx = p.x - pr.x, dy = p.y - pr.y, d = Math.hypot(dx, dy) || 1;
+                    pr.x += (dx / d) * (pr.speed * 1.15) * dt;
+                    pr.y += (dy / d) * (pr.speed * 1.15) * dt;
+                    if (d < 22) { state.projs.splice(i, 1); continue; }
+                }
             } else {
                 pr.x += Math.cos(pr.ang) * pr.speed * dt;
                 pr.y += Math.sin(pr.ang) * pr.speed * dt;
             }
-            if (pr.t > 1.6 || pr.x < 0 || pr.x > WORLD_W || pr.y < 0 || pr.y > WORLD_H) {
+            if (pr.t > (pr.maxT || 1.6) || pr.x < 0 || pr.x > WORLD_W || pr.y < 0 || pr.y > WORLD_H) {
                 state.projs.splice(i, 1); continue;
             }
             let dead = false;
             for (const e of state.enemies) {
                 if (e.hp <= 0 || pr.hitIds.has(e)) continue;
-                if (Math.hypot(e.x - pr.x, e.y - pr.y) < e.r + 8) {
+                if (Math.hypot(e.x - pr.x, e.y - pr.y) < e.r + 9) {
                     pr.hitIds.add(e);
                     if (pr.aoe > 0) {
-                        state.effects.push({ kind: 'ring', x: pr.x, y: pr.y, r: pr.aoe, color: '#bf5fff', life: 0.28, max: 0.28 });
-                        state.enemies.forEach(o => { if (Math.hypot(o.x - pr.x, o.y - pr.y) <= pr.aoe + o.r) hitEnemy(o, pr.dmg, pr.crit, 70, pr.ang); });
+                        state.effects.push({ kind: 'ring', x: pr.x, y: pr.y, r: pr.aoe, color: pr.frost ? '#7dd3fc' : '#bf5fff', life: 0.28, max: 0.28 });
+                        state.enemies.forEach(o => {
+                            if (Math.hypot(o.x - pr.x, o.y - pr.y) <= pr.aoe + o.r) {
+                                hitEnemy(o, pr.dmg, pr.crit, 70, pr.ang);
+                                if (pr.frost) o.slow = 2.8;
+                            }
+                        });
                         dead = true; break;
                     } else {
                         hitEnemy(e, pr.dmg, pr.crit, 75, pr.ang);
@@ -775,11 +806,13 @@
                 continue;
             }
             if (e.flash > 0) e.flash -= dt;
+            if (e.slow > 0) e.slow = Math.max(0, e.slow - dt);
+            const curSpd = e.slow > 0 ? e.spd * 0.55 : e.spd;
             const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
             const wantDist = e.shooter ? 190 : 0;
             if (d > wantDist) {
-                e.x += ((dx / d) * e.spd + e.vx) * dt;
-                e.y += ((dy / d) * e.spd + e.vy) * dt;
+                e.x += ((dx / d) * curSpd + e.vx) * dt;
+                e.y += ((dy / d) * curSpd + e.vy) * dt;
             } else {
                 e.x += e.vx * dt; e.y += e.vy * dt;
             }
@@ -837,9 +870,11 @@
                     state.effects.push({ kind: 'text', x: p.x, y: p.y - 24, text: `+${dr.val}❤️`, color: '#00ff9d', life: 0.7, max: 0.7 });
                 } else if (dr.kind === 'chest') {
                     state.drops.splice(i, 1);
-                    openMathQuiz('📦 RƯƠNG TOÁN HỌC (+40🪙 & +30❤️)', ok => {
-                        if (ok) { p.mat += 40; p.hp = Math.min(p.maxHp, p.hp + 30); showToast('✅ Đúng rồi! +40🪙 & +30❤️'); }
-                        else showToast('❌ Sai mất rồi! Hẹn rương sau nhé!');
+                    openMathQuiz('📦 RƯƠNG TOÁN (+45🪙 · +30❤️ · QUÁ TẢI 8s)', ok => {
+                        if (ok) {
+                            p.mat += 45; p.hp = Math.min(p.maxHp, p.hp + 30); state.overdrive = 8.0;
+                            showToast('⚡ ĐÚNG RỒI! +45🪙 · +30❤️ · QUÁ TẢI +40% TỐC BẮN!');
+                        } else showToast('❌ Sai mất rồi! Hẹn rương sau nhé!');
                     });
                     continue;
                 }
@@ -863,12 +898,30 @@
     function hurtPlayer(rawDmg) {
         const p = state.p;
         if (p.invuln > 0) return;
-        const dmg = Math.max(1, Math.round(rawDmg * (100 / (100 + p.armor * 10))));
+        const dmg = Math.max(1, Math.round(rawDmg * (100 / (100 + (p.armor + p.synArmor) * 10))));
         p.hp -= dmg; p.invuln = 0.48;
         beep(180, 0.14, 'sawtooth', 0.08);
         state.effects.push({ kind: 'text', x: p.x, y: p.y - 28, text: `-${dmg}`, color: '#ff2d78', life: 0.6, max: 0.6 });
         if (p.hp <= 0) {
-            p.hp = 0; endRun(false);
+            if (!state.reviveUsed) {
+                state.reviveUsed = true;
+                p.hp = 1;
+                openMathQuiz('⚡ CƠ HỘI HỒI SINH! GIẢI ĐÚNG = +50% HP + ĐẨY LÙI QUÁI!', ok => {
+                    if (ok) {
+                        p.hp = Math.round(p.maxHp * 0.55); p.invuln = 2.0;
+                        state.enemies.forEach(e => {
+                            const a = Math.atan2(e.y - p.y, e.x - p.x);
+                            e.vx += Math.cos(a) * 420; e.vy += Math.sin(a) * 420;
+                        });
+                        state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: 190, color: '#00ff9d', life: 0.55, max: 0.55 });
+                        showToast('🔥 HỒI SINH THÀNH CÔNG! CHIẾN TIẾP!');
+                    } else {
+                        p.hp = 0; endRun(false);
+                    }
+                });
+            } else {
+                p.hp = 0; endRun(false);
+            }
         }
     }
 
@@ -937,7 +990,7 @@
         state.phase = 'shop';
         if (freshWave) {
             state.rerollCost = 5 + state.wave;
-            state.shopMathUsed = false;
+            state.shopMathLeft = 2;
             state.selectedSlot = -1;
             rollShopOffers(true);
         }
@@ -947,13 +1000,22 @@
 
     function renderShop() {
         const p = state.p;
+        const synCounts = recalcSynergies();
         $('shopTitle').textContent = `🛒 CỬA HÀNG — HẾT ĐỢT ${state.wave}`;
         $('shopMat').textContent = p.mat;
         $('rerollBtn').textContent = `🔄 Đổi (${state.rerollCost}🪙)`;
         $('rerollBtn').disabled = p.mat < state.rerollCost;
-        $('mathBonusBtn').disabled = state.shopMathUsed;
-        $('mathBonusBtn').textContent = state.shopMathUsed ? '✅ Đã giải đợt này' : '🧠 Giải Toán (+30🪙)';
+        $('mathBonusBtn').disabled = state.shopMathLeft <= 0;
+        $('mathBonusBtn').textContent = state.shopMathLeft <= 0 ? '✅ Hết lượt đợt này' : `🧠 Giải Toán +30🪙 (${state.shopMathLeft})`;
         $('nextWaveBtn').textContent = `▶ VÀO ĐỢT ${state.wave + 1} / 20`;
+
+        // Synergy badges
+        const synBox = $('synStrip');
+        synBox.innerHTML = Object.entries(synCounts).map(([k, n]) => {
+            const sy = SYNERGIES[k]; if (!sy) return '';
+            const active = n >= 2;
+            return `<span class="syn-badge" style="--sc:${active ? sy.color : '#64748b'}">${sy.ico} ${sy.name} (${n}/6)${active ? ' · ' + sy.bonus(n) : ''}</span>`;
+        }).join('');
 
         const cards = $('shopCards'); cards.innerHTML = '';
         state.shopOffers.forEach((of, idx) => {
@@ -966,12 +1028,14 @@
                 cards.appendChild(c); return;
             }
             const info = of.isWeapon ? WEAPONS[of.id] : of.item;
+            const sy = of.isWeapon && SYNERGIES[info.tag] ? SYNERGIES[info.tag] : null;
+            const tagHtml = sy ? ` · <span style="color:${sy.color}">${sy.ico} ${sy.name}</span>` : '';
             const canMergeDirect = of.isWeapon && p.weapons.length >= 6 && p.weapons.some(w => w.id === of.id && w.tier === of.tier && w.tier < 4);
             const canBuy = p.mat >= of.price && (!of.isWeapon || p.weapons.length < 6 || canMergeDirect);
             c.innerHTML = `
                 <div class="s-card-top">
                     <span class="s-ico">${info.ico}</span>
-                    <div><div class="s-name">${info.name}</div><div class="s-tier">${TIER_NAMES[(of.tier || 1) - 1]}</div></div>
+                    <div><div class="s-name">${info.name}</div><div class="s-tier">${TIER_NAMES[(of.tier || 1) - 1]}${tagHtml}</div></div>
                 </div>
                 <div class="s-desc">${info.desc}</div>
                 <div class="s-acts">
@@ -1050,14 +1114,14 @@
             menu.className = 'wslot-menu';
         }
 
-        // Stats strip
+        // Stats strip (includes active Synergy bonuses!)
         $('statsStrip').innerHTML = `
             <span class="st-chip">❤️ HP ${p.maxHp}</span>
-            <span class="st-chip">⚔️ Dame +${p.dmgPct}%</span>
-            <span class="st-chip">⚡ Tốc bắn +${p.atkPct}%</span>
-            <span class="st-chip">💥 Crit ${p.crit}%</span>
-            <span class="st-chip">🛡️ Giáp ${p.armor}</span>
-            <span class="st-chip">💨 Chạy +${p.spdPct}%</span>
+            <span class="st-chip">⚔️ Dame +${p.dmgPct + p.synDmg}%</span>
+            <span class="st-chip">⚡ Tốc bắn +${p.atkPct + p.synAtk}%</span>
+            <span class="st-chip">💥 Crit ${p.crit + p.synCrit}%</span>
+            <span class="st-chip">🛡️ Giáp ${p.armor + p.synArmor}</span>
+            <span class="st-chip">💨 Chạy +${p.spdPct + p.synSpd}%</span>
         `;
     }
 
@@ -1069,11 +1133,11 @@
         renderShop();
     });
     $('mathBonusBtn').addEventListener('click', () => {
-        if (state.shopMathUsed) return;
-        state.shopMathUsed = true;
-        openMathQuiz('🧠 GIẢI TOÁN NHẬN +30 VẬT LIỆU 🪙', ok => {
+        if (state.shopMathLeft <= 0) return;
+        state.shopMathLeft--;
+        openMathQuiz('🧠 GIẢI TOÁN TRỰC QUAN (+30🪙)', ok => {
             if (ok) { state.p.mat += 30; showToast('✅ Chuẩn luôn! +30🪙'); }
-            else showToast('❌ Tiếc quá, thử lại đợt sau nhé!');
+            else showToast('❌ Tiếc quá, thử lại nhé!');
             renderShop();
         });
     });
@@ -1082,27 +1146,36 @@
         beginWave(state.wave + 1);
     });
 
-    // MATH QUIZ MODAL
+    // VISUAL SVG MATH QUIZ MODAL (Đồ thị sin/parabol, Hình học, Tọa độ Oxy & Phản xạ Toán!)
     function openMathQuiz(title, cb) {
         const prevPaused = state.paused;
         state.paused = true;
-        const q = genQuestion(state.diff);
+        const q = genVisualQuestion(state.diff);
         $('mathTitle').textContent = title;
         $('mathQ').textContent = q.q;
+        const visEl = $('mathQVis');
+        if (q.qHtml) { visEl.innerHTML = q.qHtml; visEl.style.display = 'block'; }
+        else { visEl.innerHTML = ''; visEl.style.display = 'none'; }
+
         const box = $('mathOpts'); box.innerHTML = '';
-        q.opts.forEach(val => {
+        q.opts.forEach(opt => {
             const b = document.createElement('button');
-            b.className = 'math-opt'; b.textContent = val;
+            b.className = 'math-opt';
+            if (opt.html) b.innerHTML = opt.html;
+            else b.textContent = opt.text;
             b.addEventListener('click', () => {
                 box.querySelectorAll('button').forEach(x => x.disabled = true);
-                const ok = val === q.ans;
-                b.classList.add(ok ? 'ok' : 'bad');
-                if (ok) { state.solved++; beep(920, 0.08, 'sine', 0.08); } else beep(200, 0.16, 'sawtooth', 0.08);
+                b.classList.add(opt.ok ? 'ok' : 'bad');
+                if (!opt.ok) {
+                    const idxOk = q.opts.findIndex(x => x.ok);
+                    if (idxOk >= 0 && box.children[idxOk]) box.children[idxOk].classList.add('ok');
+                }
+                if (opt.ok) { state.solved++; beep(920, 0.08, 'sine', 0.08); } else beep(200, 0.16, 'sawtooth', 0.08);
                 setTimeout(() => {
                     $('mathOv').classList.remove('show');
                     state.paused = prevPaused;
-                    cb(ok);
-                }, 420);
+                    cb(!!opt.ok);
+                }, 520);
             });
             box.appendChild(b);
         });
