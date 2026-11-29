@@ -208,8 +208,9 @@
         const st = document.createElement('style');
         st.id = 'mw-auth-css';
         st.textContent = `
-            .mw-auth-pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:30px;border:1px solid rgba(0,242,255,.45);background:linear-gradient(135deg,rgba(0,242,255,.16),rgba(191,95,255,.16));color:#fff;font:700 .72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;transition:.2s;white-space:nowrap}
+            .mw-auth-pill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:30px;border:1px solid rgba(0,242,255,.45);background:linear-gradient(135deg,rgba(0,242,255,.16),rgba(191,95,255,.16));color:#fff;font:700 .72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;transition:.2s;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}
             .mw-auth-pill:hover{filter:brightness(1.15);transform:translateY(-1px)}
+            @media(max-width:640px){.mw-auth-pill{height:30px;padding:0 8px;font-size:.62rem;max-width:86px}.mw-auth-box{padding:16px 14px;border-radius:18px}.mw-f input{font-size:16px}}
             .mw-auth-bg{position:fixed;inset:0;background:rgba(2,6,23,.82);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;z-index:9999;padding:14px}
             .mw-auth-bg.open{display:flex}
             .mw-auth-box{width:100%;max-width:430px;max-height:90vh;overflow-y:auto;background:#0a1226;border:1px solid rgba(0,242,255,.45);border-radius:22px;padding:20px;color:#e2e8f0;font-family:'Be Vietnam Pro',sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.7)}
@@ -364,9 +365,12 @@
     function updateNavWidget() {
         const btn = document.getElementById('mwNavAuthBtn');
         if (!btn) return;
-        btn.innerHTML = user.username
-            ? `<span>👤 ${user.name} · Lv.${getLevel()}</span>`
-            : `<span>🔐 Đăng nhập</span>`;
+        const small = window.innerWidth <= 640;
+        if (user.username) {
+            btn.innerHTML = small ? `<span>👤 ${user.name}</span>` : `<span>👤 ${user.name} · Lv.${getLevel()}</span>`;
+        } else {
+            btn.innerHTML = small ? `<span>🔐 TK</span>` : `<span>🔐 Đăng nhập</span>`;
+        }
     }
 
     function mountNavButton(selector) {

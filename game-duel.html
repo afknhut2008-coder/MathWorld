@@ -96,7 +96,19 @@
         .lobby-hero p { margin: 0; font-size: 0.85rem; color: #94a3b8; line-height: 1.5; }
 
         .lobby-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-        @media (max-width: 720px) { .lobby-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 720px) {
+            .lobby-grid { grid-template-columns: 1fr; gap: 10px; }
+            #lobbyView { padding: 10px 8px 22px; }
+            .lobby-card { padding: 14px 12px; border-radius: 18px; }
+            .lobby-hero { margin-bottom: 12px; }
+            .lobby-hero p { font-size: 0.78rem; }
+            .box { padding: 12px; border-radius: 14px; }
+            .inp, .sel { font-size: 16px; padding: 9px 10px; }
+            .cls-card { padding: 8px 6px; }
+            .auth-bar { padding: 8px 10px; margin-bottom: 10px; }
+            .topbar { padding: 6px 10px; gap: 6px; }
+            .pill-btn { padding: 5px 9px; font-size: 0.65rem; }
+        }
 
         .box {
             background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
@@ -310,11 +322,11 @@
             .hp-bar-wrap { height: 6px; }
             .action-dock {
                 padding: 5px 6px max(18px, env(safe-area-inset-bottom, 18px));
-                gap: 4px; flex-wrap: nowrap; justify-content: space-between;
+                gap: 4px; flex-wrap: nowrap; justify-content: space-between; overflow-x: auto;
             }
             .act-group { gap: 4px; flex-wrap: nowrap; }
-            .act-btn { padding: 7px 7px; font-size: 0.66rem; white-space: nowrap; }
-            .gold-tag { font-size: 0.72rem; padding: 5px 7px; white-space: nowrap; }
+            .act-btn { padding: 6px 6px; font-size: 0.63rem; white-space: nowrap; }
+            .gold-tag { font-size: 0.7rem; padding: 4px 6px; white-space: nowrap; }
             .mob-circle { width: 52px; height: 52px; font-size: 0.65rem; }
             .mob-circle.big { width: 60px; height: 60px; }
             #joyWrap { width: 92px; height: 92px; left: 10px; bottom: 10px; }
