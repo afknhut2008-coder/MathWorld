@@ -274,10 +274,15 @@
     function generate(opts) {
         opts = opts || {};
         const allowVisual = opts.visual !== false;
-        if (allowVisual && Math.random() < 0.34) {
-            return pick(VISUAL_GENS)();
-        }
-        return pick(TEXT_GENS)();
+        const res = (allowVisual && Math.random() < 0.34) ? pick(VISUAL_GENS)() : pick(TEXT_GENS)();
+        const ansIdx = typeof res.ans === 'number' ? res.ans : 0;
+        return {
+            q: res.q,
+            svg: res.svg || '',
+            opts: res.opts,
+            ansIdx,
+            ans: res.opts[ansIdx]
+        };
     }
 
     window.MWQuiz = { generate };

@@ -1456,27 +1456,30 @@
         $('mathTitle').textContent = title;
         $('mathQ').textContent = q.q;
         const visEl = $('mathQVis');
-        if (q.qHtml) { visEl.innerHTML = q.qHtml; visEl.style.display = 'block'; }
+        const qVis = q.qHtml || q.svg || '';
+        if (qVis) { visEl.innerHTML = qVis; visEl.style.display = 'block'; }
         else { visEl.innerHTML = ''; visEl.style.display = 'none'; }
 
         const box = $('mathOpts'); box.innerHTML = '';
-        q.opts.forEach(opt => {
+        q.opts.forEach((opt, idx) => {
+            const isObj = opt && typeof opt === 'object';
+            const isOk = isObj ? !!opt.ok : (idx === q.ansIdx || opt === q.ans);
             const b = document.createElement('button');
             b.className = 'math-opt';
-            if (opt.html) b.innerHTML = opt.html;
-            else b.textContent = opt.text;
+            if (isObj && opt.html) b.innerHTML = opt.html;
+            else b.textContent = isObj ? opt.text : String(opt);
             b.addEventListener('click', () => {
                 box.querySelectorAll('button').forEach(x => x.disabled = true);
-                b.classList.add(opt.ok ? 'ok' : 'bad');
-                if (!opt.ok) {
-                    const idxOk = q.opts.findIndex(x => x.ok);
+                b.classList.add(isOk ? 'ok' : 'bad');
+                if (!isOk) {
+                    const idxOk = q.opts.findIndex((x, k) => (x && typeof x === 'object') ? !!x.ok : (k === q.ansIdx || x === q.ans));
                     if (idxOk >= 0 && box.children[idxOk]) box.children[idxOk].classList.add('ok');
                 }
-                if (opt.ok) { state.solved++; beep(920, 0.08, 'sine', 0.08); } else beep(200, 0.16, 'sawtooth', 0.08);
+                if (isOk) { state.solved++; beep(920, 0.08, 'sine', 0.08); } else beep(200, 0.16, 'sawtooth', 0.08);
                 setTimeout(() => {
                     $('mathOv').classList.remove('show');
                     state.paused = prevPaused;
-                    cb(!!opt.ok);
+                    cb(isOk);
                 }, 520);
             });
             box.appendChild(b);

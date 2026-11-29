@@ -467,10 +467,11 @@
                     <div id="mwaFrCtx" style="display:none;margin-bottom:10px;padding:8px 10px;border-radius:11px;background:rgba(0,255,157,.12);border:1px solid rgba(0,255,157,.4);font-size:.75rem;color:#00ff9d;font-weight:700"></div>
                     <div style="display:flex;gap:6px;margin-bottom:8px">
                         <input id="mwaFrInp" maxlength="18" placeholder="Nhập tên tài khoản bạn bè..." style="flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid rgba(0,242,255,.35);background:#020617;color:#fff;font:600 .82rem 'Be Vietnam Pro',sans-serif">
-                        <button id="mwaFrAddBtn" type="button" style="padding:9px 13px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 .76rem 'Be Vietnam Pro',sans-serif;cursor:pointer;white-space:nowrap">➕ Kết bạn</button>
+                        <button id="mwaFrAddBtn" type="button" style="padding:9px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 .74rem 'Be Vietnam Pro',sans-serif;cursor:pointer;white-space:nowrap">📩 Gửi kết bạn</button>
                     </div>
                     <div class="mw-msg" id="mwaFrMsg" style="margin:4px 0 8px"></div>
-                    <div id="mwaFrList" style="max-height:255px;overflow-y:auto"></div>
+                    <div id="mwaFrReqBox" style="margin-bottom:8px"></div>
+                    <div id="mwaFrList" style="max-height:245px;overflow-y:auto"></div>
                 </div>
 
                 <!-- GLOBAL LEADERBOARD PANE -->
@@ -609,30 +610,61 @@
             });
         });
 
-        // Friends & Live Invite Renderer
-        async function addFriend(rawU) {
-            if (!user.username) return { ok: false, error: 'Hãy đăng nhập tài khoản trước để kết bạn!' };
+        // Friends & Live Invite Renderer (with Real Friend Requests + Accept/Decline!)
+        async function sendFriendRequest(rawU) {
+            if (!user.username) return { ok: false, error: 'Hãy đăng nhập tài khoản trước để gửi kết bạn!' };
             const u = normalizeUsername(rawU);
             if (!u || u.length < 3) return { ok: false, error: 'Tên tài khoản không hợp lệ!' };
             if (u === user.username) return { ok: false, error: 'Không thể tự kết bạn với chính mình!' };
-            if ((user.friends || []).includes(u)) return { ok: false, error: 'Người này đã có trong danh sách bạn bè!' };
+            if ((user.friends || []).includes(u)) return { ok: false, error: 'Người này đã là bạn bè của bạn rồi!' };
             try {
                 const db = await getDb();
                 const ref = db.doc(db.fs, 'accounts', u);
                 const snap = await db.getDoc(ref);
                 if (!snap.exists()) return { ok: false, error: `Không tìm thấy tài khoản "${u}"!` };
-                user.friends = Array.from(new Set([...(user.friends || []), u]));
-                saveLocal();
-                await pushCloud();
-                // Mutual add so friend immediately sees you too!
-                const theirFr = Array.isArray(snap.data().friends) ? snap.data().friends : [];
-                if (!theirFr.includes(user.username)) {
-                    await db.setDoc(ref, { friends: [...theirFr, user.username] }, { merge: true });
+                const target = snap.data() || {};
+                const reqs = Array.isArray(target.friendRequests) ? target.friendRequests : [];
+                if (!reqs.some(r => r.fromUser === user.username)) {
+                    reqs.push({ fromUser: user.username, fromName: user.name || user.username, at: Date.now() });
+                    await db.setDoc(ref, { friendRequests: reqs }, { merge: true });
                 }
-                return { ok: true, name: snap.data().name || u };
+                return { ok: true, name: target.name || u };
             } catch (e) {
-                return { ok: false, error: 'Lỗi kết bạn: ' + (e.message || e) };
+                return { ok: false, error: 'Lỗi gửi kết bạn: ' + (e.message || e) };
             }
+        }
+
+        async function acceptFriendRequest(fromUser) {
+            try {
+                const db = await getDb();
+                const myRef = db.doc(db.fs, 'accounts', user.username);
+                const mySnap = await db.getDoc(myRef);
+                const myData = mySnap.exists() ? mySnap.data() : {};
+                const nextReqs = (Array.isArray(myData.friendRequests) ? myData.friendRequests : []).filter(r => r.fromUser !== fromUser);
+                user.friends = Array.from(new Set([...(user.friends || []), fromUser]));
+                saveLocal();
+                await db.setDoc(myRef, { friends: user.friends, friendRequests: nextReqs }, { merge: true });
+
+                const theirRef = db.doc(db.fs, 'accounts', fromUser);
+                const theirSnap = await db.getDoc(theirRef);
+                if (theirSnap.exists()) {
+                    const theirFr = Array.isArray(theirSnap.data().friends) ? theirSnap.data().friends : [];
+                    if (!theirFr.includes(user.username)) {
+                        await db.setDoc(theirRef, { friends: [...theirFr, user.username] }, { merge: true });
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function declineFriendRequest(fromUser) {
+            try {
+                const db = await getDb();
+                const myRef = db.doc(db.fs, 'accounts', user.username);
+                const mySnap = await db.getDoc(myRef);
+                if (!mySnap.exists()) return;
+                const nextReqs = (Array.isArray(mySnap.data().friendRequests) ? mySnap.data().friendRequests : []).filter(r => r.fromUser !== fromUser);
+                await db.setDoc(myRef, { friendRequests: nextReqs }, { merge: true });
+            } catch (e) {}
         }
 
         async function removeFriend(u) {
@@ -666,6 +698,7 @@
 
         async function renderFriendsPane() {
             const listEl = modalEl.querySelector('#mwaFrList');
+            const reqBox = modalEl.querySelector('#mwaFrReqBox');
             const msgEl2 = modalEl.querySelector('#mwaFrMsg');
             const ctxEl = modalEl.querySelector('#mwaFrCtx');
             if (activeRoomCtx && activeRoomCtx.roomCode) {
@@ -675,17 +708,60 @@
                 ctxEl.style.display = 'none';
             }
             if (!user.username) {
+                reqBox.innerHTML = '';
                 listEl.innerHTML = '<div style="text-align:center;padding:18px;font-size:.78rem;color:#94a3b8">🔐 Hãy đăng nhập ở tab <b>Tài khoản</b> để kết bạn &amp; mời bạn chơi chung nhé!</div>';
                 return;
             }
-            const frs = user.friends || [];
-            if (!frs.length) {
-                listEl.innerHTML = '<div style="text-align:center;padding:18px;font-size:.76rem;color:#94a3b8">Chưa có bạn bè nào — nhập tên tài khoản bạn bè ở ô trên để kết bạn ngay!</div>';
-                return;
-            }
-            listEl.innerHTML = '<div style="text-align:center;padding:14px;font-size:.76rem;color:#94a3b8">⏳ Đang kiểm tra trạng thái Online...</div>';
+            listEl.innerHTML = '<div style="text-align:center;padding:14px;font-size:.76rem;color:#94a3b8">⏳ Đang tải danh sách bạn bè...</div>';
             try {
                 const db = await getDb();
+                // Refresh own doc for latest friends & incoming friendRequests
+                const mySnap = await db.getDoc(db.doc(db.fs, 'accounts', user.username));
+                let reqs = [];
+                if (mySnap.exists()) {
+                    const md = mySnap.data() || {};
+                    if (Array.isArray(md.friends)) {
+                        user.friends = Array.from(new Set([...(user.friends || []), ...md.friends]));
+                        saveLocal();
+                    }
+                    if (Array.isArray(md.friendRequests)) reqs = md.friendRequests;
+                }
+                // Render pending Friend Requests!
+                reqBox.innerHTML = '';
+                if (reqs.length) {
+                    const hdr = document.createElement('div');
+                    hdr.style.cssText = 'font-size:.72rem;font-weight:800;color:#ffe500;margin-bottom:5px';
+                    hdr.textContent = `📩 LỜI MỜI KẾT BẠN (${reqs.length})`;
+                    reqBox.appendChild(hdr);
+                    reqs.forEach(rq => {
+                        const rEl = document.createElement('div');
+                        rEl.className = 'mw-fr-row';
+                        rEl.style.borderColor = 'rgba(255,229,0,0.4)';
+                        rEl.innerHTML = `
+                            <div style="font-size:.78rem;font-weight:700"><b>${rq.fromName || rq.fromUser}</b> <small style="color:#94a3b8">@${rq.fromUser}</small></div>
+                            <div style="display:flex;gap:5px">
+                                <button type="button" class="rq-ok" style="padding:5px 9px;border-radius:8px;border:none;background:#00ff9d;color:#020617;font:800 .7rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✅ Chấp nhận</button>
+                                <button type="button" class="rq-no" style="padding:5px 8px;border-radius:8px;border:1px solid rgba(255,45,120,.4);background:rgba(255,45,120,.15);color:#ff6b9a;font:700 .7rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✕ Từ chối</button>
+                            </div>
+                        `;
+                        rEl.querySelector('.rq-ok').addEventListener('click', async () => {
+                            await acceptFriendRequest(rq.fromUser);
+                            msgEl2.className = 'mw-msg ok'; msgEl2.textContent = `✅ Đã kết bạn với ${rq.fromName || rq.fromUser}!`;
+                            renderFriendsPane();
+                        });
+                        rEl.querySelector('.rq-no').addEventListener('click', async () => {
+                            await declineFriendRequest(rq.fromUser);
+                            renderFriendsPane();
+                        });
+                        reqBox.appendChild(rEl);
+                    });
+                }
+
+                const frs = user.friends || [];
+                if (!frs.length) {
+                    listEl.innerHTML = '<div style="text-align:center;padding:16px;font-size:.76rem;color:#94a3b8">Chưa có bạn bè nào — nhập tên tài khoản ở trên để gửi lời mời kết bạn nhé!</div>';
+                    return;
+                }
                 const now = Date.now();
                 const items = await Promise.all(frs.map(async u => {
                     try {
@@ -741,11 +817,11 @@
         modalEl.querySelector('#mwaFrAddBtn').addEventListener('click', async () => {
             const inp = modalEl.querySelector('#mwaFrInp');
             const msgEl2 = modalEl.querySelector('#mwaFrMsg');
-            msgEl2.className = 'mw-msg'; msgEl2.textContent = '⏳ Đang tìm bạn bè...';
-            const r = await addFriend(inp.value);
+            msgEl2.className = 'mw-msg'; msgEl2.textContent = '⏳ Đang gửi lời mời kết bạn...';
+            const r = await sendFriendRequest(inp.value);
             msgEl2.className = 'mw-msg ' + (r.ok ? 'ok' : 'err');
-            msgEl2.textContent = r.ok ? `✅ Đã kết bạn với ${r.name}!` : ('❌ ' + r.error);
-            if (r.ok) { inp.value = ''; renderFriendsPane(); }
+            msgEl2.textContent = r.ok ? `📩 Đã gửi lời mời kết bạn tới ${r.name}!` : ('❌ ' + r.error);
+            if (r.ok) { inp.value = ''; }
         });
 
         modalEl._switchPane = pane => {
@@ -866,8 +942,8 @@
                 <div style="font:900 .86rem 'Orbitron',sans-serif;color:#00f2ff;margin-bottom:4px">🎮 LỜI MỜI CHƠI GAME!</div>
                 <div style="font-size:.82rem;line-height:1.45;margin-bottom:10px"><b>${inv.fromName || inv.fromUser}</b> mời bạn vào <b>${inv.gameName}</b> (Mã phòng: <b style="color:#ffe500">${inv.roomCode}</b>)</div>
                 <div style="display:flex;gap:8px">
-                    <button id="mwInvAccept" type="button" style="flex:1;padding:8px;border-radius:10px;border:none;background:linear-gradient(135deg,#00ff9d,#00f2ff);color:#020617;font:800 .78rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✅ VÀO NGAY</button>
-                    <button id="mwInvDeny" type="button" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#cbd5e1;font:700 .76rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✕</button>
+                    <button id="mwInvAccept" type="button" style="flex:1;padding:8px;border-radius:10px;border:none;background:linear-gradient(135deg,#00ff9d,#00f2ff);color:#020617;font:800 .78rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✅ Chấp nhận</button>
+                    <button id="mwInvDeny" type="button" style="padding:8px 12px;border-radius:10px;border:1px solid rgba(255,45,120,.4);background:rgba(255,45,120,.15);color:#ff6b9a;font:700 .76rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✕ Từ chối</button>
                 </div>
             `;
             document.body.appendChild(inviteBannerEl);
