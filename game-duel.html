@@ -423,6 +423,7 @@
                         </div>
                     </div>
                     <div class="auth-btns">
+                        <button class="pill-btn" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="border-color:rgba(255,229,0,0.45);color:#ffe500">🏆 Top 10</button>
                         <button class="pill-btn" id="openAuthBtn" type="button">🔐 Đăng nhập / Hồ sơ</button>
                     </div>
                 </div>
@@ -1636,6 +1637,45 @@
                 h.vy *= Math.pow(0.05, dt);
                 h.x = Math.max(32, Math.min(WORLD_W - 32, h.x));
                 h.y = Math.max(32, Math.min(WORLD_H - 32, h.y));
+            }
+
+            // Auto-fire Class sin(x)/lim wave at nearest enemy (like offline MathWheel!)
+            if (h.sinCd <= 0) {
+                let target = null, bestD = 380;
+                const eh = sim.heroes[1 - idx];
+                if (eh && eh.respawn <= 0) {
+                    const d = Math.hypot(eh.x - h.x, eh.y - h.y);
+                    if (d < bestD) { bestD = d; target = eh; }
+                }
+                if (!target && sim.boss) {
+                    const d = Math.hypot(sim.boss.x - h.x, sim.boss.y - h.y);
+                    if (d < bestD) { bestD = d; target = sim.boss; }
+                }
+                if (!target) {
+                    for (const u of sim.units) {
+                        if (u.owner === idx || u.hp <= 0) continue;
+                        const d = Math.hypot(u.x - h.x, u.y - h.y);
+                        if (d < bestD) { bestD = d; target = u; }
+                    }
+                }
+                if (!target) {
+                    const eb = sim.bases[1 - idx];
+                    if (Math.hypot(eb.x - h.x, eb.y - h.y) < 340) target = eb;
+                }
+                if (target) {
+                    h.sinCd = 1.75;
+                    const ang = Math.atan2(target.y - h.y, target.x - h.x);
+                    const baseDmg = Math.round((h.furyBuff > 0 ? 22 : 15) * (h.clashStreak >= 3 ? 1.15 : 1));
+                    const isFrost = h.cls === 'lim';
+                    const pColor = isFrost ? '#7dd3fc' : h.color;
+                    if (h.cls === 'sin') {
+                        [-0.14, 0.14].forEach(off => {
+                            sim.projs.push({ kind: 'sin', owner: idx, color: pColor, frost: false, x: h.x, y: h.y, ox: h.x, oy: h.y, ang: ang + off, speed: 350, t: 0, dmg: Math.round(baseDmg * 0.78) });
+                        });
+                    } else {
+                        sim.projs.push({ kind: 'sin', owner: idx, color: pColor, frost: isFrost, x: h.x, y: h.y, ox: h.x, oy: h.y, ang, speed: 340, t: 0, dmg: baseDmg });
+                    }
+                }
             }
 
             // Pickup powerups

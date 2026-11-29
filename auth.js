@@ -67,10 +67,29 @@
     async function getDb() {
         if (fbDb) return fbDb;
         const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
-        const { getFirestore, doc, getDoc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+        const { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
         const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-        fbDb = { fs: getFirestore(app), doc, getDoc, setDoc };
+        fbDb = { fs: getFirestore(app), doc, getDoc, setDoc, collection, getDocs, query, orderBy, limit };
         return fbDb;
+    }
+
+    async function fetchLeaderboard() {
+        const db = await getDb();
+        const q = db.query(db.collection(db.fs, 'accounts'), db.orderBy('xp', 'desc'), db.limit(30));
+        const snap = await db.getDocs(q);
+        const list = [];
+        snap.forEach(d => {
+            const v = d.data() || {};
+            const st = v.stats || {};
+            list.push({
+                username: d.id,
+                name: v.name || d.id,
+                xp: v.xp || 0,
+                duelWins: st.duelWins || 0,
+                solved: (st.arenaSolved || 0) + (st.duelClashes || 0)
+            });
+        });
+        return list;
     }
 
     async function syncFromCloud() {
@@ -236,6 +255,13 @@
             .mw-st b{display:block;font-size:1rem;color:#ffe500;font-family:'JetBrains Mono',monospace}
             .mw-hist{display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto}
             .mw-hrow{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.03);font-size:.73rem}
+            .mw-lb-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px}
+            .mw-lb-tab{padding:7px 4px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:#94a3b8;font:700 .7rem 'Be Vietnam Pro',sans-serif;cursor:pointer}
+            .mw-lb-tab.on{background:rgba(255,229,0,.16);border-color:#ffe500;color:#ffe500}
+            .mw-lb-list{display:flex;flex-direction:column;gap:6px;max-height:290px;overflow-y:auto}
+            .mw-lb-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);font-size:.78rem}
+            .mw-lb-row.me{border-color:#00f2ff;background:rgba(0,242,255,.1)}
+            .mw-lb-rk{width:26px;font-weight:900;text-align:center;font-family:'JetBrains Mono',monospace}
         `;
         document.head.appendChild(st);
     }
@@ -248,10 +274,17 @@
         modalEl.innerHTML = `
             <div class="mw-auth-box">
                 <div class="mw-auth-top">
-                    <h3>👤 TÀI KHOẢN MATHWORLD</h3>
+                    <h3>👤 MATHWORLD</h3>
                     <button class="mw-auth-x" type="button">✕</button>
                 </div>
 
+                <!-- TOP VIEW SWITCH: ACCOUNT vs LEADERBOARD -->
+                <div class="mw-tabs" style="margin-bottom:12px">
+                    <button class="mw-tab on" id="mwaViewAcc" type="button">👤 Tài khoản</button>
+                    <button class="mw-tab" id="mwaViewLb" type="button">🏆 Bảng Xếp Hạng</button>
+                </div>
+
+                <div id="mwaAccPane">
                 <!-- GUEST: LOGIN / REGISTER FORM -->
                 <div id="mwaFormWrap">
                     <div class="mw-tabs">
@@ -288,6 +321,17 @@
                     </div>
                     <div style="font-size:.74rem;font-weight:700;color:#94a3b8;margin-bottom:6px">🕒 HOẠT ĐỘNG GAME GẦN ĐÂY</div>
                     <div class="mw-hist" id="mwaHist"></div>
+                </div>
+                </div>
+
+                <!-- GLOBAL LEADERBOARD PANE -->
+                <div id="mwaLbPane" style="display:none">
+                    <div class="mw-lb-tabs">
+                        <button class="mw-lb-tab on" data-sort="xp" type="button">⭐ Tổng XP</button>
+                        <button class="mw-lb-tab" data-sort="duelWins" type="button">⚡ Thắng 1v1</button>
+                        <button class="mw-lb-tab" data-sort="solved" type="button">🧠 Giải Toán</button>
+                    </div>
+                    <div class="mw-lb-list" id="mwaLbList"></div>
                 </div>
             </div>
         `;
@@ -330,6 +374,56 @@
         subBtn.addEventListener('click', doSubmit);
         modalEl.querySelector('#mwaPassInp').addEventListener('keydown', e => { if (e.key === 'Enter') doSubmit(); });
         modalEl.querySelector('#mwaLogout').addEventListener('click', () => { logout(); renderModal(); });
+
+        // Top view switch: Account vs Global Leaderboard
+        let lbSort = 'xp', lbCache = null;
+        async function loadAndRenderLb() {
+            const listEl = modalEl.querySelector('#mwaLbList');
+            listEl.innerHTML = '<div style="text-align:center;padding:18px;font-size:.78rem;color:#94a3b8">⏳ Đang tải Bảng Xếp Hạng...</div>';
+            try {
+                lbCache = await fetchLeaderboard();
+                renderLbRows();
+            } catch (e) {
+                listEl.innerHTML = '<div style="text-align:center;padding:16px;font-size:.76rem;color:#ff6b9a">❌ Không tải được Bảng Xếp Hạng.</div>';
+            }
+        }
+        function renderLbRows() {
+            const listEl = modalEl.querySelector('#mwaLbList');
+            if (!lbCache || !lbCache.length) {
+                listEl.innerHTML = '<div style="text-align:center;padding:18px;font-size:.76rem;color:#64748b">Chưa có cao thủ nào — hãy tạo tài khoản &amp; chơi 1 trận để lên Top 1!</div>';
+                return;
+            }
+            const sorted = lbCache.slice().sort((a, b) => (b[lbSort] - a[lbSort]) || (b.xp - a.xp)).slice(0, 10);
+            const medals = ['🥇', '🥈', '🥉'];
+            listEl.innerHTML = sorted.map((r, i) => {
+                const isMe = user.username && r.username === user.username;
+                const valTxt = lbSort === 'xp' ? `${r.xp} XP` : lbSort === 'duelWins' ? `${r.duelWins} Thắng` : `${r.solved} câu`;
+                return `<div class="mw-lb-row${isMe ? ' me' : ''}">
+                    <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                        <span class="mw-lb-rk">${medals[i] || ('#' + (i + 1))}</span>
+                        <span style="font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${r.name}${isMe ? ' (Bạn)' : ''}</span>
+                    </div>
+                    <span style="font-family:'JetBrains Mono',monospace;font-weight:800;color:#ffe500;flex-shrink:0">${valTxt}</span>
+                </div>`;
+            }).join('');
+        }
+        modalEl._switchPane = pane => {
+            const isLb = pane === 'lb';
+            modalEl.querySelector('#mwaViewAcc').classList.toggle('on', !isLb);
+            modalEl.querySelector('#mwaViewLb').classList.toggle('on', isLb);
+            modalEl.querySelector('#mwaAccPane').style.display = isLb ? 'none' : 'block';
+            modalEl.querySelector('#mwaLbPane').style.display = isLb ? 'block' : 'none';
+            if (isLb) loadAndRenderLb();
+        };
+        modalEl.querySelector('#mwaViewAcc').addEventListener('click', () => modalEl._switchPane('acc'));
+        modalEl.querySelector('#mwaViewLb').addEventListener('click', () => modalEl._switchPane('lb'));
+        modalEl.querySelectorAll('.mw-lb-tab').forEach(b => {
+            b.addEventListener('click', () => {
+                lbSort = b.dataset.sort;
+                modalEl.querySelectorAll('.mw-lb-tab').forEach(x => x.classList.toggle('on', x === b));
+                if (lbCache) renderLbRows(); else loadAndRenderLb();
+            });
+        });
         return modalEl;
     }
 
@@ -356,11 +450,14 @@
         }
     }
 
-    function openModal() {
+    function openModal(pane) {
         ensureModal();
         renderModal();
+        if (modalEl._switchPane) modalEl._switchPane(pane === 'lb' ? 'lb' : 'acc');
         modalEl.classList.add('open');
     }
+
+    function openLeaderboard() { openModal('lb'); }
 
     function updateNavWidget() {
         const btn = document.getElementById('mwNavAuthBtn');
@@ -399,6 +496,7 @@
         logout,
         recordActivity,
         openModal,
+        openLeaderboard,
         mountNavButton,
         onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); }
     };
