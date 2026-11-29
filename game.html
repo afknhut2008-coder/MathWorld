@@ -1077,55 +1077,62 @@
         }
 
         // Skin Signature Visual Skill (Iconic & AI Custom Skins!)
-        const skinSkill = window.MWSkins && MWSkins.getSkinSkill ? MWSkins.getSkinSkill(getMySkin()) : null;
-        if (skinSkill) {
-            p.skinSkillCd = (p.skinSkillCd !== undefined ? p.skinSkillCd : 2.2) - dt;
-            if (p.skinSkillCd <= 0 && (state.enemies.length > 0 || skinSkill.type === 'magnet_vortex')) {
-                p.skinSkillCd = 4.6;
-                const sDmg = Math.round((18 + state.wave * 4) * (1 + (p.dmgPct + p.synDmg) / 100));
-                const sCol = skinSkill.color || '#00f2ff';
-                state.effects.push({ kind: 'text', x: p.x, y: p.y - 34, text: skinSkill.name, color: sCol, life: 1.0, max: 1.0 });
-                if (skinSkill.type === 'lightning') {
-                    const targets = [...state.enemies].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3);
-                    let lx = p.x, ly = p.y;
-                    targets.forEach(t => {
-                        state.effects.push({ kind: 'line', x: lx, y: ly, x2: t.x, y2: t.y, color: sCol, life: 0.32, max: 0.32 });
-                        damageEnemy(t, sDmg, false, lx, ly);
-                        lx = t.x; ly = t.y;
-                    });
-                } else if (skinSkill.type === 'fire_ring' || skinSkill.type === 'blade_orbit') {
-                    const rad = skinSkill.type === 'blade_orbit' ? 145 : 175;
-                    state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.45, max: 0.45 });
-                    state.enemies.forEach(e => {
-                        if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) damageEnemy(e, sDmg, false, p.x, p.y);
-                    });
-                } else if (skinSkill.type === 'ice_wave') {
-                    const rad = 195;
-                    state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.55, max: 0.55 });
-                    state.enemies.forEach(e => {
-                        if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) {
-                            e.slow = Math.max(e.slow || 0, 2.8);
-                            damageEnemy(e, Math.round(sDmg * 0.85), false, p.x, p.y);
+        try {
+            const skinSkill = window.MWSkins && MWSkins.getSkinSkill ? MWSkins.getSkinSkill(getMySkin()) : null;
+            if (skinSkill) {
+                p.skinSkillCd = (p.skinSkillCd !== undefined ? p.skinSkillCd : 2.2) - dt;
+                if (p.skinSkillCd <= 0 && (state.enemies.length > 0 || skinSkill.type === 'magnet_vortex')) {
+                    p.skinSkillCd = 4.6;
+                    const sDmg = Math.round((18 + state.wave * 4) * (1 + (p.dmgPct + p.synDmg) / 100));
+                    const sCol = skinSkill.color || '#00f2ff';
+                    state.effects.push({ kind: 'text', x: p.x, y: p.y - 34, text: skinSkill.name, color: sCol, life: 1.0, max: 1.0 });
+                    if (skinSkill.type === 'lightning') {
+                        const targets = [...state.enemies].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 3);
+                        let lx = p.x, ly = p.y;
+                        targets.forEach(t => {
+                            state.effects.push({ kind: 'line', x: lx, y: ly, x2: t.x, y2: t.y, color: sCol, life: 0.32, max: 0.32 });
+                            hitEnemy(t, sDmg, false, 60, Math.atan2(t.y - ly, t.x - lx));
+                            lx = t.x; ly = t.y;
+                        });
+                    } else if (skinSkill.type === 'fire_ring' || skinSkill.type === 'blade_orbit') {
+                        const rad = skinSkill.type === 'blade_orbit' ? 145 : 175;
+                        state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.45, max: 0.45 });
+                        state.enemies.forEach(e => {
+                            if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) hitEnemy(e, sDmg, false, 95, Math.atan2(e.y - p.y, e.x - p.x));
+                        });
+                    } else if (skinSkill.type === 'ice_wave') {
+                        const rad = 195;
+                        state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: rad, color: sCol, life: 0.55, max: 0.55 });
+                        state.enemies.forEach(e => {
+                            if (Math.hypot(e.x - p.x, e.y - p.y) <= rad + e.r) {
+                                e.slow = Math.max(e.slow || 0, 2.8);
+                                hitEnemy(e, Math.round(sDmg * 0.85), false, 60, Math.atan2(e.y - p.y, e.x - p.x));
+                            }
+                        });
+                    } else if (skinSkill.type === 'star_nova') {
+                        for (let k = 0; k < 6; k++) {
+                            const a = (Math.PI * 2 / 6) * k;
+                            state.projs.push({
+                                kind: 'star', x: p.x, y: p.y, ox: p.x, oy: p.y,
+                                ang: a, speed: 440, t: 0, maxT: 1.15,
+                                dmg: Math.round(sDmg * 0.85), crit: false, frost: false,
+                                pierce: 2, aoe: 0, color: sCol, hitIds: new Set()
+                            });
                         }
-                    });
-                } else if (skinSkill.type === 'star_nova') {
-                    for (let k = 0; k < 6; k++) {
-                        const a = (Math.PI * 2 / 6) * k;
-                        state.projs.push({ x: p.x, y: p.y, vx: Math.cos(a) * 420, vy: Math.sin(a) * 420, dmg: Math.round(sDmg * 0.8), color: sCol, pierce: 2, t: 0, maxT: 1.1 });
+                    } else if (skinSkill.type === 'magnet_vortex') {
+                        state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: 170, color: sCol, life: 0.5, max: 0.5 });
+                        state.drops.forEach(dr => {
+                            if (dr.kind !== 'chest') { dr.x += (p.x - dr.x) * 0.65; dr.y += (p.y - dr.y) * 0.65; }
+                        });
+                        state.enemies.forEach(e => {
+                            const d = Math.hypot(e.x - p.x, e.y - p.y) || 1;
+                            if (d < 170) hitEnemy(e, Math.round(sDmg * 0.55), false, 240, Math.atan2(e.y - p.y, e.x - p.x));
+                        });
                     }
-                } else if (skinSkill.type === 'magnet_vortex') {
-                    state.effects.push({ kind: 'ring', x: p.x, y: p.y, r: 170, color: sCol, life: 0.5, max: 0.5 });
-                    state.drops.forEach(dr => {
-                        if (dr.kind !== 'chest') { dr.x += (p.x - dr.x) * 0.65; dr.y += (p.y - dr.y) * 0.65; }
-                    });
-                    state.enemies.forEach(e => {
-                        const d = Math.hypot(e.x - p.x, e.y - p.y) || 1;
-                        if (d < 170) { e.vx += ((e.x - p.x) / d) * 260; e.vy += ((e.y - p.y) / d) * 260; damageEnemy(e, Math.round(sDmg * 0.55), false, p.x, p.y); }
-                    });
+                    beep(660, 0.08, 'triangle', 0.06);
                 }
-                beep(660, 0.08, 'triangle', 0.06);
             }
-        }
+        } catch (err) {}
 
         // Effects
         for (let i = state.effects.length - 1; i >= 0; i--) {
