@@ -465,6 +465,14 @@
                 <!-- FRIENDS & LIVE INVITE PANE -->
                 <div id="mwaFrPane" style="display:none">
                     <div id="mwaFrCtx" style="display:none;margin-bottom:10px;padding:8px 10px;border-radius:11px;background:rgba(0,255,157,.12);border:1px solid rgba(0,255,157,.4);font-size:.75rem;color:#00ff9d;font-weight:700"></div>
+                    <div id="mwaFrModeBox" style="margin-bottom:10px">
+                        <div style="font-size:.7rem;color:#94a3b8;font-weight:700;margin-bottom:5px">🎮 Chọn chế độ khi bấm Mời bạn bè:</div>
+                        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px">
+                            <button type="button" class="mw-lb-tab on mwa-mode-btn" data-mode="coop">🥔 Co-op</button>
+                            <button type="button" class="mw-lb-tab mwa-mode-btn" data-mode="duel">⚡ Đấu 1v1</button>
+                            <button type="button" class="mw-lb-tab mwa-mode-btn" data-mode="arena">🏰 2–4P</button>
+                        </div>
+                    </div>
                     <div style="display:flex;gap:6px;margin-bottom:8px">
                         <input id="mwaFrInp" maxlength="18" placeholder="Nhập tên tài khoản bạn bè..." style="flex:1;min-width:0;padding:9px 11px;border-radius:10px;border:1px solid rgba(0,242,255,.35);background:#020617;color:#fff;font:600 .82rem 'Be Vietnam Pro',sans-serif">
                         <button id="mwaFrAddBtn" type="button" style="padding:9px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 .74rem 'Be Vietnam Pro',sans-serif;cursor:pointer;white-space:nowrap">📩 Gửi kết bạn</button>
@@ -673,6 +681,14 @@
             await pushCloud();
         }
 
+        let inviteMode = 'coop';
+        modalEl.querySelectorAll('.mwa-mode-btn').forEach(b => {
+            b.addEventListener('click', () => {
+                inviteMode = b.dataset.mode;
+                modalEl.querySelectorAll('.mwa-mode-btn').forEach(x => x.classList.toggle('on', x === b));
+            });
+        });
+
         async function sendInvite(toUser, ctx) {
             if (!user.username) return { ok: false, error: 'Hãy đăng nhập trước!' };
             try {
@@ -680,7 +696,13 @@
                 let roomCtx = ctx || activeRoomCtx;
                 if (!roomCtx) {
                     const code = String(Math.floor(1000 + Math.random() * 9000));
-                    roomCtx = { gameName: 'MathTato Co-op', roomCode: code, url: `game.html?join=${code}`, hostUrl: `game.html?host=${code}` };
+                    if (inviteMode === 'duel') {
+                        roomCtx = { gameName: 'Đấu 1v1 PvP', roomCode: code, url: `game-duel.html?join=${code}`, hostUrl: `game-duel.html?host=${code}` };
+                    } else if (inviteMode === 'arena') {
+                        roomCtx = { gameName: 'Đấu Trường 2–4P', roomCode: code, url: `game-online.html?join=${code}`, hostUrl: `game-online.html?host=${code}` };
+                    } else {
+                        roomCtx = { gameName: 'MathTato Co-op', roomCode: code, url: `game.html?join=${code}`, hostUrl: `game.html?host=${code}` };
+                    }
                 }
                 await db.setDoc(db.doc(db.fs, 'invites', toUser), {
                     fromUser: user.username,
@@ -701,11 +723,14 @@
             const reqBox = modalEl.querySelector('#mwaFrReqBox');
             const msgEl2 = modalEl.querySelector('#mwaFrMsg');
             const ctxEl = modalEl.querySelector('#mwaFrCtx');
+            const modeBox = modalEl.querySelector('#mwaFrModeBox');
             if (activeRoomCtx && activeRoomCtx.roomCode) {
                 ctxEl.style.display = 'block';
                 ctxEl.textContent = `🎯 Đang mời vào phòng: ${activeRoomCtx.gameName} — Mã ${activeRoomCtx.roomCode}`;
+                if (modeBox) modeBox.style.display = 'none';
             } else {
                 ctxEl.style.display = 'none';
+                if (modeBox) modeBox.style.display = 'block';
             }
             if (!user.username) {
                 reqBox.innerHTML = '';

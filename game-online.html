@@ -433,6 +433,7 @@
     <header class="topbar">
         <a href="index.html#giai-tri" class="brand">⚔️ MATHWORLD <span>ARENA</span></a>
         <div class="top-actions">
+            <button class="pill-btn" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="border-color:rgba(0,255,157,0.5);color:#00ff9d">👥 Bạn bè</button>
             <button class="pill-btn" id="acctBtn" type="button" onclick="window.MWAuth && MWAuth.openModal(false)">👤 Tài khoản</button>
             <button class="pill-btn" id="liteToggle" type="button">🚀 Mượt</button>
             <button class="pill-btn" id="fsToggle" type="button" title="Toàn màn hình">⛶</button>
@@ -702,7 +703,9 @@
     }
     const spArena = new URLSearchParams(location.search);
     const urlRoom = spArena.get('room') || spArena.get('join');
+    const urlHostCode = (spArena.get('host') || '').replace(/\D/g, '');
     if (spArena.get('join')) setTimeout(() => { if ($('joinRoomBtn')) $('joinRoomBtn').click(); }, 450);
+    else if (urlHostCode.length >= 4) setTimeout(() => { if ($('createRoomBtn')) $('createRoomBtn').click(); }, 450);
     if (urlRoom) codeInp.value = urlRoom.replace(/\D/g, '').slice(0, 6);
 
     function setStatus(el, msg, cls='') { el.textContent = msg; el.className = 'status-msg ' + cls; }
@@ -831,7 +834,7 @@
     $('createRoomBtn').addEventListener('click', () => {
         cleanupNetwork();
         isHost = true; isOffline = false;
-        roomCode = String(ri(1000, 9999));
+        roomCode = (urlHostCode && urlHostCode.length >= 4 && !room) ? urlHostCode : String(ri(1000, 9999));
         setStatus(entryStatus, '⏳ Đang kết nối máy chủ & khởi tạo phòng...', '');
         connectBroker((client, url) => {
             saveArenaBroker(roomCode, url);

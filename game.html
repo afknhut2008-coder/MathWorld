@@ -620,13 +620,19 @@
                     if (!d || d.from === myPeerId) return;
                     if (d.type === 'hello') {
                         coop.mates.set(d.from, { id: d.from, name: d.name || 'Bạn bè', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, weapons: [] });
-                        if (coop.isHost) coopPub({ type: 'roster', name: getMyDisplayName(), skin: getMySkin() });
+                        if (coop.isHost) {
+                            coopPub({ type: 'roster', name: getMyDisplayName(), skin: getMySkin() });
+                            if (state.phase === 'wave') coopPub({ type: 'start', wave: state.wave || 1 });
+                        }
                         updateCoopList();
                     } else if (d.type === 'roster') {
                         if (!coop.mates.has(d.from)) coop.mates.set(d.from, { id: d.from, name: d.name || 'Chủ phòng', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, weapons: [] });
                         updateCoopList();
                     } else if (d.type === 'start' && !coop.isHost) {
-                        startNewRun(true);
+                        if (state.phase === 'start' || state.phase === 'end') {
+                            startNewRun(true);
+                            if (d.wave && d.wave > 1) beginWave(d.wave);
+                        }
                     } else if (d.type === 'next_wave' && !coop.isHost) {
                         $('shopOv').classList.remove('show'); $('levelOv').classList.remove('show');
                         beginWave(d.wave);
@@ -636,7 +642,9 @@
                         m.tx = d.x; m.ty = d.y; m.hp = d.hp; m.maxHp = d.maxHp; m.moving = d.mv;
                         if (d.skin) m.skin = d.skin;
                         if (d.name) m.name = d.name;
-                    } else if (d.type === 'enemies' && !coop.isHost && state.phase === 'wave') {
+                    } else if (d.type === 'enemies' && !coop.isHost) {
+                        if (state.phase === 'start') startNewRun(true);
+                        if (state.phase !== 'wave') return;
                         state.waveTime = d.wt;
                         const prev = new Map(state.enemies.map(e => [e.eid, e]));
                         state.enemies = d.list.map(a => {
@@ -670,7 +678,9 @@
     });
     $('coopStartBtn').addEventListener('click', () => {
         if (!coop.isHost) return;
-        coopPub({ type: 'start' });
+        coopPub({ type: 'start', wave: 1 });
+        setTimeout(() => coopPub({ type: 'start', wave: 1 }), 400);
+        setTimeout(() => coopPub({ type: 'start', wave: 1 }), 900);
         startNewRun(true);
     });
     // Auto-join or auto-host from Friend Invite link (?join=XXXX or ?host=XXXX)

@@ -425,6 +425,7 @@
                         </div>
                     </div>
                     <div class="auth-btns">
+                        <button class="pill-btn" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="border-color:rgba(0,255,157,0.5);color:#00ff9d">👥 Bạn bè</button>
                         <button class="pill-btn" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="border-color:rgba(255,229,0,0.45);color:#ffe500">🏆 Top 10</button>
                         <button class="pill-btn" id="openAuthBtn" type="button">🔐 Đăng nhập / Hồ sơ</button>
                     </div>
@@ -732,7 +733,9 @@
     try { nameInp.value = (window.MWAuth && MWAuth.get().name) || localStorage.getItem('mwArenaName') || ''; } catch(e) {}
     const spDuel = new URLSearchParams(location.search);
     const urlRoom = spDuel.get('room') || spDuel.get('join');
+    const urlHostCode = (spDuel.get('host') || '').replace(/\D/g, '');
     if (spDuel.get('join')) setTimeout(() => { if ($('joinBtn')) $('joinBtn').click(); }, 450);
+    else if (urlHostCode.length >= 4) setTimeout(() => { if ($('createBtn')) $('createBtn').click(); }, 450);
     if (urlRoom) codeInp.value = urlRoom.replace(/\D/g, '').slice(0, 6);
 
     // Render 4 Math Hero Classes
@@ -981,7 +984,7 @@
     $('createBtn').addEventListener('click', () => {
         cleanupNet();
         isHost = true; isOffline = false; myIdx = 0;
-        const code = String(ri(1000, 9999));
+        const code = (urlHostCode && urlHostCode.length >= 4 && !room) ? urlHostCode : String(ri(1000, 9999));
         setStatus(entryStatus, '⏳ Đang kết nối máy chủ & tạo phòng 1v1...', '');
         connectBroker((client, url) => {
             saveDuelBroker(code, url);
