@@ -79,7 +79,8 @@
         const { initializeApp, getApps } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
         const { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, orderBy, limit } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
         const app = getApps().length ? getApps()[0] : initializeApp(FIREBASE_CONFIG);
-        fbDb = { fs: getFirestore(app), doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, orderBy, limit };
+        const fs = getFirestore(app);
+        fbDb = { fs, db: fs, doc, getDoc, setDoc, deleteDoc, collection, getDocs, query, orderBy, limit };
         return fbDb;
     }
 
