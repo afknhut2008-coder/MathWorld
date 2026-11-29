@@ -465,6 +465,7 @@
             <div class="center-clock">
                 <div id="hudTime">00:00</div>
                 <div style="font-size:0.62rem;color:#94a3b8" id="hudScoreClash">⚡ 0 - 0</div>
+                <div style="font-size:0.56rem;color:#00ff9d" id="hudNetTag">☁️ Relay</div>
             </div>
 
             <div class="p-hud right">
@@ -645,18 +646,28 @@
         toastT = setTimeout(() => toastEl.classList.remove('show'), 2500);
     }
 
-    // ================== NETWORK (WSS MQTT RELAY — WORKS ON 4G/5G/WIFI/MOBILE) ==================
+    // ================== HYBRID NETWORK (MQTT SIGNALING + AUTO WEBRTC UDP DATACHANNEL) ==================
     const BROKERS = [
         'wss://broker.emqx.io:8084/mqtt',
         'wss://broker.hivemq.com:8884/mqtt'
     ];
     const TOPIC_PREFIX = 'mw/duel1v1/v2/';
+    const ICE_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
     let mq = null, pubTopic = '', subTopic = '';
+    let pc = null, dcFast = null, dcRel = null, p2pActive = false;
     let myClientId = 'p_' + Math.random().toString(36).slice(2, 10);
     let guestClientId = null;
     let joinRetryTimer = null, joinTimeoutTimer = null;
     let isHost = false, isOffline = false, myIdx = 0;
     let room = { code: '', diff: 'mid', players: [] }; // players: [p0, p1]
+
+    function updateNetBadge() {
+        const el = $('hudNetTag');
+        if (!el) return;
+        if (isOffline) { el.textContent = '🤖 Offline'; el.style.color = '#94a3b8'; }
+        else if (p2pActive) { el.textContent = '⚡ P2P Siêu mượt'; el.style.color = '#00ff9d'; }
+        else { el.textContent = '☁️ Relay'; el.style.color = '#ffe500'; }
+    }
 
     function getMyName() {
         const v = (nameInp.value || '').trim().slice(0, 16) || ('Lốp thủ ' + ri(10, 99));
@@ -664,10 +675,19 @@
         return v;
     }
 
+    function closeWebRTC() {
+        p2pActive = false;
+        if (dcFast) { try { dcFast.close(); } catch(e) {} dcFast = null; }
+        if (dcRel) { try { dcRel.close(); } catch(e) {} dcRel = null; }
+        if (pc) { try { pc.close(); } catch(e) {} pc = null; }
+        updateNetBadge();
+    }
+
     function cleanupNet() {
         clearInterval(joinRetryTimer); joinRetryTimer = null;
         clearTimeout(joinTimeoutTimer); joinTimeoutTimer = null;
         guestClientId = null;
+        closeWebRTC();
         if (mq) {
             try { if (pubTopic && isHost) mq.publish(pubTopic, JSON.stringify({ type: 'host_left' })); } catch(e) {}
             try { mq.end(true); } catch(e) {}
@@ -676,10 +696,105 @@
         pubTopic = ''; subTopic = '';
     }
 
-    function sendNet(msg) {
+    function sendMqtt(msg) {
         if (!isOffline && mq && mq.connected && pubTopic) {
             try { mq.publish(pubTopic, JSON.stringify(msg), { qos: 0 }); } catch(e) {}
         }
+    }
+
+    // Reliable events: prefer WebRTC reliable channel (5ms), fallback to MQTT
+    function sendNet(msg) {
+        if (isOffline) return;
+        if (dcRel && dcRel.readyState === 'open' && !String(msg.type || '').startsWith('rtc_')) {
+            try { dcRel.send(JSON.stringify(msg)); return; } catch(e) {}
+        }
+        sendMqtt(msg);
+    }
+
+    // High-frequency state/pos: prefer WebRTC UDP unordered channel (zero TCP stall!), fallback to MQTT
+    function sendFast(msg) {
+        if (isOffline) return;
+        if (dcFast && dcFast.readyState === 'open') {
+            try { dcFast.send(JSON.stringify(msg)); return; } catch(e) {}
+        }
+        sendMqtt(msg);
+    }
+
+    function onIncomingPacket(data) {
+        if (!data || !data.type) return;
+        if (isHost) {
+            if (!data.from || data.from === guestClientId) handlePeerMsg(1, data);
+        } else {
+            if (data.type === 'start') { room = data.room; startMatchUI(); }
+            else if (data.type === 'state') { applyRemoteState(data.s); }
+            else if (data.type === 'clash_start') { openClashUI(data.q); }
+            else if (data.type === 'clash_end') { closeClashUI(data.msg); }
+            else if (data.type === 'toast') { showToast(data.msg); }
+            else if (data.type === 'end') { showResult(data.res); }
+        }
+    }
+
+    function wireDataChannel(ch) {
+        ch.onopen = () => {
+            if (dcFast && dcFast.readyState === 'open') {
+                p2pActive = true;
+                updateNetBadge();
+                if (roomPanel.style.display === 'block') {
+                    setStatus(roomStatus, '⚡ Đã kết nối trực tiếp P2P siêu mượt (ping cực thấp)!', 'ok');
+                }
+            }
+        };
+        ch.onclose = () => { p2pActive = false; updateNetBadge(); };
+        ch.onmessage = ev => {
+            try { onIncomingPacket(JSON.parse(ev.data)); } catch(e) {}
+        };
+    }
+
+    async function startWebRTCAsHost() {
+        if (typeof RTCPeerConnection === 'undefined') return;
+        closeWebRTC();
+        try {
+            pc = new RTCPeerConnection(ICE_CFG);
+            dcFast = pc.createDataChannel('fast', { ordered: false, maxRetransmits: 0 });
+            dcRel = pc.createDataChannel('rel', { ordered: true });
+            wireDataChannel(dcFast);
+            wireDataChannel(dcRel);
+            pc.onicecandidate = e => {
+                if (e.candidate) sendMqtt({ type: 'rtc_ice', cand: e.candidate });
+            };
+            const offer = await pc.createOffer();
+            await pc.setLocalDescription(offer);
+            sendMqtt({ type: 'rtc_offer', sdp: offer });
+        } catch(e) { closeWebRTC(); }
+    }
+
+    async function handleRtcOffer(sdp) {
+        if (typeof RTCPeerConnection === 'undefined') return;
+        closeWebRTC();
+        try {
+            pc = new RTCPeerConnection(ICE_CFG);
+            pc.ondatachannel = ev => {
+                if (ev.channel.label === 'fast') { dcFast = ev.channel; wireDataChannel(dcFast); }
+                else { dcRel = ev.channel; wireDataChannel(dcRel); }
+            };
+            pc.onicecandidate = e => {
+                if (e.candidate) sendMqtt({ type: 'rtc_ice', cand: e.candidate });
+            };
+            await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            sendMqtt({ type: 'rtc_answer', sdp: answer });
+        } catch(e) { closeWebRTC(); }
+    }
+
+    async function handleRtcAnswer(sdp) {
+        if (!pc) return;
+        try { await pc.setRemoteDescription(new RTCSessionDescription(sdp)); } catch(e) {}
+    }
+
+    async function handleRtcIce(cand) {
+        if (!pc || !cand) return;
+        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch(e) {}
     }
 
     function connectBroker(onReady, onFail) {
@@ -732,14 +847,20 @@
                 let data; try { data = JSON.parse(buf.toString()); } catch(e) { return; }
                 if (data.type === 'join') {
                     if (guestClientId && guestClientId !== data.id && room.players[1]) {
-                        sendNet({ type: 'err', to: data.id, msg: 'Phòng đã đủ 2 người!' });
+                        sendMqtt({ type: 'err', to: data.id, msg: 'Phòng đã đủ 2 người!' });
                         return;
                     }
+                    const isNew = guestClientId !== data.id;
                     guestClientId = data.id;
                     room.players[1] = { name: (data.name || 'Đối thủ').slice(0, 16), isBot: false };
-                    sendNet({ type: 'welcome', to: data.id, room });
+                    sendMqtt({ type: 'welcome', to: data.id, room });
                     renderRoomUI();
-                    setStatus(roomStatus, `🎉 ${room.players[1].name} đã vào phòng! Bấm Bắt đầu thôi!`, 'ok');
+                    setStatus(roomStatus, `🎉 ${room.players[1].name} đã vào phòng! Đang tối ưu kết nối trực tiếp...`, 'ok');
+                    if (isNew) startWebRTCAsHost();
+                } else if (data.type === 'rtc_answer') {
+                    handleRtcAnswer(data.sdp);
+                } else if (data.type === 'rtc_ice') {
+                    handleRtcIce(data.cand);
                 } else if (data.type === 'guest_left' && data.id === guestClientId) {
                     if (sim && !sim.ended) {
                         room.players[1].isBot = true;
@@ -793,15 +914,12 @@
                     openRoomUI();
                     setStatus(roomStatus, '✅ Đã vào phòng! Đợi chủ phòng bấm Bắt đầu...', 'ok');
                 }
+                else if (data.type === 'rtc_offer') { handleRtcOffer(data.sdp); }
+                else if (data.type === 'rtc_ice') { handleRtcIce(data.cand); }
                 else if (data.type === 'host_left') {
                     if (!sim || !sim.ended) exitToEntry('Chủ phòng đã đóng phòng.');
                 }
-                else if (data.type === 'start') { room = data.room; startMatchUI(); }
-                else if (data.type === 'state') { applyRemoteState(data.s); }
-                else if (data.type === 'clash_start') { openClashUI(data.q); }
-                else if (data.type === 'clash_end') { closeClashUI(data.msg); }
-                else if (data.type === 'toast') { showToast(data.msg); }
-                else if (data.type === 'end') { showResult(data.res); }
+                else { onIncomingPacket(data); }
             });
         }, msg => setStatus(entryStatus, '❌ ' + msg, 'err'));
     });
@@ -1041,8 +1159,11 @@
                 remotePos = {
                     x: Math.max(32, Math.min(WORLD_W - 32, Number(msg.x) || h.x)),
                     y: Math.max(32, Math.min(WORLD_H - 32, Number(msg.y) || h.y)),
+                    vx: Math.max(-320, Math.min(320, Number(msg.vx) || 0)),
+                    vy: Math.max(-320, Math.min(320, Number(msg.vy) || 0)),
                     ang: Number(msg.ang) || h.angle,
-                    spin: Number(msg.spin) || h.spin
+                    spin: Number(msg.spin) || h.spin,
+                    age: 0
                 };
             }
             return;
@@ -1304,8 +1425,13 @@
             }
 
             if (idx === 1 && !h.isBot && remotePos && guestKnockTimer <= 0) {
-                h.x += (remotePos.x - h.x) * Math.min(1, dt * 20);
-                h.y += (remotePos.y - h.y) * Math.min(1, dt * 20);
+                if (remotePos.age < 0.16) {
+                    remotePos.age += dt;
+                    remotePos.x = Math.max(32, Math.min(WORLD_W - 32, remotePos.x + remotePos.vx * dt));
+                    remotePos.y = Math.max(32, Math.min(WORLD_H - 32, remotePos.y + remotePos.vy * dt));
+                }
+                h.x += (remotePos.x - h.x) * Math.min(1, dt * 16);
+                h.y += (remotePos.y - h.y) * Math.min(1, dt * 16);
                 h.angle = remotePos.ang;
                 h.spin = remotePos.spin;
                 h.vx = 0; h.vy = 0;
@@ -1591,6 +1717,7 @@
         resultModal.classList.remove('show');
         $('hudP0Name').textContent = room.players[0].name;
         $('hudP1Name').textContent = room.players[1].name;
+        updateNetBadge();
         resizeCanvas();
         lastTick = performance.now();
         if (rafId) cancelAnimationFrame(rafId);
@@ -1609,21 +1736,24 @@
                 stepSim(dt);
                 if (sim.clash) clashTimer.textContent = `⏱️ ${Math.max(0, sim.clash.timer).toFixed(1)}s`;
                 netAcc += dt;
-                if (!isOffline && netAcc >= 0.05) {
+                const sendInterval = p2pActive ? 0.033 : 0.085;
+                if (!isOffline && netAcc >= sendInterval) {
                     netAcc = 0;
-                    sendNet({ type: 'state', s: serializeState() });
+                    sendFast({ type: 'state', s: serializeState() });
                 }
             } else if (!isHost) {
                 // Direct 60fps local movement for Guest (ZERO rubber-banding!)
                 const inp = getMyMoveInput();
                 const me = sim.heroes[1];
+                let myVx = 0, myVy = 0;
                 if (me && me.respawn <= 0 && !clashOv.classList.contains('show')) {
                     const spd = me.speedBuff > 0 ? 275 : 195;
                     if (Math.hypot(inp.dx, inp.dy) > 0.08) {
                         me.angle = Math.atan2(inp.dy, inp.dx);
                         me.spin += dt * 7;
-                        me.x = Math.max(32, Math.min(WORLD_W - 32, me.x + inp.dx * spd * dt));
-                        me.y = Math.max(32, Math.min(WORLD_H - 32, me.y + inp.dy * spd * dt));
+                        myVx = inp.dx * spd; myVy = inp.dy * spd;
+                        me.x = Math.max(32, Math.min(WORLD_W - 32, me.x + myVx * dt));
+                        me.y = Math.max(32, Math.min(WORLD_H - 32, me.y + myVy * dt));
                     }
                 }
                 // 60fps Velocity Dead-Reckoning for Host hero, troops, projectiles & effects!
@@ -1654,14 +1784,15 @@
                     p.y += (p.vy || 0) * dt;
                 });
                 sim.effects.forEach(e => { e.life = Math.max(0, e.life - dt); });
-                // Send Guest position cleanly at 20Hz while moving
+                // Send Guest position + velocity cleanly (30Hz on P2P UDP, 12Hz on MQTT)
                 inputAcc += dt;
-                if (me && inputAcc >= 0.05) {
+                const posInterval = p2pActive ? 0.033 : 0.085;
+                if (me && inputAcc >= posInterval) {
                     inputAcc = 0;
-                    const moved = Math.hypot(me.x - lastSentInput.dx, me.y - lastSentInput.dy) > 1.5;
+                    const moved = Math.hypot(me.x - lastSentInput.dx, me.y - lastSentInput.dy) > 1.2 || myVx !== 0 || myVy !== 0;
                     if (moved) {
                         lastSentInput = { dx: me.x, dy: me.y };
-                        sendNet({ type: 'pos', x: Math.round(me.x), y: Math.round(me.y), ang: Math.round(me.angle * 100) / 100, spin: Math.round(me.spin * 10) / 10 });
+                        sendFast({ type: 'pos', x: Math.round(me.x), y: Math.round(me.y), vx: Math.round(myVx), vy: Math.round(myVy), ang: Math.round(me.angle * 100) / 100, spin: Math.round(me.spin * 10) / 10 });
                     }
                 }
             }
