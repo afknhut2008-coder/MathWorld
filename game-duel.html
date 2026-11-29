@@ -259,19 +259,45 @@
             background: rgba(255,229,0,0.1); border: 1px solid rgba(255,229,0,0.3);
         }
 
-        /* MOBILE JOYSTICK */
+        /* MOBILE JOYSTICK + MOBA SKILL PAD */
         #joyWrap {
-            position: absolute; left: 16px; bottom: 16px; width: 108px; height: 108px;
+            position: absolute; left: 18px; bottom: 18px; width: 108px; height: 108px;
             border-radius: 50%; background: rgba(0,242,255,0.08);
-            border: 2px solid rgba(0,242,255,0.28); display: none;
+            border: 2px solid rgba(0,242,255,0.3); display: none;
             align-items: center; justify-content: center; z-index: 18; touch-action: none;
+            pointer-events: none;
         }
         #joyKnob {
             width: 44px; height: 44px; border-radius: 50%;
-            background: rgba(0,242,255,0.55); border: 2px solid #fff;
+            background: rgba(0,242,255,0.6); border: 2px solid #fff;
             pointer-events: none;
         }
-        @media (pointer: coarse), (max-width: 768px) { #joyWrap { display: flex; } }
+        #mobSkillPad {
+            position: absolute; right: 14px; bottom: 14px; display: none;
+            gap: 10px; align-items: flex-end; z-index: 19;
+        }
+        .mob-circle {
+            width: 58px; height: 58px; border-radius: 50%;
+            border: 2px solid var(--cyan); background: rgba(6,14,32,0.78);
+            color: #fff; font: 800 0.72rem 'Be Vietnam Pro', sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.5); touch-action: manipulation; cursor: pointer;
+        }
+        .mob-circle.big { width: 68px; height: 68px; border-color: var(--gold); background: rgba(30,18,12,0.82); }
+        .mob-circle.ult-ready { background: linear-gradient(135deg, rgba(255,229,0,0.45), rgba(255,45,120,0.45)); }
+        .mob-circle:active { transform: scale(0.9); }
+        .mob-circle:disabled { opacity: 0.35; }
+        .mob-circle span { font-size: 1.25rem; line-height: 1; }
+        @media (pointer: coarse), (max-width: 820px) {
+            #joyWrap { display: flex; }
+            #mobSkillPad { display: flex; }
+            .act-btn kbd { display: none; }
+            #btnDash, #btnSin, #btnUlt { display: none; }
+            body.in-match .topbar { padding: 4px 10px; }
+            body.in-match .topbar a.pill-btn { display: none; }
+            .duel-hud { padding: 4px 8px; gap: 6px; }
+            .action-dock { padding: 5px 8px; justify-content: center; }
+        }
 
         /* RESULT MODAL */
         .modal-bg {
@@ -297,7 +323,9 @@
     <header class="topbar">
         <a href="index.html#giai-tri" class="brand">⚡ MATHWHEEL <span>DUEL 1v1</span></a>
         <div class="top-actions">
-            <button class="pill-btn" id="sfxBtn" type="button">🔊 Âm thanh</button>
+            <button class="pill-btn" id="liteBtn" type="button" title="Chế độ mượt cho điện thoại">🚀 Mượt</button>
+            <button class="pill-btn" id="fsBtn" type="button" title="Toàn màn hình">⛶</button>
+            <button class="pill-btn" id="sfxBtn" type="button">🔊</button>
             <a class="pill-btn" href="game-online.html">🏰 Đấu Trường 2–4P</a>
             <a class="pill-btn" href="game.html">🎮 Bản Offline</a>
             <a class="pill-btn" href="index.html#giai-tri">🏠 Trang chủ</a>
@@ -430,6 +458,11 @@
             <canvas id="duelCanvas"></canvas>
             <div class="toast" id="toast"></div>
             <div id="joyWrap"><div id="joyKnob"></div></div>
+            <div id="mobSkillPad">
+                <button class="mob-circle" id="mobDash" type="button"><span>💨</span>Lướt</button>
+                <button class="mob-circle" id="mobSin" type="button"><span>📈</span>sin(x)</button>
+                <button class="mob-circle big" id="mobUlt" type="button"><span>🔥</span><small id="mobRage">0%</small></button>
+            </div>
 
             <!-- MATH CLASH DUEL OVERLAY -->
             <div class="clash-ov" id="clashOv">
@@ -846,41 +879,72 @@
         return { dx, dy };
     }
 
-    // Touch Joystick
-    const joyWrap = $('joyWrap'), joyKnob = $('joyKnob');
-    let joyTid = null;
-    joyWrap.addEventListener('pointerdown', e => {
-        joyTid = e.pointerId; joyWrap.setPointerCapture(joyTid); updateJoy(e);
+    // Mobile performance mode (auto-ON on touch/mobile for locked 60fps)
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
+    let liteMode = isTouchDevice;
+    function vibe(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e) {} }
+    function updateLiteBtn() {
+        $('liteBtn').textContent = liteMode ? '🚀 Mượt: BẬT' : '✨ Đồ họa: CAO';
+    }
+    updateLiteBtn();
+    $('liteBtn').addEventListener('click', () => {
+        liteMode = !liteMode;
+        updateLiteBtn();
+        resizeCanvas();
+        showToast(liteMode ? '🚀 Đã bật Chế độ Mượt 60fps!' : '✨ Đã bật Đồ họa Cao (Neon Glow)');
     });
-    joyWrap.addEventListener('pointermove', e => { if (e.pointerId === joyTid) updateJoy(e); });
-    const resetJoy = e => {
+    $('fsBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+    });
+
+    // Floating Touch Joystick on left half of arena canvas
+    const joyWrap = $('joyWrap'), joyKnob = $('joyKnob');
+    let joyTid = null, joyOrigin = { x: 0, y: 0 };
+    canvas.addEventListener('pointerdown', e => {
+        if (joyTid !== null || clashOv.classList.contains('show')) return;
+        const r = canvas.parentElement.getBoundingClientRect();
+        if (e.clientX - r.left > r.width * 0.62) return; // left 62% of screen steers
+        joyTid = e.pointerId;
+        canvas.setPointerCapture(joyTid);
+        joyOrigin = { x: e.clientX, y: e.clientY };
+        joyWrap.style.left = Math.max(8, Math.min(r.width - 116, e.clientX - r.left - 54)) + 'px';
+        joyWrap.style.top = Math.max(8, Math.min(r.height - 116, e.clientY - r.top - 54)) + 'px';
+        joyWrap.style.bottom = 'auto';
+        joyKnob.style.transform = 'translate(0,0)';
+    });
+    canvas.addEventListener('pointermove', e => {
         if (e.pointerId !== joyTid) return;
-        joyTid = null; joyVec = { x: 0, y: 0 }; joyKnob.style.transform = 'translate(0,0)';
-    };
-    joyWrap.addEventListener('pointerup', resetJoy);
-    joyWrap.addEventListener('pointercancel', resetJoy);
-    function updateJoy(e) {
-        const r = joyWrap.getBoundingClientRect();
-        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-        let dx = e.clientX - cx, dy = e.clientY - cy;
-        const maxR = 34, d = Math.hypot(dx, dy);
+        let dx = e.clientX - joyOrigin.x, dy = e.clientY - joyOrigin.y;
+        const maxR = 38, d = Math.hypot(dx, dy);
         if (d > maxR) { dx = dx / d * maxR; dy = dy / d * maxR; }
         joyKnob.style.transform = `translate(${dx}px,${dy}px)`;
         joyVec = { x: dx / maxR, y: dy / maxR };
-    }
+    });
+    const resetJoy = e => {
+        if (e.pointerId !== joyTid) return;
+        joyTid = null; joyVec = { x: 0, y: 0 };
+        joyKnob.style.transform = 'translate(0,0)';
+        joyWrap.style.left = '18px'; joyWrap.style.top = 'auto'; joyWrap.style.bottom = '18px';
+    };
+    canvas.addEventListener('pointerup', resetJoy);
+    canvas.addEventListener('pointercancel', resetJoy);
 
     function sendAction(payload) {
         if (isHost) handlePeerMsg(0, { type: 'act', ...payload });
         else sendNet({ type: 'act', ...payload });
     }
 
-    $('btnDash').addEventListener('click', () => sendAction({ action: 'dash' }));
-    $('btnSin').addEventListener('click', () => sendAction({ action: 'sin' }));
-    $('btnUlt').addEventListener('click', () => sendAction({ action: 'ult' }));
+    $('btnDash').addEventListener('click', () => { vibe(18); sendAction({ action: 'dash' }); });
+    $('btnSin').addEventListener('click', () => { vibe(12); sendAction({ action: 'sin' }); });
+    $('btnUlt').addEventListener('click', () => { vibe([30, 30, 50]); sendAction({ action: 'ult' }); });
+    $('mobDash').addEventListener('click', () => { vibe(18); sendAction({ action: 'dash' }); });
+    $('mobSin').addEventListener('click', () => { vibe(12); sendAction({ action: 'sin' }); });
+    $('mobUlt').addEventListener('click', () => { vibe([30, 30, 50]); sendAction({ action: 'ult' }); });
     $('btnSword').addEventListener('click', () => sendAction({ action: 'spawn', unit: 'sword' }));
     $('btnArcher').addEventListener('click', () => sendAction({ action: 'spawn', unit: 'archer' }));
     $('btnTank').addEventListener('click', () => sendAction({ action: 'spawn', unit: 'tank' }));
-    $('sfxBtn').addEventListener('click', () => { sfxOn = !sfxOn; $('sfxBtn').textContent = sfxOn ? '🔊 Âm thanh' : '🔇 Tắt tiếng'; });
+    $('sfxBtn').addEventListener('click', () => { sfxOn = !sfxOn; $('sfxBtn').textContent = sfxOn ? '🔊' : '🔇'; });
 
     // ================== SIMULATION (HOST AUTHORITATIVE) ==================
     let sim = null;
@@ -1071,6 +1135,7 @@
     }
 
     function openClashUI(qObj) {
+        vibe([35, 30, 35]);
         clashQ.textContent = qObj.q;
         clashOpts.innerHTML = '';
         localClashLockedUntil = 0;
@@ -1435,6 +1500,8 @@
         rafId = requestAnimationFrame(loop);
     }
 
+    let lastSentInput = { dx: 0, dy: 0 };
+
     function loop(now) {
         const dt = Math.min(0.05, (now - lastTick) / 1000);
         lastTick = now;
@@ -1444,23 +1511,43 @@
                 stepSim(dt);
                 if (sim.clash) clashTimer.textContent = `⏱️ ${Math.max(0, sim.clash.timer).toFixed(1)}s`;
                 netAcc += dt;
-                if (!isOffline && netAcc >= 0.05) {
+                if (!isOffline && netAcc >= 0.066) {
                     netAcc = 0;
                     sendNet({ type: 'state', s: serializeState() });
                 }
             } else if (!isHost) {
-                // Smooth client hero lerp + send movement input
-                sim.heroes.forEach(h => {
-                    if (h.tx !== undefined) {
-                        h.x += (h.tx - h.x) * Math.min(1, dt * 16);
-                        h.y += (h.ty - h.y) * Math.min(1, dt * 16);
+                // Client-Side Prediction for ZERO joystick input lag!
+                const inp = getMyMoveInput();
+                const me = sim.heroes[1];
+                if (me && me.respawn <= 0 && !clashOv.classList.contains('show')) {
+                    const spd = me.speedBuff > 0 ? 275 : 195;
+                    if (Math.hypot(inp.dx, inp.dy) > 0.08) {
+                        me.x = Math.max(32, Math.min(WORLD_W - 32, me.x + inp.dx * spd * dt));
+                        me.y = Math.max(32, Math.min(WORLD_H - 32, me.y + inp.dy * spd * dt));
+                        me.spin += dt * 7;
                     }
-                });
+                    if (me.tx !== undefined) {
+                        const err = Math.hypot(me.tx - me.x, me.ty - me.y);
+                        const blend = err > 70 ? 0.45 : Math.min(1, dt * 6);
+                        me.x += (me.tx - me.x) * blend;
+                        me.y += (me.ty - me.y) * blend;
+                    }
+                }
+                // Smooth enemy hero interpolation
+                const enemy = sim.heroes[0];
+                if (enemy && enemy.tx !== undefined) {
+                    enemy.x += (enemy.tx - enemy.x) * Math.min(1, dt * 14);
+                    enemy.y += (enemy.ty - enemy.y) * Math.min(1, dt * 14);
+                }
+                // Send input immediately on direction change or every 80ms while moving
                 inputAcc += dt;
-                if (inputAcc >= 0.05) {
+                const rdx = Math.round(inp.dx * 100) / 100, rdy = Math.round(inp.dy * 100) / 100;
+                const changed = Math.hypot(rdx - lastSentInput.dx, rdy - lastSentInput.dy) > 0.08;
+                const moving = Math.hypot(rdx, rdy) > 0.05;
+                if (changed || (moving && inputAcc >= 0.08)) {
                     inputAcc = 0;
-                    const inp = getMyMoveInput();
-                    sendNet({ type: 'input', dx: Math.round(inp.dx * 100) / 100, dy: Math.round(inp.dy * 100) / 100 });
+                    lastSentInput = { dx: rdx, dy: rdy };
+                    sendNet({ type: 'input', dx: rdx, dy: rdy });
                 }
             }
             updateHUD();
@@ -1485,19 +1572,44 @@
         const me = sim.heroes[myIdx];
         $('myGold').textContent = Math.floor(me.gold);
         $('myRage').textContent = Math.floor(me.rage) + '%';
-        $('btnDash').disabled = me.dashCd > 0 || me.respawn > 0;
-        $('btnSin').disabled = me.sinCd > 0 || me.respawn > 0;
-        $('btnUlt').disabled = me.rage < 100 || me.respawn > 0;
-        $('btnUlt').classList.toggle('ult-ready', me.rage >= 100 && me.respawn <= 0);
+        $('mobRage').textContent = Math.floor(me.rage) + '%';
+        const dashOff = me.dashCd > 0 || me.respawn > 0;
+        const sinOff = me.sinCd > 0 || me.respawn > 0;
+        const ultReady = me.rage >= 100 && me.respawn <= 0;
+        $('btnDash').disabled = dashOff; $('mobDash').disabled = dashOff;
+        $('btnSin').disabled = sinOff;   $('mobSin').disabled = sinOff;
+        $('btnUlt').disabled = !ultReady; $('mobUlt').disabled = !ultReady;
+        $('btnUlt').classList.toggle('ult-ready', ultReady);
+        $('mobUlt').classList.toggle('ult-ready', ultReady);
         $('btnSword').disabled = me.gold < 25;
         $('btnArcher').disabled = me.gold < 40;
         $('btnTank').disabled = me.gold < 60;
     }
 
-    // ================== RENDER ==================
+    // ================== RENDER (WITH OFFSCREEN GRID CACHE & LITE 60FPS MODE) ==================
+    const bgCache = document.createElement('canvas');
+    bgCache.width = WORLD_W; bgCache.height = WORLD_H;
+    (function buildBgCache() {
+        const bx = bgCache.getContext('2d');
+        bx.fillStyle = '#060d1f';
+        bx.fillRect(0, 0, WORLD_W, WORLD_H);
+        bx.strokeStyle = 'rgba(0, 242, 255, 0.055)';
+        bx.lineWidth = 1;
+        for (let x = 0; x <= WORLD_W; x += 52) { bx.beginPath(); bx.moveTo(x, 0); bx.lineTo(x, WORLD_H); bx.stroke(); }
+        for (let y = 0; y <= WORLD_H; y += 52) { bx.beginPath(); bx.moveTo(0, y); bx.lineTo(WORLD_W, y); bx.stroke(); }
+        bx.strokeStyle = 'rgba(255, 229, 0, 0.14)';
+        bx.setLineDash([8, 8]); bx.lineWidth = 2;
+        bx.beginPath(); bx.arc(WORLD_W / 2, WORLD_H / 2, 115, 0, Math.PI * 2); bx.stroke();
+        bx.setLineDash([]);
+        bx.fillStyle = 'rgba(255, 229, 0, 0.04)';
+        bx.font = '900 84px Orbitron, sans-serif';
+        bx.textAlign = 'center'; bx.textBaseline = 'middle';
+        bx.fillText('1v1', WORLD_W / 2, WORLD_H / 2);
+    })();
+
     function resizeCanvas() {
         const r = canvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.max(1, Math.round(r.width * dpr));
         canvas.height = Math.max(1, Math.round(r.height * dpr));
     }
@@ -1509,34 +1621,21 @@
         const scale = Math.min(cw / WORLD_W, ch / WORLD_H);
         const ox = (cw - WORLD_W * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
         const oy = (ch - WORLD_H * scale) / 2 + (sim.shake > 0 ? (Math.random() - 0.5) * 10 : 0);
+        const glow = !liteMode;
 
         ctx.save();
         ctx.translate(ox, oy);
         ctx.scale(scale, scale);
 
-        // Background grid
-        ctx.fillStyle = '#060d1f';
-        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-        ctx.strokeStyle = 'rgba(0, 242, 255, 0.055)';
-        ctx.lineWidth = 1;
-        for (let x = 0; x <= WORLD_W; x += 52) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke(); }
-        for (let y = 0; y <= WORLD_H; y += 52) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke(); }
-
-        // Center clash zone ring
-        ctx.strokeStyle = 'rgba(255, 229, 0, 0.14)';
-        ctx.setLineDash([8, 8]);
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(WORLD_W / 2, WORLD_H / 2, 115, 0, Math.PI * 2); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = 'rgba(255, 229, 0, 0.04)';
-        ctx.font = '900 84px Orbitron, sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('1v1', WORLD_W / 2, WORLD_H / 2);
+        // Cached static background grid (1 draw call instead of 35!)
+        ctx.drawImage(bgCache, 0, 0);
 
         // Bases
         sim.bases.forEach(b => {
             ctx.save(); ctx.translate(b.x, b.y);
-            ctx.strokeStyle = b.color; ctx.shadowColor = b.color; ctx.shadowBlur = 16; ctx.lineWidth = 3;
+            ctx.strokeStyle = b.color;
+            if (glow) { ctx.shadowColor = b.color; ctx.shadowBlur = 14; }
+            ctx.lineWidth = 3;
             ctx.fillStyle = '#0c162e';
             ctx.beginPath();
             for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; k ? ctx.lineTo(Math.cos(a) * 38, Math.sin(a) * 38) : ctx.moveTo(Math.cos(a) * 38, Math.sin(a) * 38); }
@@ -1552,7 +1651,9 @@
         sim.orbs.forEach(o => {
             ctx.save(); ctx.translate(o.x, o.y + Math.sin(sim.time * 4 + o.x) * 4);
             ctx.fillStyle = 'rgba(10, 18, 38, 0.9)';
-            ctx.strokeStyle = o.color; ctx.shadowColor = o.color; ctx.shadowBlur = 14; ctx.lineWidth = 2.5;
+            ctx.strokeStyle = o.color;
+            if (glow) { ctx.shadowColor = o.color; ctx.shadowBlur = 12; }
+            ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.shadowBlur = 0;
             ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1578,15 +1679,14 @@
         sim.heroes.forEach((h, idx) => {
             if (h.respawn > 0) return;
             ctx.save(); ctx.translate(h.x, h.y);
-            // Shield aura
             if (h.shield > 0) {
                 ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
                 ctx.beginPath(); ctx.arc(0, 0, 32, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
             }
-            // Wheel body
             ctx.save(); ctx.rotate(h.spin);
             ctx.fillStyle = '#0f172a'; ctx.strokeStyle = h.color;
-            ctx.shadowColor = h.color; ctx.shadowBlur = 16; ctx.lineWidth = 4;
+            if (glow) { ctx.shadowColor = h.color; ctx.shadowBlur = 14; }
+            ctx.lineWidth = 4;
             ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.shadowBlur = 0;
             ctx.strokeStyle = h.furyBuff > 0 ? '#ffe500' : 'rgba(255,255,255,0.45)';
@@ -1596,12 +1696,10 @@
                 ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(19, 0); ctx.stroke();
             }
             ctx.restore();
-            // Center symbol
             ctx.fillStyle = '#fff'; ctx.font = '800 14px Orbitron, sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(idx === 0 ? 'π' : 'Σ', 0, 1);
 
-            // Name & HP bar
             ctx.font = '700 12px Be Vietnam Pro, sans-serif';
             ctx.fillStyle = idx === myIdx ? '#ffe500' : '#fff';
             ctx.fillText(h.name + (idx === myIdx ? ' ★' : ''), 0, -40);
@@ -1612,9 +1710,8 @@
 
         // Projectiles
         sim.projs.forEach(p => {
-            ctx.save(); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+            ctx.fillStyle = p.color;
             ctx.beginPath(); ctx.arc(p.x, p.y, p.kind === 'sin' ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
         });
 
         // Effects

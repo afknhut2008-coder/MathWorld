@@ -402,7 +402,9 @@
     <header class="topbar">
         <a href="index.html#giai-tri" class="brand">⚔️ MATHWORLD <span>ARENA</span></a>
         <div class="top-actions">
-            <button class="pill-btn" id="sfxToggle" type="button">🔊 Âm thanh</button>
+            <button class="pill-btn" id="liteToggle" type="button">🚀 Mượt</button>
+            <button class="pill-btn" id="fsToggle" type="button" title="Toàn màn hình">⛶</button>
+            <button class="pill-btn" id="sfxToggle" type="button">🔊</button>
             <a class="pill-btn" href="game-duel.html" style="border-color:rgba(255,229,0,0.45);color:#ffe500">⚡ Đấu 1v1 Hành Động</a>
             <a class="pill-btn" href="game.html">🎮 Bản Phiêu Lưu</a>
             <a class="pill-btn" href="index.html#giai-tri">🏠 Trang chủ</a>
@@ -1653,10 +1655,32 @@
         }
     });
 
-    // ================== CANVAS RENDERER ==================
+    // ================== CANVAS RENDERER (WITH LITE 60FPS MODE & GRID CACHE) ==================
+    let liteMode = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
+    function updateLiteToggle() { $('liteToggle').textContent = liteMode ? '🚀 Mượt: BẬT' : '✨ Đồ họa: CAO'; }
+    updateLiteToggle();
+    $('liteToggle').addEventListener('click', () => { liteMode = !liteMode; updateLiteToggle(); resizeCanvas(); showToast(liteMode ? '🚀 Chế độ Mượt 60fps!' : '✨ Đồ họa Cao!'); });
+    $('fsToggle').addEventListener('click', () => {
+        if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+        else document.exitFullscreen?.().catch(() => {});
+    });
+
+    const bgCache = document.createElement('canvas');
+    bgCache.width = WORLD_W; bgCache.height = WORLD_H;
+    (function buildBg() {
+        const bx = bgCache.getContext('2d');
+        bx.fillStyle = '#060d1f'; bx.fillRect(0, 0, WORLD_W, WORLD_H);
+        bx.strokeStyle = 'rgba(0, 242, 255, 0.06)'; bx.lineWidth = 1;
+        for (let x = 0; x <= WORLD_W; x += 50) { bx.beginPath(); bx.moveTo(x, 0); bx.lineTo(x, WORLD_H); bx.stroke(); }
+        for (let y = 0; y <= WORLD_H; y += 50) { bx.beginPath(); bx.moveTo(0, y); bx.lineTo(WORLD_W, y); bx.stroke(); }
+        bx.strokeStyle = 'rgba(0, 242, 255, 0.25)'; bx.lineWidth = 2; bx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
+        bx.fillStyle = 'rgba(0, 242, 255, 0.045)'; bx.font = '900 120px Orbitron, sans-serif';
+        bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillText('∑ ∫ π', WORLD_W / 2, WORLD_H / 2);
+    })();
+
     function resizeCanvas() {
         const rect = canvas.parentElement.getBoundingClientRect();
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.max(1, Math.round(rect.width * dpr));
         canvas.height = Math.max(1, Math.round(rect.height * dpr));
     }
@@ -1669,34 +1693,14 @@
         const scale = Math.min(cw / WORLD_W, ch / WORLD_H);
         const ox = (cw - WORLD_W * scale) / 2;
         const oy = (ch - WORLD_H * scale) / 2;
+        const glow = !liteMode;
 
         ctx.save();
         ctx.translate(ox, oy);
         ctx.scale(scale, scale);
 
-        // 1. Cyber math grid background
-        ctx.fillStyle = '#060d1f';
-        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-
-        ctx.strokeStyle = 'rgba(0, 242, 255, 0.06)';
-        ctx.lineWidth = 1;
-        for (let x = 0; x <= WORLD_W; x += 50) {
-            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
-        }
-        for (let y = 0; y <= WORLD_H; y += 50) {
-            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
-        }
-
-        // Arena border
-        ctx.strokeStyle = 'rgba(0, 242, 255, 0.25)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
-
-        // Center math watermark
-        ctx.fillStyle = 'rgba(0, 242, 255, 0.045)';
-        ctx.font = '900 120px Orbitron, sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('∑ ∫ π', WORLD_W / 2, WORLD_H / 2);
+        // 1. Cached cyber math grid background
+        ctx.drawImage(bgCache, 0, 0);
 
         // 2. Attack lane lines between alive enemy bases
         ctx.setLineDash([8, 8]);
@@ -1748,8 +1752,7 @@
             ctx.save();
             ctx.rotate(sim.time * 0.7 * (b.slot % 2 === 0 ? 1 : -1));
             ctx.strokeStyle = b.color;
-            ctx.shadowColor = b.color;
-            ctx.shadowBlur = 16;
+            if (glow) { ctx.shadowColor = b.color; ctx.shadowBlur = 14; }
             ctx.lineWidth = 3;
             ctx.beginPath();
             for (let k = 0; k < 6; k++) {
@@ -1806,8 +1809,7 @@
             ctx.translate(u.x, u.y);
             ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#0f172a';
             ctx.strokeStyle = u.color;
-            ctx.shadowColor = u.color;
-            ctx.shadowBlur = u.type === 'titan' ? 14 : 6;
+            if (glow) { ctx.shadowColor = u.color; ctx.shadowBlur = u.type === 'titan' ? 12 : 5; }
             ctx.lineWidth = u.type === 'titan' ? 3 : 2;
             ctx.beginPath();
             ctx.arc(0, 0, def.r, 0, Math.PI * 2);
@@ -1829,14 +1831,10 @@
 
         // 5. Projectiles
         sim.projectiles.forEach(p => {
-            ctx.save();
             ctx.fillStyle = p.color;
-            ctx.shadowColor = p.color;
-            ctx.shadowBlur = 10;
             ctx.beginPath();
             ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
             ctx.fill();
-            ctx.restore();
         });
 
         // 6. Visual Effects
