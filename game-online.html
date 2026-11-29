@@ -1458,13 +1458,21 @@
             t: Math.round(sim.time * 10) / 10,
             b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '']),
             u: sim.units.map(u => [u.id, u.type, u.owner, u.team, u.color, Math.round(u.x), Math.round(u.y), Math.round(u.hp), u.maxHp, u.hitFlash > 0 ? 1 : 0]),
-            p: sim.projectiles.map(p => [Math.round(p.x), Math.round(p.y), p.color]),
+            p: sim.projectiles.map(p => {
+                const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy) || 1;
+                return [Math.round(p.x), Math.round(p.y), p.color, Math.round((dx / d) * p.speed), Math.round((dy / d) * p.speed)];
+            }),
             e: sim.effects.map(e => [e.kind, Math.round(e.x), Math.round(e.y), e.r || 0, e.text || '', e.color, Math.round(e.life * 100) / 100, e.max])
         };
     }
 
+    let lastSnapAt = 0;
+
     function applyRemoteState(s) {
         if (!sim) sim = { time: 0, bases: [], units: [], projectiles: [], effects: [], ended: false };
+        const now = performance.now();
+        const snapDt = lastSnapAt ? Math.max(0.035, Math.min(0.25, (now - lastSnapAt) / 1000)) : 0.066;
+        lastSnapAt = now;
         sim.time = s.t;
         sim.bases = s.b.map(a => ({
             slot: a[0], name: a[1], color: a[2], team: a[3], x: a[4], y: a[5],
@@ -1475,14 +1483,20 @@
         const prevMap = new Map(sim.units.map(u => [u.id, u]));
         sim.units = s.u.map(a => {
             const old = prevMap.get(a[0]);
+            const prevTx = old && old.rawTx !== undefined ? old.rawTx : a[5];
+            const prevTy = old && old.rawTy !== undefined ? old.rawTy : a[6];
+            let vx = (a[5] - prevTx) / snapDt, vy = (a[6] - prevTy) / snapDt;
+            const sp = Math.hypot(vx, vy);
+            if (sp > 110) { vx = vx / sp * 110; vy = vy / sp * 110; }
             return {
                 id: a[0], type: a[1], owner: a[2], team: a[3], color: a[4],
                 x: old ? old.x : a[5], y: old ? old.y : a[6],
-                tx: a[5], ty: a[6],
+                rawTx: a[5], rawTy: a[6], tx: a[5], ty: a[6],
+                vx, vy, snapAge: 0,
                 hp: a[7], maxHp: a[8], hitFlash: a[9]
             };
         });
-        sim.projectiles = s.p.map(a => ({ x: a[0], y: a[1], color: a[2] }));
+        sim.projectiles = s.p.map(a => ({ x: a[0], y: a[1], color: a[2], vx: a[3] || 0, vy: a[4] || 0 }));
         sim.effects = s.e.map(a => ({ kind: a[0], x: a[1], y: a[2], r: a[3], text: a[4], color: a[5], life: a[6], max: a[7] }));
     }
 
@@ -1528,13 +1542,23 @@
                     broadcast({ type: 'state', s: serializeState() });
                 }
             } else if (!isHost) {
-                // Smooth client interpolation
+                // 60fps velocity dead-reckoning for troops, projectiles & effects
                 sim.units.forEach(u => {
                     if (u.tx !== undefined) {
-                        u.x += (u.tx - u.x) * Math.min(1, dt * 14);
-                        u.y += (u.ty - u.y) * Math.min(1, dt * 14);
+                        if ((u.snapAge || 0) < 0.18) {
+                            u.snapAge = (u.snapAge || 0) + dt;
+                            u.tx += (u.vx || 0) * dt;
+                            u.ty += (u.vy || 0) * dt;
+                        }
+                        u.x += (u.tx - u.x) * Math.min(1, dt * 12);
+                        u.y += (u.ty - u.y) * Math.min(1, dt * 12);
                     }
                 });
+                sim.projectiles.forEach(p => {
+                    p.x += (p.vx || 0) * dt;
+                    p.y += (p.vy || 0) * dt;
+                });
+                sim.effects.forEach(e => { e.life = Math.max(0, e.life - dt); });
             }
             hudAcc += dt;
             if (hudAcc >= 0.1) { hudAcc = 0; updateMatchHUD(); }

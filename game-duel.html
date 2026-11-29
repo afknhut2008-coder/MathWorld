@@ -1516,14 +1516,20 @@
             b: sim.bases.map(b => Math.round(b.hp)),
             h: sim.heroes.map(h => [Math.round(h.x), Math.round(h.y), Math.round(h.angle * 100) / 100, Math.round(h.spin * 10) / 10, Math.round(h.hp), h.lives, Math.round(h.respawn * 10) / 10, Math.floor(h.gold), Math.floor(h.rage), Math.ceil(h.dashCd), Math.ceil(h.sinCd), h.shield, h.speedBuff > 0 ? 1 : 0, h.furyBuff > 0 ? 1 : 0, h.clashWins]),
             u: sim.units.map(u => [u.id, u.owner, u.type, Math.round(u.x), Math.round(u.y), Math.round(u.hp), u.maxHp]),
-            p: sim.projs.map(p => [p.kind, Math.round(p.x), Math.round(p.y), p.color]),
+            p: sim.projs.map(p => [p.kind, Math.round(p.x), Math.round(p.y), p.color, Math.round(Math.cos(p.ang) * p.speed), Math.round(Math.sin(p.ang) * p.speed)]),
             o: sim.orbs.map(o => [o.ico, o.color, Math.round(o.x), Math.round(o.y)]),
             e: sim.effects.map(e => [e.kind, Math.round(e.x), Math.round(e.y), e.r || 0, e.text || '', e.color, Math.round(e.life * 100) / 100, e.max])
         };
     }
 
+    let lastSnapAt = 0;
+
     function applyRemoteState(s) {
         if (!sim) initSim();
+        const now = performance.now();
+        const snapDt = lastSnapAt ? Math.max(0.035, Math.min(0.25, (now - lastSnapAt) / 1000)) : 0.066;
+        lastSnapAt = now;
+
         sim.time = s.t;
         if (s.ct > 0) clashTimer.textContent = `⏱️ ${s.ct.toFixed(1)}s`;
         sim.bases[0].hp = s.b[0]; sim.bases[1].hp = s.b[1];
@@ -1532,7 +1538,14 @@
         s.h.forEach((a, i) => {
             const h = sim.heroes[i];
             if (i === 0) {
-                h.tx = a[0]; h.ty = a[1]; h.angle = a[2]; h.spin = a[3];
+                const prevTx = h.rawTx !== undefined ? h.rawTx : a[0];
+                const prevTy = h.rawTy !== undefined ? h.rawTy : a[1];
+                let evx = (a[0] - prevTx) / snapDt, evy = (a[1] - prevTy) / snapDt;
+                const sp = Math.hypot(evx, evy);
+                if (sp > 320) { evx = evx / sp * 320; evy = evy / sp * 320; }
+                h.rawTx = a[0]; h.rawTy = a[1];
+                h.tx = a[0]; h.ty = a[1]; h.evx = evx; h.evy = evy; h.snapAge = 0;
+                h.angle = a[2]; h.spin = a[3];
             } else if (forced || h.respawn > 0 || a[6] > 0) {
                 // Only snap Guest position on Host knockback or respawn -> ZERO rubber-banding!
                 h.x = a[0]; h.y = a[1];
@@ -1544,13 +1557,19 @@
         const prevUnits = new Map(sim.units.map(u => [u.id, u]));
         sim.units = s.u.map(a => {
             const old = prevUnits.get(a[0]);
+            const prevTx = old && old.rawTx !== undefined ? old.rawTx : a[3];
+            const prevTy = old && old.rawTy !== undefined ? old.rawTy : a[4];
+            let vx = (a[3] - prevTx) / snapDt, vy = (a[4] - prevTy) / snapDt;
+            const sp = Math.hypot(vx, vy);
+            if (sp > 120) { vx = vx / sp * 120; vy = vy / sp * 120; }
             return {
                 id: a[0], owner: a[1], type: a[2], color: COLORS[a[1]],
                 x: old ? old.x : a[3], y: old ? old.y : a[4],
-                tx: a[3], ty: a[4], hp: a[5], maxHp: a[6]
+                rawTx: a[3], rawTy: a[4], tx: a[3], ty: a[4],
+                vx, vy, snapAge: 0, hp: a[5], maxHp: a[6]
             };
         });
-        sim.projs = s.p.map(a => ({ kind: a[0], x: a[1], y: a[2], color: a[3] }));
+        sim.projs = s.p.map(a => ({ kind: a[0], x: a[1], y: a[2], color: a[3], vx: a[4] || 0, vy: a[5] || 0 }));
         sim.orbs = s.o.map(a => ({ ico: a[0], color: a[1], x: a[2], y: a[3] }));
         sim.effects = s.e.map(a => ({ kind: a[0], x: a[1], y: a[2], r: a[3], text: a[4], color: a[5], life: a[6], max: a[7] }));
     }
@@ -1590,7 +1609,7 @@
                 stepSim(dt);
                 if (sim.clash) clashTimer.textContent = `⏱️ ${Math.max(0, sim.clash.timer).toFixed(1)}s`;
                 netAcc += dt;
-                if (!isOffline && netAcc >= 0.066) {
+                if (!isOffline && netAcc >= 0.05) {
                     netAcc = 0;
                     sendNet({ type: 'state', s: serializeState() });
                 }
@@ -1607,18 +1626,34 @@
                         me.y = Math.max(32, Math.min(WORLD_H - 32, me.y + inp.dy * spd * dt));
                     }
                 }
-                // Smooth 60fps interpolation for Host hero & all units
+                // 60fps Velocity Dead-Reckoning for Host hero, troops, projectiles & effects!
                 const enemy = sim.heroes[0];
                 if (enemy && enemy.tx !== undefined) {
-                    enemy.x += (enemy.tx - enemy.x) * Math.min(1, dt * 15);
-                    enemy.y += (enemy.ty - enemy.y) * Math.min(1, dt * 15);
+                    if ((enemy.snapAge || 0) < 0.18) {
+                        enemy.snapAge = (enemy.snapAge || 0) + dt;
+                        enemy.tx = Math.max(32, Math.min(WORLD_W - 32, enemy.tx + (enemy.evx || 0) * dt));
+                        enemy.ty = Math.max(32, Math.min(WORLD_H - 32, enemy.ty + (enemy.evy || 0) * dt));
+                    }
+                    enemy.x += (enemy.tx - enemy.x) * Math.min(1, dt * 12);
+                    enemy.y += (enemy.ty - enemy.y) * Math.min(1, dt * 12);
+                    if (Math.hypot(enemy.evx || 0, enemy.evy || 0) > 15) enemy.spin += dt * 7;
                 }
                 sim.units.forEach(u => {
                     if (u.tx !== undefined) {
-                        u.x += (u.tx - u.x) * Math.min(1, dt * 15);
-                        u.y += (u.ty - u.y) * Math.min(1, dt * 15);
+                        if ((u.snapAge || 0) < 0.18) {
+                            u.snapAge = (u.snapAge || 0) + dt;
+                            u.tx += (u.vx || 0) * dt;
+                            u.ty += (u.vy || 0) * dt;
+                        }
+                        u.x += (u.tx - u.x) * Math.min(1, dt * 12);
+                        u.y += (u.ty - u.y) * Math.min(1, dt * 12);
                     }
                 });
+                sim.projs.forEach(p => {
+                    p.x += (p.vx || 0) * dt;
+                    p.y += (p.vy || 0) * dt;
+                });
+                sim.effects.forEach(e => { e.life = Math.max(0, e.life - dt); });
                 // Send Guest position cleanly at 20Hz while moving
                 inputAcc += dt;
                 if (me && inputAcc >= 0.05) {
