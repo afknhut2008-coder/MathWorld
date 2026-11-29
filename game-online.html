@@ -1674,7 +1674,7 @@
     });
 
     // ================== CANVAS RENDERER (WITH LITE 60FPS MODE & GRID CACHE) ==================
-    let liteMode = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
+    let liteMode = true;
     function updateLiteToggle() { $('liteToggle').textContent = liteMode ? '🚀 Mượt: BẬT' : '✨ Đồ họa: CAO'; }
     updateLiteToggle();
     $('liteToggle').addEventListener('click', () => { liteMode = !liteMode; updateLiteToggle(); resizeCanvas(); showToast(liteMode ? '🚀 Chế độ Mượt 60fps!' : '✨ Đồ họa Cao!'); });

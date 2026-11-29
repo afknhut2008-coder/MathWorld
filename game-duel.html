@@ -299,16 +299,24 @@
             .action-dock { padding: 5px 8px; justify-content: center; }
         }
         @media (orientation: portrait) and (max-width: 768px) {
-            .duel-hud { font-size: 0.68rem; gap: 4px; }
-            .p-hud-row { gap: 4px; font-size: 0.66rem; }
-            .hp-bar-wrap { height: 7px; }
-            .action-dock { padding: 5px 6px max(6px, env(safe-area-inset-bottom, 6px)); gap: 4px; }
-            .act-btn { padding: 7px 8px; font-size: 0.68rem; }
-            .gold-tag { font-size: 0.74rem; padding: 4px 8px; }
-            .mob-circle { width: 52px; height: 52px; font-size: 0.66rem; }
-            .mob-circle.big { width: 62px; height: 62px; }
-            #joyWrap { width: 96px; height: 96px; left: 12px; bottom: 12px; }
-            #mobSkillPad { right: 10px; bottom: 12px; gap: 7px; }
+            body.in-match .topbar { padding: 3px 8px; min-height: 34px; flex-wrap: nowrap; }
+            body.in-match .brand { font-size: 0.72rem; letter-spacing: 0.5px; }
+            body.in-match .brand span { display: none; }
+            body.in-match .pill-btn { padding: 4px 8px; font-size: 0.64rem; }
+            .duel-hud { font-size: 0.66rem; gap: 4px; padding: 3px 8px; }
+            .p-hud-row { gap: 4px; font-size: 0.64rem; }
+            .hp-bar-wrap { height: 6px; }
+            .action-dock {
+                padding: 5px 6px max(18px, env(safe-area-inset-bottom, 18px));
+                gap: 4px; flex-wrap: nowrap; justify-content: space-between;
+            }
+            .act-group { gap: 4px; flex-wrap: nowrap; }
+            .act-btn { padding: 7px 7px; font-size: 0.66rem; white-space: nowrap; }
+            .gold-tag { font-size: 0.72rem; padding: 5px 7px; white-space: nowrap; }
+            .mob-circle { width: 52px; height: 52px; font-size: 0.65rem; }
+            .mob-circle.big { width: 60px; height: 60px; }
+            #joyWrap { width: 92px; height: 92px; left: 10px; bottom: 10px; }
+            #mobSkillPad { right: 8px; bottom: 10px; gap: 6px; }
             .clash-box { padding: 14px 14px; }
             .clash-opt { padding: 14px 8px; font-size: 1.05rem; }
         }
@@ -893,9 +901,8 @@
         return { dx, dy };
     }
 
-    // Mobile performance mode (auto-ON on touch/mobile for locked 60fps)
-    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
-    let liteMode = isTouchDevice;
+    // Performance mode (ON by default on both PC and mobile for locked 60fps)
+    let liteMode = true;
     function vibe(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e) {} }
     function updateLiteBtn() {
         $('liteBtn').textContent = liteMode ? '🚀 Mượt: BẬT' : '✨ Đồ họa: CAO';
@@ -946,7 +953,18 @@
 
     function sendAction(payload) {
         if (isHost) handlePeerMsg(0, { type: 'act', ...payload });
-        else sendNet({ type: 'act', ...payload });
+        else {
+            if (payload.action === 'dash' && sim && sim.heroes[1] && sim.heroes[1].dashCd <= 0 && sim.heroes[1].respawn <= 0) {
+                const me = sim.heroes[1], inp = getMyMoveInput();
+                const ang = Math.hypot(inp.dx, inp.dy) > 0.1 ? Math.atan2(inp.dy, inp.dx) : me.angle;
+                me.x = Math.max(32, Math.min(WORLD_W - 32, me.x + Math.cos(ang) * 115));
+                me.y = Math.max(32, Math.min(WORLD_H - 32, me.y + Math.sin(ang) * 115));
+                me.dashCd = 3.2;
+                sfx.dash();
+                sendNet({ type: 'pos', x: Math.round(me.x), y: Math.round(me.y), ang: Math.round(ang * 100) / 100, spin: Math.round(me.spin * 10) / 10 });
+            }
+            sendNet({ type: 'act', ...payload });
+        }
     }
 
     $('btnDash').addEventListener('click', () => { vibe(18); sendAction({ action: 'dash' }); });
@@ -964,12 +982,17 @@
     let sim = null;
     let rafId = null, lastTick = 0, netAcc = 0, inputAcc = 0;
     let remoteInput = { dx: 0, dy: 0 };
+    let remotePos = null;
+    let guestKnockTimer = 0;
+    let lastForceSeq = 0;
     let localClashLockedUntil = 0;
 
     function initSim() {
+        remotePos = null; guestKnockTimer = 0; lastForceSeq = 0;
         sim = {
             time: 0,
             nextId: 1,
+            forceSeq: 0,
             waveTimer: 2.5,
             orbTimer: 5.5,
             clashCd: 2.0,
@@ -1010,6 +1033,17 @@
 
         if (msg.type === 'input') {
             if (idx === 1) remoteInput = { dx: msg.dx || 0, dy: msg.dy || 0 };
+            return;
+        }
+        if (msg.type === 'pos') {
+            if (idx === 1 && !sim.clash && guestKnockTimer <= 0 && h.respawn <= 0) {
+                remotePos = {
+                    x: Math.max(32, Math.min(WORLD_W - 32, Number(msg.x) || h.x)),
+                    y: Math.max(32, Math.min(WORLD_H - 32, Number(msg.y) || h.y)),
+                    ang: Number(msg.ang) || h.angle,
+                    spin: Number(msg.spin) || h.spin
+                };
+            }
             return;
         }
         if (msg.type === 'clash_ans') {
@@ -1131,6 +1165,9 @@
             loser.vy = Math.sin(ang) * 520;
             winner.vx = -Math.cos(ang) * 180;
             winner.vy = -Math.sin(ang) * 180;
+            guestKnockTimer = 0.55;
+            remotePos = null;
+            sim.forceSeq = (sim.forceSeq || 0) + 1;
 
             sim.shake = 0.35;
             sim.effects.push({ kind: 'bolt', x: loser.x, y: loser.y, color: '#ffe500', life: 0.55, max: 0.55 });
@@ -1243,6 +1280,7 @@
         }
 
         // Update Heroes
+        if (guestKnockTimer > 0) guestKnockTimer = Math.max(0, guestKnockTimer - dt);
         sim.heroes.forEach((h, idx) => {
             h.gold += 2.2 * dt;
             h.rage = Math.min(100, h.rage + 1.5 * dt);
@@ -1258,25 +1296,34 @@
                     h.x = idx === 0 ? 185 : WORLD_W - 185;
                     h.y = WORLD_H / 2;
                     h.vx = 0; h.vy = 0;
+                    if (idx === 1) { remotePos = null; guestKnockTimer = 0.4; sim.forceSeq = (sim.forceSeq || 0) + 1; }
                     sim.effects.push({ kind: 'ring', x: h.x, y: h.y, r: 50, color: h.color, life: 0.45, max: 0.45 });
                 }
                 return;
             }
 
-            let inp = idx === 0 ? getMyMoveInput() : remoteInput;
-            if (h.isBot) inp = computeBotInput(h);
+            if (idx === 1 && !h.isBot && remotePos && guestKnockTimer <= 0) {
+                h.x += (remotePos.x - h.x) * Math.min(1, dt * 20);
+                h.y += (remotePos.y - h.y) * Math.min(1, dt * 20);
+                h.angle = remotePos.ang;
+                h.spin = remotePos.spin;
+                h.vx = 0; h.vy = 0;
+            } else {
+                let inp = idx === 0 ? getMyMoveInput() : remoteInput;
+                if (h.isBot) inp = computeBotInput(h);
 
-            const spd = h.speedBuff > 0 ? 275 : 195;
-            if (Math.hypot(inp.dx, inp.dy) > 0.08) {
-                h.angle = Math.atan2(inp.dy, inp.dx);
-                h.spin += dt * 7;
+                const spd = h.speedBuff > 0 ? 275 : 195;
+                if (Math.hypot(inp.dx, inp.dy) > 0.08) {
+                    h.angle = Math.atan2(inp.dy, inp.dx);
+                    h.spin += dt * 7;
+                }
+                h.x += (inp.dx * spd + h.vx) * dt;
+                h.y += (inp.dy * spd + h.vy) * dt;
+                h.vx *= Math.pow(0.05, dt);
+                h.vy *= Math.pow(0.05, dt);
+                h.x = Math.max(32, Math.min(WORLD_W - 32, h.x));
+                h.y = Math.max(32, Math.min(WORLD_H - 32, h.y));
             }
-            h.x += (inp.dx * spd + h.vx) * dt;
-            h.y += (inp.dy * spd + h.vy) * dt;
-            h.vx *= Math.pow(0.05, dt);
-            h.vy *= Math.pow(0.05, dt);
-            h.x = Math.max(32, Math.min(WORLD_W - 32, h.x));
-            h.y = Math.max(32, Math.min(WORLD_H - 32, h.y));
 
             // Pickup powerups
             for (let i = sim.orbs.length - 1; i >= 0; i--) {
@@ -1463,6 +1510,7 @@
     function serializeState() {
         return {
             t: Math.round(sim.time * 10) / 10,
+            fs: sim.forceSeq || 0,
             ct: sim.clash ? Math.max(0, Math.round(sim.clash.timer * 10) / 10) : 0,
             b: sim.bases.map(b => Math.round(b.hp)),
             h: sim.heroes.map(h => [Math.round(h.x), Math.round(h.y), Math.round(h.angle * 100) / 100, Math.round(h.spin * 10) / 10, Math.round(h.hp), h.lives, Math.round(h.respawn * 10) / 10, Math.floor(h.gold), Math.floor(h.rage), Math.ceil(h.dashCd), Math.ceil(h.sinCd), h.shield, h.speedBuff > 0 ? 1 : 0, h.furyBuff > 0 ? 1 : 0, h.clashWins]),
@@ -1478,14 +1526,29 @@
         sim.time = s.t;
         if (s.ct > 0) clashTimer.textContent = `⏱️ ${s.ct.toFixed(1)}s`;
         sim.bases[0].hp = s.b[0]; sim.bases[1].hp = s.b[1];
+        const forced = (s.fs || 0) !== lastForceSeq;
+        if (forced) lastForceSeq = s.fs || 0;
         s.h.forEach((a, i) => {
             const h = sim.heroes[i];
-            h.tx = a[0]; h.ty = a[1]; h.angle = a[2]; h.spin = a[3];
+            if (i === 0) {
+                h.tx = a[0]; h.ty = a[1]; h.angle = a[2]; h.spin = a[3];
+            } else if (forced || h.respawn > 0 || a[6] > 0) {
+                // Only snap Guest position on Host knockback or respawn -> ZERO rubber-banding!
+                h.x = a[0]; h.y = a[1];
+            }
             h.hp = a[4]; h.lives = a[5]; h.respawn = a[6];
             h.gold = a[7]; h.rage = a[8]; h.dashCd = a[9]; h.sinCd = a[10];
             h.shield = a[11]; h.speedBuff = a[12]; h.furyBuff = a[13]; h.clashWins = a[14];
         });
-        sim.units = s.u.map(a => ({ id: a[0], owner: a[1], type: a[2], color: COLORS[a[1]], x: a[3], y: a[4], hp: a[5], maxHp: a[6] }));
+        const prevUnits = new Map(sim.units.map(u => [u.id, u]));
+        sim.units = s.u.map(a => {
+            const old = prevUnits.get(a[0]);
+            return {
+                id: a[0], owner: a[1], type: a[2], color: COLORS[a[1]],
+                x: old ? old.x : a[3], y: old ? old.y : a[4],
+                tx: a[3], ty: a[4], hp: a[5], maxHp: a[6]
+            };
+        });
         sim.projs = s.p.map(a => ({ kind: a[0], x: a[1], y: a[2], color: a[3] }));
         sim.orbs = s.o.map(a => ({ ico: a[0], color: a[1], x: a[2], y: a[3] }));
         sim.effects = s.e.map(a => ({ kind: a[0], x: a[1], y: a[2], r: a[3], text: a[4], color: a[5], life: a[6], max: a[7] }));
@@ -1530,38 +1593,39 @@
                     sendNet({ type: 'state', s: serializeState() });
                 }
             } else if (!isHost) {
-                // Client-Side Prediction for ZERO joystick input lag!
+                // Direct 60fps local movement for Guest (ZERO rubber-banding!)
                 const inp = getMyMoveInput();
                 const me = sim.heroes[1];
                 if (me && me.respawn <= 0 && !clashOv.classList.contains('show')) {
                     const spd = me.speedBuff > 0 ? 275 : 195;
                     if (Math.hypot(inp.dx, inp.dy) > 0.08) {
+                        me.angle = Math.atan2(inp.dy, inp.dx);
+                        me.spin += dt * 7;
                         me.x = Math.max(32, Math.min(WORLD_W - 32, me.x + inp.dx * spd * dt));
                         me.y = Math.max(32, Math.min(WORLD_H - 32, me.y + inp.dy * spd * dt));
-                        me.spin += dt * 7;
-                    }
-                    if (me.tx !== undefined) {
-                        const err = Math.hypot(me.tx - me.x, me.ty - me.y);
-                        const blend = err > 70 ? 0.45 : Math.min(1, dt * 6);
-                        me.x += (me.tx - me.x) * blend;
-                        me.y += (me.ty - me.y) * blend;
                     }
                 }
-                // Smooth enemy hero interpolation
+                // Smooth 60fps interpolation for Host hero & all units
                 const enemy = sim.heroes[0];
                 if (enemy && enemy.tx !== undefined) {
-                    enemy.x += (enemy.tx - enemy.x) * Math.min(1, dt * 14);
-                    enemy.y += (enemy.ty - enemy.y) * Math.min(1, dt * 14);
+                    enemy.x += (enemy.tx - enemy.x) * Math.min(1, dt * 15);
+                    enemy.y += (enemy.ty - enemy.y) * Math.min(1, dt * 15);
                 }
-                // Send input immediately on direction change or every 80ms while moving
+                sim.units.forEach(u => {
+                    if (u.tx !== undefined) {
+                        u.x += (u.tx - u.x) * Math.min(1, dt * 15);
+                        u.y += (u.ty - u.y) * Math.min(1, dt * 15);
+                    }
+                });
+                // Send Guest position cleanly at 20Hz while moving
                 inputAcc += dt;
-                const rdx = Math.round(inp.dx * 100) / 100, rdy = Math.round(inp.dy * 100) / 100;
-                const changed = Math.hypot(rdx - lastSentInput.dx, rdy - lastSentInput.dy) > 0.08;
-                const moving = Math.hypot(rdx, rdy) > 0.05;
-                if (changed || (moving && inputAcc >= 0.08)) {
+                if (me && inputAcc >= 0.05) {
                     inputAcc = 0;
-                    lastSentInput = { dx: rdx, dy: rdy };
-                    sendNet({ type: 'input', dx: rdx, dy: rdy });
+                    const moved = Math.hypot(me.x - lastSentInput.dx, me.y - lastSentInput.dy) > 1.5;
+                    if (moved) {
+                        lastSentInput = { dx: me.x, dy: me.y };
+                        sendNet({ type: 'pos', x: Math.round(me.x), y: Math.round(me.y), ang: Math.round(me.angle * 100) / 100, spin: Math.round(me.spin * 10) / 10 });
+                    }
                 }
             }
             updateHUD();
