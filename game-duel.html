@@ -350,19 +350,11 @@
         }
         .auth-user { display: flex; align-items: center; gap: 10px; }
         .auth-av {
-            width: 36px; height: 36px; border-radius: 50%; object-fit: cover;
+            width: 36px; height: 36px; border-radius: 50%;
             background: linear-gradient(135deg, var(--cyan), var(--pink));
-            display: flex; align-items: center; justify-content: center; font-size: 1.1rem; font-weight: 800; color: #020617;
+            display: flex; align-items: center; justify-content: center; font-size: 1.05rem; font-weight: 800; color: #020617;
         }
         .auth-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-        .oauth-btn {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.18);
-            font: 700 0.74rem 'Be Vietnam Pro', sans-serif; cursor: pointer; transition: 0.18s;
-        }
-        .oauth-btn.gg { background: #fff; color: #1e293b; }
-        .oauth-btn.fb { background: #1877f2; color: #fff; border-color: #1877f2; }
-        .oauth-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
 
         .class-grid {
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
@@ -409,7 +401,7 @@
             </div>
 
             <div id="entryPanel">
-                <!-- PROFILE & GOOGLE/FACEBOOK AUTH BAR -->
+                <!-- ACCOUNT BAR (MWAuth) -->
                 <div class="auth-bar">
                     <div class="auth-user">
                         <div class="auth-av" id="authAv">🧮</div>
@@ -418,10 +410,8 @@
                             <div style="font-size:0.7rem;color:#94a3b8" id="authRecord">🏆 0 Thắng · ⚡ 0 Đấu Toán</div>
                         </div>
                     </div>
-                    <div class="auth-btns" id="authBtns">
-                        <button class="oauth-btn gg" id="ggLoginBtn" type="button">G Đăng nhập Google</button>
-                        <button class="oauth-btn fb" id="fbLoginBtn" type="button">f Đăng nhập Facebook</button>
-                        <button class="pill-btn danger" id="logoutBtn" type="button" style="display:none">Đăng xuất</button>
+                    <div class="auth-btns">
+                        <button class="pill-btn" id="openAuthBtn" type="button">🔐 Đăng nhập / Hồ sơ</button>
                     </div>
                 </div>
 
@@ -592,23 +582,6 @@
             </div>
         </div>
     </div>
-
-    <!-- FIREBASE GOOGLE/FB SETUP MODAL -->
-    <div class="modal-bg" id="authHelpModal">
-        <div class="modal-box" style="text-align:left">
-            <h2 style="text-align:center;color:var(--cyan);font-size:1.15rem">🔐 KÍCH HOẠT ĐĂNG NHẬP GOOGLE &amp; FACEBOOK</h2>
-            <p style="font-size:0.8rem;color:#cbd5e1;line-height:1.6">
-                Code đăng nhập <b>Google &amp; Facebook (Firebase Auth)</b> đã được tích hợp sẵn trong trang này! Để chạy thật trên tên miền GitHub Pages của bạn, chỉ cần 3 bước miễn phí:
-            </p>
-            <ol style="font-size:0.78rem;color:#94a3b8;line-height:1.65;padding-left:18px">
-                <li>Vào <b>console.firebase.google.com</b> → Tạo dự án miễn phí → Bật <b>Authentication</b> (Google &amp; Facebook) → Thêm domain <code>afknhut2008-coder.github.io</code> vào <i>Authorized domains</i>.</li>
-                <li>Vào <b>Project Settings → Web App</b> → copy đoạn <code>firebaseConfig</code>.</li>
-                <li>Dán vào biến <code>FIREBASE_CONFIG</code> ở đầu script của file <code>game-duel.html</code> là xong!</li>
-            </ol>
-            <p style="font-size:0.76rem;color:var(--green)">💡 Hiện tại hồ sơ &amp; thành tích Thắng/Thua của bạn vẫn đang được tự động lưu trên máy!</p>
-            <button class="btn btn-primary" id="closeAuthHelp" type="button">👍 ĐÃ HIỂU — CHƠI NGAY</button>
-        </div>
-    </div>
 </div>
 
 <script>
@@ -644,36 +617,19 @@
     let myClass = 'sin';
     try { const sc = localStorage.getItem('mwDuelClass'); if (sc && CLASSES[sc]) myClass = sc; } catch(e) {}
 
-    // 🔐 FIREBASE AUTH CONFIG (Dán firebaseConfig thật của bạn vào đây để bật Google & Facebook OAuth!)
-    const FIREBASE_CONFIG = null; // VD: { apiKey: "...", authDomain: "...", projectId: "...", appId: "..." }
-
-    let userProfile = { name: '', photo: '', provider: 'guest', wins: 0, clashes: 0 };
-    try {
-        const saved = JSON.parse(localStorage.getItem('mwDuelProfile') || '{}');
-        userProfile = { ...userProfile, ...saved };
-    } catch(e) {}
-    function saveProfile() {
-        try { localStorage.setItem('mwDuelProfile', JSON.stringify(userProfile)); } catch(e) {}
-        renderAuthBar();
-    }
     function renderAuthBar() {
         const av = document.getElementById('authAv');
         const nm = document.getElementById('authName');
         const rec = document.getElementById('authRecord');
+        const btn = document.getElementById('openAuthBtn');
         if (!av || !nm || !rec) return;
-        const dispName = userProfile.name || (document.getElementById('nameInp')?.value || '').trim() || 'Khách MathWorld';
-        nm.textContent = dispName + (userProfile.provider === 'google' ? ' (Google)' : userProfile.provider === 'facebook' ? ' (Facebook)' : '');
-        rec.textContent = `🏆 ${userProfile.wins || 0} Thắng · ⚡ ${userProfile.clashes || 0} Thắng Đấu Toán`;
-        if (userProfile.photo) {
-            av.innerHTML = `<img src="${userProfile.photo}" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`;
-        } else {
-            av.textContent = CLASSES[myClass]?.sym || '🧮';
-        }
-        const logged = userProfile.provider === 'google' || userProfile.provider === 'facebook';
-        const gg = document.getElementById('ggLoginBtn'), fb = document.getElementById('fbLoginBtn'), lo = document.getElementById('logoutBtn');
-        if (gg) gg.style.display = logged ? 'none' : 'inline-flex';
-        if (fb) fb.style.display = logged ? 'none' : 'inline-flex';
-        if (lo) lo.style.display = logged ? 'inline-flex' : 'none';
+        const acc = window.MWAuth ? MWAuth.get() : {};
+        const lv = window.MWAuth ? MWAuth.getLevel() : 1;
+        const disp = acc.name || (document.getElementById('nameInp')?.value || '').trim() || 'Khách MathWorld';
+        nm.textContent = acc.username ? `${disp} · Lv.${lv}` : disp;
+        rec.textContent = `🏆 ${acc.stats?.duelWins || 0} Thắng · ⚡ ${acc.stats?.duelClashes || 0} Thắng Đấu Toán`;
+        av.textContent = CLASSES[myClass]?.sym || '🧮';
+        if (btn) btn.textContent = acc.username ? '👤 Hồ sơ & Lịch sử' : '🔐 Đăng nhập / Tạo TK';
     }
 
     // ================== AUDIO ==================
@@ -756,7 +712,7 @@
     const clashOv = $('clashOv'), clashQ = $('clashQ'), clashOpts = $('clashOpts'), clashTimer = $('clashTimer'), clashHint = $('clashHint');
     const toastEl = $('toast'), resultModal = $('resultModal'), leaveMatchBtn = $('leaveMatchBtn');
 
-    try { nameInp.value = userProfile.name || localStorage.getItem('mwArenaName') || ''; } catch(e) {}
+    try { nameInp.value = (window.MWAuth && MWAuth.get().name) || localStorage.getItem('mwArenaName') || ''; } catch(e) {}
     const urlRoom = new URLSearchParams(location.search).get('room');
     if (urlRoom) codeInp.value = urlRoom.replace(/\D/g, '').slice(0, 6);
 
@@ -781,44 +737,14 @@
     }
     renderClassGrid();
     renderAuthBar();
-    nameInp.addEventListener('input', () => { userProfile.name = nameInp.value.trim().slice(0, 16); renderAuthBar(); });
-
-    // Sync with unified MWAuth from homepage (auth.js)
-    function syncFromMWAuth() {
-        if (!window.MWAuth) return;
-        const acc = MWAuth.get();
-        if (acc.name) { userProfile.name = acc.name; if (!nameInp.value) nameInp.value = acc.name; }
-        userProfile.photo = acc.photo || '';
-        userProfile.provider = acc.provider || 'guest';
-        userProfile.wins = acc.stats?.duelWins || userProfile.wins || 0;
-        userProfile.clashes = acc.stats?.duelClashes || userProfile.clashes || 0;
-        renderAuthBar();
+    nameInp.addEventListener('input', renderAuthBar);
+    $('openAuthBtn').addEventListener('click', () => window.MWAuth && MWAuth.openModal());
+    if (window.MWAuth) {
+        MWAuth.onChange(acc => {
+            if (acc.name) nameInp.value = acc.name;
+            renderAuthBar();
+        });
     }
-    if (window.MWAuth) { syncFromMWAuth(); MWAuth.onChange(syncFromMWAuth); }
-
-    // Google & Facebook OAuth via shared MWAuth (auth.js)
-    async function triggerSocialLogin(providerName) {
-        if (window.MWAuth) {
-            const r = await MWAuth.login(providerName);
-            if (r.ok) {
-                syncFromMWAuth();
-                setStatus(entryStatus, `✅ Đăng nhập ${providerName === 'google' ? 'Google' : 'Facebook'} thành công!`, 'ok');
-            } else if (r.error) {
-                setStatus(entryStatus, '❌ Lỗi đăng nhập: ' + r.error, 'err');
-            }
-            return;
-        }
-        $('authHelpModal').classList.add('show');
-    }
-    $('ggLoginBtn').addEventListener('click', () => triggerSocialLogin('google'));
-    $('fbLoginBtn').addEventListener('click', () => triggerSocialLogin('facebook'));
-    $('logoutBtn').addEventListener('click', () => {
-        if (window.MWAuth) MWAuth.logout();
-        userProfile.provider = 'guest'; userProfile.photo = '';
-        saveProfile();
-        setStatus(entryStatus, 'Đã đăng xuất về chế độ Khách.', '');
-    });
-    $('closeAuthHelp').addEventListener('click', () => $('authHelpModal').classList.remove('show'));
 
     function setStatus(el, msg, cls='') { el.textContent = msg; el.className = 'status-msg ' + cls; }
     let toastT = null;
@@ -2407,9 +2333,6 @@
     function showResult(res) {
         const iWon = res.winIdx === myIdx;
         const myClashes = (res.heroes && res.heroes[myIdx]) ? (res.heroes[myIdx].clashWins || 0) : 0;
-        if (iWon) userProfile.wins = (userProfile.wins || 0) + 1;
-        userProfile.clashes = (userProfile.clashes || 0) + myClashes;
-        saveProfile();
         if (window.MWAuth) {
             MWAuth.recordActivity({
                 icon: iWon ? '🏆' : '⚡',
