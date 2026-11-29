@@ -119,11 +119,18 @@ window.MTData = (function () {
         { id:'circ', q:'Hình nào là ĐƯỜNG TRÒN có bán kính R?',    svg: svgShape('<circle cx="50" cy="35" r="24" fill="rgba(0,242,255,0.12)" stroke="#00f2ff" stroke-width="2.6"/><line x1="50" y1="35" x2="74" y2="35" stroke="#ffe500" stroke-width="2.4"/><circle cx="50" cy="35" r="3" fill="#ffe500"/>') }
     ];
 
-    function genVisualQuestion(diff) {
+    const PIE_BANK = [
+        { label: '1/2 (một nửa)',    svg: svgShape('<circle cx="50" cy="35" r="26" fill="rgba(255,255,255,0.08)" stroke="#00f2ff" stroke-width="2"/><path d="M50,35 L50,9 A26,26 0 0,1 50,61 Z" fill="#00f2ff"/>') },
+        { label: '1/4 (một phần tư)',svg: svgShape('<circle cx="50" cy="35" r="26" fill="rgba(255,255,255,0.08)" stroke="#ffe500" stroke-width="2"/><path d="M50,35 L50,9 A26,26 0 0,1 76,35 Z" fill="#ffe500"/>') },
+        { label: '3/4 (ba phần tư)', svg: svgShape('<circle cx="50" cy="35" r="26" fill="rgba(255,255,255,0.08)" stroke="#00ff9d" stroke-width="2"/><path d="M50,35 L50,9 A26,26 0 1,1 24,35 Z" fill="#00ff9d"/>') },
+        { label: '1/3 (một phần ba)',svg: svgShape('<circle cx="50" cy="35" r="26" fill="rgba(255,255,255,0.08)" stroke="#ff2d78" stroke-width="2"/><path d="M50,35 L50,9 A26,26 0 0,1 72.5,48 Z" fill="#ff2d78"/>') }
+    ];
+
+    function genVisualQuestion() {
         const roll = Math.random();
 
-        // 1. ĐỒ THỊ HÀM SỐ TRỰC QUAN (4 đáp án là 4 hình vẽ SVG!) — 30%
-        if (roll < 0.30) {
+        // 1. ĐỒ THỊ HÀM SỐ TRỰC QUAN (4 hình SVG!) — 24%
+        if (roll < 0.24) {
             const picked = GRAPH_BANK.slice().sort(() => Math.random() - 0.5).slice(0, 4);
             const target = picked[ri(0, 3)];
             return {
@@ -133,8 +140,8 @@ window.MTData = (function () {
             };
         }
 
-        // 2. HÌNH HỌC TRỰC QUAN (4 đáp án là 4 hình vẽ SVG!) — 22%
-        if (roll < 0.52) {
+        // 2. HÌNH HỌC TRỰC QUAN (4 hình SVG!) — 16%
+        if (roll < 0.40) {
             const picked = SHAPE_BANK.slice().sort(() => Math.random() - 0.5).slice(0, 4);
             const target = picked[ri(0, 3)];
             return {
@@ -144,8 +151,19 @@ window.MTData = (function () {
             };
         }
 
-        // 3. TỌA ĐỘ GÓC PHẦN TƯ TRỰC QUAN (Vẽ điểm trên trục Oxy!) — 16%
-        if (roll < 0.68) {
+        // 3. PHÂN SỐ BIỂU ĐỒ TRÒN TRỰC QUAN (4 hình SVG!) — 12%
+        if (roll < 0.52) {
+            const picked = PIE_BANK.slice().sort(() => Math.random() - 0.5);
+            const target = picked[ri(0, 3)];
+            return {
+                q: `🥧 Hình tròn nào tô màu đúng phân số ${target.label}?`,
+                isVisual: true,
+                opts: picked.map(p => ({ html: p.svg, ok: p === target }))
+            };
+        }
+
+        // 4. TỌA ĐỘ GÓC PHẦN TƯ TRỰC QUAN (Vẽ điểm trên trục Oxy!) — 12%
+        if (roll < 0.64) {
             const quads = [
                 { name: 'Góc phần tư I (+, +)',   px: 72, py: 18 },
                 { name: 'Góc phần tư II (−, +)',  px: 28, py: 18 },
@@ -162,32 +180,53 @@ window.MTData = (function () {
                 <text x="${target.px + 9}" y="${target.py + 3}" fill="#ffe500" font-size="10" font-weight="bold">M</text>
             `);
             return {
-                q: `🧭 Điểm M (chấm vàng) nằm ở đâu?`,
+                q: `🧭 Điểm M (chấm vàng) nằm ở góc phần tư nào?`,
                 qHtml: qSvg,
                 isVisual: false,
                 opts: quads.map(qd => ({ text: qd.name, ok: qd === target }))
             };
         }
 
-        // 4. PHẢN XẠ IQ / QUY LUẬT / SO SÁNH NHANH / CÔNG THỨC — 32%
+        // 5. PHẢN XẠ TÍNH NHANH ĐỘNG (+ − × ÷ ^ √) — 14%
+        if (roll < 0.78) {
+            const k = ri(0, 4);
+            let q = '', ans = 0;
+            if (k === 0) { const a = ri(12, 55), b = ri(11, 49); ans = a + b; q = `⚡ Tính nhanh: ${a} + ${b} = ?`; }
+            else if (k === 1) { const a = ri(4, 15), b = ri(3, 12); ans = a * b; q = `⚡ Tính nhanh: ${a} × ${b} = ?`; }
+            else if (k === 2) { const a = ri(2, 9); ans = a * a; q = `⚡ Bình phương: ${a}² = ?`; }
+            else if (k === 3) { ans = ri(4, 15); q = `⚡ Căn bậc 2: √${ans * ans} = ?`; }
+            else { const b = ri(3, 12); ans = ri(3, 14); q = `⚡ Chia nhanh: ${b * ans} ÷ ${b} = ?`; }
+            const set = new Set([ans]);
+            while (set.size < 4) { const c = ans + (Math.random() > 0.5 ? 1 : -1) * ri(1, 7); if (c > 0 && c !== ans) set.add(c); }
+            return { q, isVisual: false, opts: Array.from(set).sort(() => Math.random() - 0.5).map(v => ({ text: String(v), ok: v === ans })) };
+        }
+
+        // 6. KHO PHẢN XẠ IQ / QUY LUẬT / ĐỒNG HỒ / XÁC SUẤT / GIẢI TÍCH — 22%
         const quickPool = [
             { q: '⚡ Số nào LỚN NHẤT?', opts: ['2⁵ (32)', '5² (25)', '3³ (27)', '√625 (25)'], ansIdx: 0 },
             { q: '⚡ Số nào là SỐ NGUYÊN TỐ?', opts: ['29', '27', '33', '39'], ansIdx: 0 },
-            { q: '⚡ Tam giác vuông có 2 cạnh góc vuông 3 và 4. Cạnh huyền = ?', opts: ['5', '6', '7', '√7'], ansIdx: 0 },
-            { q: '⚡ Quy luật Fibonacci: 1, 1, 2, 3, 5, 8, ?', opts: ['13', '11', '12', '15'], ansIdx: 0 },
-            { q: '⚡ Quy luật lũy thừa: 2, 4, 8, 16, ?', opts: ['32', '24', '30', '64'], ansIdx: 0 },
+            { q: '⚡ Tam giác vuông có 2 cạnh 3 và 4 → Cạnh huyền = ?', opts: ['5', '6', '7', '√7'], ansIdx: 0 },
+            { q: '⚡ Dãy Fibonacci: 1, 1, 2, 3, 5, 8, ?', opts: ['13', '11', '12', '15'], ansIdx: 0 },
+            { q: '⚡ Quy luật: 2, 4, 8, 16, ?', opts: ['32', '24', '30', '64'], ansIdx: 0 },
+            { q: '⚡ Quy luật: 3, 6, 12, 24, ?', opts: ['48', '36', '42', '50'], ansIdx: 0 },
             { q: '⚡ Biểu thức nào luôn bằng 1?', opts: ['sin²x + cos²x', 'sin(x) + cos(x)', 'log(100)', '2¹ − 0!'], ansIdx: 0 },
             { q: '⚡ Tổng 3 góc trong một tam giác luôn bằng?', opts: ['180°', '90°', '270°', '360°'], ansIdx: 0 },
+            { q: '⚡ Đồng hồ chỉ đúng 3:00 — hai kim tạo góc?', opts: ['90°', '60°', '120°', '45°'], ansIdx: 0 },
+            { q: '⚡ Đồng hồ chỉ đúng 6:00 — hai kim tạo góc?', opts: ['180°', '90°', '120°', '360°'], ansIdx: 0 },
+            { q: '⚡ Tung 1 đồng xu công bằng, xác suất ra mặt Ngửa là?', opts: ['50% (1/2)', '25% (1/4)', '75% (3/4)', '100%'], ansIdx: 0 },
+            { q: '⚡ Tung 1 xúc xắc 6 mặt, xác suất ra số Chẵn là?', opts: ['1/2', '1/3', '1/6', '2/3'], ansIdx: 0 },
             { q: '⚡ Số chính phương tiếp theo: 4, 9, 16, 25, ?', opts: ['36', '30', '35', '49'], ansIdx: 0 },
             { q: '⚡ Giá trị của 0! (không giai thừa) bằng?', opts: ['1', '0', '∞', 'Không xác định'], ansIdx: 0 },
             { q: '⚡ Diện tích hình tròn bán kính R là?', opts: ['πR²', '2πR', 'πR', '4πR²'], ansIdx: 0 },
             { q: '⚡ Đạo hàm của sin(x) là?', opts: ['cos(x)', '−cos(x)', '−sin(x)', 'tan(x)'], ansIdx: 0 },
+            { q: '⚡ Đạo hàm của cos(x) là?', opts: ['−sin(x)', 'sin(x)', 'tan(x)', '−cos(x)'], ansIdx: 0 },
             { q: '⚡ Đạo hàm của eˣ là?', opts: ['eˣ', 'x·eˣ⁻¹', 'ln(x)', '1/x'], ansIdx: 0 },
+            { q: '⚡ Đạo hàm của x³ là?', opts: ['3x²', 'x²', '3x', 'x⁴/4'], ansIdx: 0 },
             { q: '⚡ Giá trị của log₂(16) bằng?', opts: ['4', '8', '2', '3'], ansIdx: 0 },
+            { q: '⚡ Giá trị của log₁₀(1000) bằng?', opts: ['3', '10', '100', '2'], ansIdx: 0 },
             { q: '⚡ ∫₀¹ 2x dx bằng bao nhiêu?', opts: ['1', '2', '0.5', '4'], ansIdx: 0 }
         ];
-        const sliceEnd = diff === 'basic' ? 10 : quickPool.length;
-        const pick = quickPool[ri(0, sliceEnd - 1)];
+        const pick = quickPool[ri(0, quickPool.length - 1)];
         const mapped = pick.opts.map((txt, i) => ({ text: txt, ok: i === pick.ansIdx })).sort(() => Math.random() - 0.5);
         return { q: pick.q, isVisual: false, opts: mapped };
     }

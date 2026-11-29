@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <script src="skins.js"></script>
     <script src="auth.js"></script>
     <style>
         :root {
@@ -460,14 +461,6 @@
                             <label for="nameInp">Tên hiển thị của bạn</label>
                             <input class="inp" id="nameInp" maxlength="16" placeholder="VD: Minh Nhựt 12B2">
                         </div>
-                        <div class="field">
-                            <label for="diffSel">Cấp độ câu hỏi Toán</label>
-                            <select class="sel" id="diffSel">
-                                <option value="basic">🟢 Cơ bản (+ − × ÷ tính nhanh)</option>
-                                <option value="mid" selected>🟡 Nâng cao (+ − × ÷, Lũy thừa, Căn bậc 2)</option>
-                                <option value="pro">🔴 Lớp 12 (Đạo hàm, Tích phân, Logarit, Hỗn hợp)</option>
-                            </select>
-                        </div>
                         <button class="btn btn-primary" id="createRoomBtn" type="button">🌐 TẠO PHÒNG ONLINE (2–4 NGƯỜI)</button>
                         <div style="height:8px"></div>
                         <button class="btn btn-gold" id="soloBotBtn" type="button">🤖 CHƠI THỬ NGAY VỚI BOT (OFFLINE)</button>
@@ -517,20 +510,12 @@
 
                 <div class="slots-grid" id="slotsGrid"></div>
 
-                <div class="lobby-grid" style="margin-bottom:14px">
+                <div style="margin-bottom:14px">
                     <div class="field" style="margin:0">
                         <label for="roomModeSel">Chế độ chiến đấu</label>
                         <select class="sel" id="roomModeSel">
                             <option value="ffa">⚔️ Hỗn chiến tự do (FFA — 2, 3 hoặc 4 người)</option>
                             <option value="2v2">🤝 Đấu đội 2v2 (Trái vs Phải — cần đủ 4 người)</option>
-                        </select>
-                    </div>
-                    <div class="field" style="margin:0">
-                        <label for="roomDiffSel">Độ khó Toán</label>
-                        <select class="sel" id="roomDiffSel">
-                            <option value="basic">🟢 Cơ bản (+ − × ÷)</option>
-                            <option value="mid">🟡 Nâng cao (Lũy thừa, Căn)</option>
-                            <option value="pro">🔴 Lớp 12 (Đạo hàm, Tích phân, Log)</option>
                         </select>
                     </div>
                 </div>
@@ -654,13 +639,8 @@
 
     // ================== MATH GENERATOR ==================
     function ri(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
-    function genQuestion(diff) {
-        const pools = {
-            basic: ['add', 'sub', 'mul', 'div'],
-            mid: ['add', 'sub', 'mul', 'div', 'pow', 'sqrt'],
-            pro: ['mul', 'pow', 'sqrt', 'log', 'deriv', 'integ']
-        };
-        const list = pools[diff] || pools.mid;
+    function genQuestion() {
+        const list = ['add', 'sub', 'mul', 'div', 'pow', 'sqrt', 'log', 'deriv', 'integ'];
         const t = list[ri(0, list.length - 1)];
         let q = '', ans = 0;
         if (t === 'add') { const a = ri(6, 45), b = ri(6, 45); ans = a + b; q = `${a} + ${b} = ?`; }
@@ -834,7 +814,7 @@
                 room = {
                     code: roomCode,
                     mode: 'ffa',
-                    diff: diffSel.value,
+                    diff: 'all',
                     status: 'lobby',
                     players: [{ slot: 0, id: myClientId, name: getMyName(), isBot: false, team: 0, color: PLAYER_COLORS[0] }]
                 };
@@ -958,7 +938,7 @@
         room = {
             code: 'BOT',
             mode: 'ffa',
-            diff: diffSel.value,
+            diff: 'all',
             status: 'lobby',
             players: [
                 { slot: 0, id: 'local', name: getMyName(), isBot: false, team: 0, color: PLAYER_COLORS[0] },
@@ -979,9 +959,7 @@
     function renderRoomUI() {
         roomCodeDisp.textContent = isOffline ? 'OFFLINE' : room.code;
         roomModeSel.value = room.mode;
-        roomDiffSel.value = room.diff;
         roomModeSel.disabled = !isHost;
-        roomDiffSel.disabled = !isHost;
         hostControls.style.display = isHost ? 'flex' : 'none';
         $('copyCodeBtn').style.display = isOffline ? 'none' : 'inline-flex';
         $('copyLinkBtn').style.display = isOffline ? 'none' : 'inline-flex';
@@ -1047,11 +1025,6 @@
         assignTeams();
         broadcast({ type: 'lobby', room });
         renderRoomUI();
-    });
-    roomDiffSel.addEventListener('change', () => {
-        if (!isHost) return;
-        room.diff = roomDiffSel.value;
-        broadcast({ type: 'lobby', room });
     });
 
     $('addBotBtn').addEventListener('click', () => {

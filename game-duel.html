@@ -10,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <script src="skins.js"></script>
     <script src="auth.js"></script>
     <style>
         :root {
@@ -439,14 +440,6 @@
                             <label for="nameInp">Tên của bạn</label>
                             <input class="inp" id="nameInp" maxlength="16" placeholder="VD: Minh Nhựt 12B2">
                         </div>
-                        <div class="field">
-                            <label for="diffSel">Cấp độ câu hỏi Đấu Toán</label>
-                            <select class="sel" id="diffSel">
-                                <option value="basic">🟢 Cơ bản (+ − × ÷ phản xạ nhanh)</option>
-                                <option value="mid" selected>🟡 Nâng cao (+ − × ÷, Lũy thừa, Căn)</option>
-                                <option value="pro">🔴 Lớp 12 (Đạo hàm, Tích phân, Logarit)</option>
-                            </select>
-                        </div>
                         <button class="btn btn-primary" id="createBtn" type="button">🌐 TẠO PHÒNG 1v1 ONLINE</button>
                         <div style="height:8px"></div>
                         <button class="btn btn-cyan" id="botBtn" type="button">🤖 ĐẤU THỬ NGAY VỚI BOT AI</button>
@@ -673,16 +666,24 @@
 
     // ================== MATH GENERATOR ==================
     function ri(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
-    function genQuestion(diff) {
-        const pools = {
-            basic: ['add', 'sub', 'mul', 'div'],
-            mid: ['add', 'sub', 'mul', 'div', 'pow', 'sqrt'],
-            pro: ['mul', 'pow', 'sqrt', 'log', 'deriv', 'integ']
-        };
-        const list = pools[diff] || pools.mid;
+    function genQuestion() {
+        const list = ['add', 'sub', 'mul', 'div', 'pow', 'sqrt', 'log', 'deriv', 'integ', 'quick'];
         const t = list[ri(0, list.length - 1)];
         let q = '', ans = 0;
-        if (t === 'add') { const a = ri(8, 48), b = ri(8, 48); ans = a + b; q = `${a} + ${b} = ?`; }
+        if (t === 'quick') {
+            const qs = [
+                { q: 'Tam giác vuông cạnh 3 & 4 → Huyền = ?', ans: 5 },
+                { q: 'Dãy Fibonacci: 1, 1, 2, 3, 5, 8, ?', ans: 13 },
+                { q: '2, 4, 8, 16, ?', ans: 32 },
+                { q: 'Tổng 3 góc tam giác = ? độ', ans: 180 },
+                { q: '0! (không giai thừa) = ?', ans: 1 },
+                { q: 'Góc kim đồng hồ lúc 3:00 = ? độ', ans: 90 },
+                { q: 'sin²x + cos²x = ?', ans: 1 },
+                { q: 'Số nguyên tố lớn nhất < 30 là ?', ans: 29 }
+            ];
+            const pk = qs[ri(0, qs.length - 1)]; q = pk.q; ans = pk.ans;
+        }
+        else if (t === 'add') { const a = ri(8, 48), b = ri(8, 48); ans = a + b; q = `${a} + ${b} = ?`; }
         else if (t === 'sub') { const a = ri(20, 90), b = ri(6, a - 2); ans = a - b; q = `${a} − ${b} = ?`; }
         else if (t === 'mul') { const a = ri(3, 14), b = ri(3, 12); ans = a * b; q = `${a} × ${b} = ?`; }
         else if (t === 'div') { const b = ri(2, 12); ans = ri(2, 15); q = `${b * ans} ÷ ${b} = ?`; }
@@ -959,7 +960,7 @@
             pubTopic = TOPIC_PREFIX + code + '/h2c';
             client.subscribe(subTopic, err => {
                 if (err) { setStatus(entryStatus, 'Lỗi mở kênh phòng!', 'err'); cleanupNet(); return; }
-                room = { code, diff: diffSel.value, players: [{ name: getMyName(), cls: myClass, isBot: false }] };
+                room = { code, diff: 'all', players: [{ name: getMyName(), cls: myClass, isBot: false }] };
                 openRoomUI();
                 setStatus(roomStatus, '✅ Phòng đã mở (hỗ trợ 4G/WiFi/Điện thoại)! Gửi mã cho bạn bè.', 'ok');
             });
@@ -1051,7 +1052,7 @@
         const botCls = ['sin', 'pi', 'int', 'lim'][ri(0, 3)];
         room = {
             code: 'BOT',
-            diff: diffSel.value,
+            diff: 'all',
             players: [
                 { name: getMyName(), cls: myClass, isBot: false },
                 { name: 'Bot Newton 🤖', cls: botCls, isBot: true }

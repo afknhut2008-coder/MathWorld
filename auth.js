@@ -16,10 +16,15 @@
     };
 
     const STORAGE_KEY = 'mw_user_v2';
+    const DEFAULT_SKIN = { body: 'potato', hair: 'none', shirt: 'none', pants: 'none', set: 'none' };
+    const DEFAULT_OWNED = ['body:potato', 'hair:none', 'shirt:none', 'pants:none', 'set:none'];
     const EMPTY_USER = {
         username: '',
         name: '',
         xp: 0,
+        coins: 150,
+        skin: { ...DEFAULT_SKIN },
+        ownedSkins: [...DEFAULT_OWNED],
         stats: { duelWins: 0, duelClashes: 0, arenaWins: 0, arenaSolved: 0 },
         history: []
     };
@@ -34,6 +39,9 @@
             return {
                 ...EMPTY_USER,
                 ...raw,
+                coins: typeof raw.coins === 'number' ? raw.coins : 150,
+                skin: { ...DEFAULT_SKIN, ...(raw.skin || {}) },
+                ownedSkins: Array.isArray(raw.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...raw.ownedSkins])) : [...DEFAULT_OWNED],
                 stats: { ...EMPTY_USER.stats, ...(raw.stats || {}) },
                 history: Array.isArray(raw.history) ? raw.history.slice(0, 12) : []
             };
@@ -101,6 +109,9 @@
                 const c = snap.data();
                 user.name = c.name || user.name;
                 user.xp = Math.max(user.xp || 0, c.xp || 0);
+                if (typeof c.coins === 'number') user.coins = Math.max(user.coins || 0, c.coins);
+                if (c.skin) user.skin = { ...DEFAULT_SKIN, ...c.skin };
+                if (Array.isArray(c.ownedSkins)) user.ownedSkins = Array.from(new Set([...user.ownedSkins, ...c.ownedSkins]));
                 if (c.stats) {
                     for (const k in EMPTY_USER.stats) {
                         user.stats[k] = Math.max(user.stats[k] || 0, c.stats[k] || 0);
@@ -122,6 +133,9 @@
             await db.setDoc(db.doc(db.fs, 'accounts', user.username), {
                 name: user.name,
                 xp: user.xp,
+                coins: user.coins,
+                skin: user.skin,
+                ownedSkins: user.ownedSkins,
                 stats: user.stats,
                 history: user.history.slice(0, 12),
                 updatedAt: Date.now()
@@ -145,13 +159,16 @@
                 name: disp || uname,
                 passHash,
                 xp: user.username ? 0 : (user.xp || 0),
+                coins: user.username ? 150 : (user.coins || 150),
+                skin: user.username ? { ...DEFAULT_SKIN } : { ...user.skin },
+                ownedSkins: user.username ? [...DEFAULT_OWNED] : [...user.ownedSkins],
                 stats: user.username ? { ...EMPTY_USER.stats } : { ...user.stats },
                 history: user.username ? [] : user.history.slice(0, 12),
                 createdAt: Date.now(),
                 updatedAt: Date.now()
             };
             await db.setDoc(ref, fresh);
-            user = { username: fresh.username, name: fresh.name, xp: fresh.xp, stats: fresh.stats, history: fresh.history };
+            user = { username: fresh.username, name: fresh.name, xp: fresh.xp, coins: fresh.coins, skin: fresh.skin, ownedSkins: fresh.ownedSkins, stats: fresh.stats, history: fresh.history };
             saveLocal();
             notify();
             return { ok: true };
@@ -175,6 +192,9 @@
                 username: uname,
                 name: acc.name || uname,
                 xp: acc.xp || 0,
+                coins: typeof acc.coins === 'number' ? acc.coins : 150,
+                skin: { ...DEFAULT_SKIN, ...(acc.skin || {}) },
+                ownedSkins: Array.isArray(acc.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...acc.ownedSkins])) : [...DEFAULT_OWNED],
                 stats: { ...EMPTY_USER.stats, ...(acc.stats || {}) },
                 history: Array.isArray(acc.history) ? acc.history.slice(0, 12) : []
             };
@@ -194,7 +214,9 @@
 
     function recordActivity(entry) {
         const gain = Number(entry.xp || 0);
+        const coinGain = typeof entry.coins === 'number' ? entry.coins : Math.max(10, Math.round(gain * 0.8));
         user.xp = (user.xp || 0) + gain;
+        user.coins = (user.coins || 0) + coinGain;
         if (entry.statsDelta) {
             for (const [k, v] of Object.entries(entry.statsDelta)) {
                 user.stats[k] = (user.stats[k] || 0) + Number(v || 0);
@@ -204,7 +226,7 @@
         const ts = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')} ${now.getDate()}/${now.getMonth() + 1}`;
         user.history.unshift({
             icon: entry.icon || '🎮',
-            text: entry.text || 'Hoạt động MathWorld',
+            text: `${entry.text || 'Hoạt động'} (+${coinGain}🪙)`,
             xp: gain,
             time: ts
         });
@@ -212,6 +234,25 @@
         saveLocal();
         pushCloud();
         notify();
+    }
+
+    function buyOrEquipSkin(cat, id, price) {
+        const key = `${cat}:${id}`;
+        if (!user.ownedSkins.includes(key)) {
+            if ((user.coins || 0) < price) return { ok: false, error: 'Không đủ Xu! Chơi thêm game để tích Xu nhé.' };
+            user.coins -= price;
+            user.ownedSkins.push(key);
+        }
+        if (cat === 'set') {
+            user.skin.set = id;
+        } else {
+            user.skin.set = 'none'; // switch to custom mix-and-match when picking individual parts
+            user.skin[cat] = id;
+        }
+        saveLocal();
+        pushCloud();
+        notify();
+        return { ok: true };
     }
 
     function getLevel() {
@@ -262,6 +303,15 @@
             .mw-lb-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);font-size:.78rem}
             .mw-lb-row.me{border-color:#00f2ff;background:rgba(0,242,255,.1)}
             .mw-lb-rk{width:26px;font-weight:900;text-align:center;font-family:'JetBrains Mono',monospace}
+            .mw-tabs-3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:12px}
+            .mw-sk-prev{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-radius:16px;background:rgba(2,6,23,.75);border:1px solid rgba(0,242,255,.25);margin-bottom:10px}
+            .mw-sk-cats{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}
+            .mw-sk-cat{padding:6px 2px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#94a3b8;font:700 .64rem 'Be Vietnam Pro',sans-serif;cursor:pointer}
+            .mw-sk-cat.on{background:rgba(0,242,255,.18);border-color:#00f2ff;color:#fff}
+            .mw-sk-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;max-height:220px;overflow-y:auto}
+            .mw-sk-item{padding:8px;border-radius:11px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);cursor:pointer;text-align:left;transition:.15s;color:#e2e8f0}
+            .mw-sk-item.eq{border-color:#00ff9d;background:rgba(0,255,157,.12)}
+            .mw-sk-item:hover{background:rgba(255,255,255,.08)}
         `;
         document.head.appendChild(st);
     }
@@ -278,10 +328,11 @@
                     <button class="mw-auth-x" type="button">✕</button>
                 </div>
 
-                <!-- TOP VIEW SWITCH: ACCOUNT vs LEADERBOARD -->
-                <div class="mw-tabs" style="margin-bottom:12px">
+                <!-- TOP VIEW SWITCH: ACCOUNT / SKINS / LEADERBOARD -->
+                <div class="mw-tabs-3">
                     <button class="mw-tab on" id="mwaViewAcc" type="button">👤 Tài khoản</button>
-                    <button class="mw-tab" id="mwaViewLb" type="button">🏆 Bảng Xếp Hạng</button>
+                    <button class="mw-tab" id="mwaViewSkin" type="button">🎨 Nhân vật</button>
+                    <button class="mw-tab" id="mwaViewLb" type="button">🏆 Top 10</button>
                 </div>
 
                 <div id="mwaAccPane">
@@ -322,6 +373,27 @@
                     <div style="font-size:.74rem;font-weight:700;color:#94a3b8;margin-bottom:6px">🕒 HOẠT ĐỘNG GAME GẦN ĐÂY</div>
                     <div class="mw-hist" id="mwaHist"></div>
                 </div>
+                </div>
+
+                <!-- SKIN WARDROBE PANE (BROTATO CHARACTER CUSTOMIZER) -->
+                <div id="mwaSkinPane" style="display:none">
+                    <div class="mw-sk-prev">
+                        <canvas id="mwaSkinCv" width="96" height="96" style="width:82px;height:82px;flex-shrink:0"></canvas>
+                        <div style="flex:1;min-width:0">
+                            <div style="font-weight:800;font-size:.88rem;color:#fff" id="mwaSkinTitle">Nhân vật của bạn</div>
+                            <div style="font-size:.72rem;color:#94a3b8;margin:2px 0 6px" id="mwaSkinSub">Mua bằng Xu tích từ mọi game!</div>
+                            <div style="display:inline-block;padding:4px 10px;border-radius:99px;background:rgba(255,229,0,.14);border:1px solid rgba(255,229,0,.4);color:#ffe500;font:800 .8rem 'JetBrains Mono',monospace">🪙 <span id="mwaCoins">150</span> Xu</div>
+                        </div>
+                    </div>
+                    <div class="mw-sk-cats">
+                        <button class="mw-sk-cat on" data-cat="set" type="button">🎁 Cả Bộ</button>
+                        <button class="mw-sk-cat" data-cat="body" type="button">🥔 Thân</button>
+                        <button class="mw-sk-cat" data-cat="hair" type="button">💇 Tóc</button>
+                        <button class="mw-sk-cat" data-cat="shirt" type="button">👕 Áo</button>
+                        <button class="mw-sk-cat" data-cat="pants" type="button">👖 Quần</button>
+                    </div>
+                    <div class="mw-sk-grid" id="mwaSkinGrid"></div>
+                    <div class="mw-msg" id="mwaSkinMsg"></div>
                 </div>
 
                 <!-- GLOBAL LEADERBOARD PANE -->
@@ -407,15 +479,72 @@
                 </div>`;
             }).join('');
         }
+        // Skin Wardrobe Renderer (Live Canvas Preview + 44 Items & Sets)
+        let skinCat = 'set', skinRaf = null;
+        function renderSkinPreview() {
+            if (!modalEl.classList.contains('open') || modalEl.querySelector('#mwaSkinPane').style.display === 'none') {
+                skinRaf = null; return;
+            }
+            const cv = modalEl.querySelector('#mwaSkinCv');
+            if (cv && window.MWSkins) {
+                const cx = cv.getContext('2d');
+                cx.clearRect(0, 0, cv.width, cv.height);
+                MWSkins.drawCharacter(cx, 48, 54, 24, user.skin, { time: performance.now() / 1000, moving: true });
+            }
+            skinRaf = requestAnimationFrame(renderSkinPreview);
+        }
+        function renderSkinPane() {
+            modalEl.querySelector('#mwaCoins').textContent = user.coins || 0;
+            const grid = modalEl.querySelector('#mwaSkinGrid');
+            const msg = modalEl.querySelector('#mwaSkinMsg');
+            if (!window.MWSkins) {
+                grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;color:#94a3b8;font-size:.76rem;padding:12px">Đang tải bộ skin...</div>';
+                return;
+            }
+            const map = { set: MWSkins.SETS, body: MWSkins.BODIES, hair: MWSkins.HAIRS, shirt: MWSkins.SHIRTS, pants: MWSkins.PANTS };
+            const list = map[skinCat] || [];
+            const curVal = user.skin[skinCat] || 'none';
+            grid.innerHTML = '';
+            list.forEach(item => {
+                const key = `${skinCat}:${item.id}`;
+                const owned = item.price === 0 || user.ownedSkins.includes(key);
+                const equipped = (skinCat === 'set' ? curVal === item.id : (user.skin.set === 'none' && curVal === item.id));
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'mw-sk-item' + (equipped ? ' eq' : '');
+                const badge = equipped ? '<span style="color:#00ff9d">✓ Đang mặc</span>' : owned ? '<span style="color:#38bdf8">Mặc ngay</span>' : `<span style="color:#ffe500">🪙 ${item.price}</span>`;
+                btn.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:4px"><b style="font-size:.74rem">${item.ico ? item.ico + ' ' : ''}${item.name}</b><small style="font-family:monospace;font-weight:800">${badge}</small></div>${item.desc ? `<div style="font-size:.64rem;color:#94a3b8;margin-top:3px;line-height:1.3">${item.desc}</div>` : ''}`;
+                btn.addEventListener('click', () => {
+                    const r = buyOrEquipSkin(skinCat, item.id, item.price);
+                    msg.className = 'mw-msg ' + (r.ok ? 'ok' : 'err');
+                    msg.textContent = r.ok ? `✅ Đã chọn ${item.name}!` : ('❌ ' + r.error);
+                    renderSkinPane();
+                });
+                grid.appendChild(btn);
+            });
+            if (!skinRaf) skinRaf = requestAnimationFrame(renderSkinPreview);
+        }
+        modalEl.querySelectorAll('.mw-sk-cat').forEach(b => {
+            b.addEventListener('click', () => {
+                skinCat = b.dataset.cat;
+                modalEl.querySelectorAll('.mw-sk-cat').forEach(x => x.classList.toggle('on', x === b));
+                renderSkinPane();
+            });
+        });
+
         modalEl._switchPane = pane => {
-            const isLb = pane === 'lb';
-            modalEl.querySelector('#mwaViewAcc').classList.toggle('on', !isLb);
+            const isLb = pane === 'lb', isSk = pane === 'skin';
+            modalEl.querySelector('#mwaViewAcc').classList.toggle('on', !isLb && !isSk);
+            modalEl.querySelector('#mwaViewSkin').classList.toggle('on', isSk);
             modalEl.querySelector('#mwaViewLb').classList.toggle('on', isLb);
-            modalEl.querySelector('#mwaAccPane').style.display = isLb ? 'none' : 'block';
+            modalEl.querySelector('#mwaAccPane').style.display = (!isLb && !isSk) ? 'block' : 'none';
+            modalEl.querySelector('#mwaSkinPane').style.display = isSk ? 'block' : 'none';
             modalEl.querySelector('#mwaLbPane').style.display = isLb ? 'block' : 'none';
             if (isLb) loadAndRenderLb();
+            if (isSk) renderSkinPane();
         };
         modalEl.querySelector('#mwaViewAcc').addEventListener('click', () => modalEl._switchPane('acc'));
+        modalEl.querySelector('#mwaViewSkin').addEventListener('click', () => modalEl._switchPane('skin'));
         modalEl.querySelector('#mwaViewLb').addEventListener('click', () => modalEl._switchPane('lb'));
         modalEl.querySelectorAll('.mw-lb-tab').forEach(b => {
             b.addEventListener('click', () => {
@@ -453,11 +582,12 @@
     function openModal(pane) {
         ensureModal();
         renderModal();
-        if (modalEl._switchPane) modalEl._switchPane(pane === 'lb' ? 'lb' : 'acc');
+        if (modalEl._switchPane) modalEl._switchPane(pane === 'lb' ? 'lb' : pane === 'skin' ? 'skin' : 'acc');
         modalEl.classList.add('open');
     }
 
     function openLeaderboard() { openModal('lb'); }
+    function openSkins() { openModal('skin'); }
 
     function updateNavWidget() {
         const btn = document.getElementById('mwNavAuthBtn');
@@ -495,8 +625,10 @@
         register,
         logout,
         recordActivity,
+        buyOrEquipSkin,
         openModal,
         openLeaderboard,
+        openSkins,
         mountNavButton,
         onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); }
     };

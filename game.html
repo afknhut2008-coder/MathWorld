@@ -9,6 +9,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
+    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+    <script src="skins.js"></script>
     <script src="auth.js"></script>
     <script src="mathtato-data.js"></script>
     <style>
@@ -275,20 +277,38 @@
             <div style="font:700 0.74rem 'Orbitron',monospace;color:var(--gold);margin-bottom:6px">🎭 CHỌN NHÂN VẬT KHỞI ĐẦU</div>
             <div class="char-grid" id="charGrid"></div>
 
-            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:12px">
-                <select class="sel" id="diffSel">
-                    <option value="basic">🟢 Toán Cơ bản (+ − × ÷)</option>
-                    <option value="mid" selected>🟡 Toán Nâng cao (Lũy thừa, Căn)</option>
-                    <option value="pro">🔴 Toán Lớp 12 (Đạo hàm, Tích phân, Log)</option>
-                </select>
-                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="color:var(--gold)">🏆 Top 10</button>
+            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
+                <button class="btn btn-cyan" type="button" onclick="window.MWAuth && MWAuth.openSkins()" style="padding:8px 14px;font-size:0.76rem">🎨 Tủ Skin Brotato</button>
+                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="padding:8px 14px;font-size:0.76rem;color:var(--gold)">🏆 Bảng Xếp Hạng</button>
+                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openModal()" style="padding:8px 14px;font-size:0.76rem">👤 Tài khoản</button>
             </div>
 
             <div style="display:flex;flex-direction:column;gap:8px">
-                <button class="btn btn-gold" id="playBtn" type="button" style="width:100%;font-size:0.95rem;padding:13px">▶ BẮT ĐẦU SINH TỒN (ĐỢT 1)</button>
+                <button class="btn btn-gold" id="playBtn" type="button" style="width:100%;font-size:0.95rem;padding:13px">▶ CHƠI 1 MÌNH (SOLO — ĐỢT 1)</button>
+
+                <!-- CO-OP 2-4P PANEL -->
+                <div style="background:rgba(0,255,157,0.06);border:1px solid rgba(0,255,157,0.3);border-radius:14px;padding:10px">
+                    <div style="font:800 0.76rem 'Orbitron',monospace;color:var(--green);margin-bottom:8px;text-align:center">🤝 CHƠI CÙNG BẠN BÈ (CO-OP 2–4 NGƯỜI CÙNG ĐÁNH QUÁI)</div>
+                    <div id="coopEntry" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                        <button class="btn btn-cyan" id="coopCreateBtn" type="button" style="padding:9px;font-size:0.74rem">🌐 Tạo phòng Co-op</button>
+                        <div style="display:flex;gap:4px">
+                            <input id="coopCodeInp" maxlength="4" inputmode="numeric" placeholder="Mã 4 số" style="flex:1;min-width:0;padding:8px;border-radius:10px;border:1px solid rgba(0,242,255,0.35);background:#020617;color:#fff;font:700 16px 'JetBrains Mono',monospace;text-align:center">
+                            <button class="btn btn-pink" id="coopJoinBtn" type="button" style="padding:8px 12px;font-size:0.74rem">Vào</button>
+                        </div>
+                    </div>
+                    <div id="coopRoom" style="display:none;text-align:center">
+                        <div style="font-size:0.78rem;color:#cbd5e1;margin-bottom:6px">Mã phòng Co-op: <b id="coopCodeDisp" style="color:var(--gold);font-family:'JetBrains Mono',monospace;font-size:1.1rem;letter-spacing:3px">----</b> · <span id="coopList">1 người</span></div>
+                        <div style="display:flex;gap:6px;justify-content:center">
+                            <button class="btn btn-gold" id="coopStartBtn" type="button" style="padding:8px 14px;font-size:0.76rem">🚀 BẮT ĐẦU CO-OP</button>
+                            <button class="btn btn-ghost" id="coopLeaveBtn" type="button" style="padding:8px 12px;font-size:0.74rem">Rời</button>
+                        </div>
+                    </div>
+                    <div id="coopStatus" style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-top:6px;min-height:16px"></div>
+                </div>
+
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-                    <a class="btn btn-pink" href="game-duel.html" style="text-decoration:none">⚡ Đấu 1v1 Online</a>
-                    <a class="btn btn-cyan" href="game-online.html" style="text-decoration:none">🏰 Đấu Trường 2–4P</a>
+                    <a class="btn btn-pink" href="game-duel.html" style="text-decoration:none">⚡ Đấu 1v1 PvP</a>
+                    <a class="btn btn-ghost" href="game-online.html" style="text-decoration:none">🏰 Đấu Trường 2–4P</a>
                 </div>
             </div>
         </div>
@@ -502,16 +522,119 @@
         return { dx, dy };
     }
 
+    // ================== CO-OP 2-4P MULTIPLAYER (WSS MQTT) ==================
+    const COOP_BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+    const myPeerId = 'mt_' + Math.random().toString(36).slice(2, 9);
+    let coop = { active: false, isHost: false, code: '', mq: null, topic: '', mates: new Map(), netAcc: 0, enemyAcc: 0, nextEid: 1 };
+
+    function getMyDisplayName() {
+        return (window.MWAuth && MWAuth.get().name) || localStorage.getItem('mwArenaName') || ('Khoai ' + ri(10, 99));
+    }
+    function getMySkin() {
+        return (window.MWAuth && MWAuth.get().skin) || (window.MWSkins ? MWSkins.DEFAULT_EQUIP : {});
+    }
+    function coopPub(msg) {
+        if (coop.active && coop.mq && coop.mq.connected && coop.topic) {
+            try { coop.mq.publish(coop.topic, JSON.stringify({ ...msg, from: myPeerId }), { qos: 0 }); } catch(e) {}
+        }
+    }
+    function coopDisconnect() {
+        if (coop.mq) { try { coop.mq.end(true); } catch(e) {} coop.mq = null; }
+        coop.active = false; coop.isHost = false; coop.code = ''; coop.topic = ''; coop.mates.clear();
+        $('coopEntry').style.display = 'grid';
+        $('coopRoom').style.display = 'none';
+        $('coopStatus').textContent = '';
+    }
+    function coopConnect(code, asHost) {
+        if (typeof mqtt === 'undefined') { $('coopStatus').textContent = '❌ Không tải được thư viện mạng!'; return; }
+        coopDisconnect();
+        $('coopStatus').textContent = '⏳ Đang kết nối phòng Co-op...';
+        let idx = 0, done = false;
+        function tryB() {
+            if (done) return;
+            if (idx >= COOP_BROKERS.length) { $('coopStatus').textContent = '❌ Không kết nối được máy chủ Co-op!'; return; }
+            const c = mqtt.connect(COOP_BROKERS[idx++], { clientId: myPeerId + '_' + idx, connectTimeout: 6000, reconnectPeriod: 2000 });
+            const g = setTimeout(() => { if (!done) { try { c.end(true); } catch(e) {} tryB(); } }, 6500);
+            c.on('connect', () => {
+                if (done) { if (coop.topic) c.subscribe(coop.topic); return; }
+                done = true; clearTimeout(g);
+                coop.mq = c; coop.active = true; coop.isHost = asHost; coop.code = code;
+                coop.topic = 'mw/mathtato/coop/' + code;
+                c.subscribe(coop.topic, () => {
+                    $('coopEntry').style.display = 'none';
+                    $('coopRoom').style.display = 'block';
+                    $('coopCodeDisp').textContent = code;
+                    $('coopStartBtn').style.display = asHost ? 'inline-flex' : 'none';
+                    $('coopStatus').textContent = asHost ? '✅ Đã mở phòng! Gửi mã 4 số cho bạn bè cùng vào.' : '✅ Đã vào phòng Co-op! Đợi chủ phòng bấm Bắt đầu...';
+                    coopPub({ type: 'hello', name: getMyDisplayName(), skin: getMySkin() });
+                    updateCoopList();
+                });
+                c.on('message', (tp, buf) => {
+                    if (tp !== coop.topic) return;
+                    let d; try { d = JSON.parse(buf.toString()); } catch(e) { return; }
+                    if (!d || d.from === myPeerId) return;
+                    if (d.type === 'hello') {
+                        coop.mates.set(d.from, { id: d.from, name: d.name || 'Bạn bè', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, weapons: [] });
+                        if (coop.isHost) coopPub({ type: 'roster', name: getMyDisplayName(), skin: getMySkin() });
+                        updateCoopList();
+                    } else if (d.type === 'roster') {
+                        if (!coop.mates.has(d.from)) coop.mates.set(d.from, { id: d.from, name: d.name || 'Chủ phòng', skin: d.skin || {}, x: WORLD_W / 2, y: WORLD_H / 2, tx: WORLD_W / 2, ty: WORLD_H / 2, hp: 100, maxHp: 100, weapons: [] });
+                        updateCoopList();
+                    } else if (d.type === 'start' && !coop.isHost) {
+                        startNewRun(true);
+                    } else if (d.type === 'next_wave' && !coop.isHost) {
+                        $('shopOv').classList.remove('show'); $('levelOv').classList.remove('show');
+                        beginWave(d.wave);
+                    } else if (d.type === 'me') {
+                        let m = coop.mates.get(d.from);
+                        if (!m) { m = { id: d.from, name: d.name || 'Đồng đội', skin: d.skin || {}, x: d.x, y: d.y, tx: d.x, ty: d.y, hp: d.hp, maxHp: d.maxHp, weapons: [] }; coop.mates.set(d.from, m); }
+                        m.tx = d.x; m.ty = d.y; m.hp = d.hp; m.maxHp = d.maxHp; m.moving = d.mv;
+                        if (d.skin) m.skin = d.skin;
+                        if (d.name) m.name = d.name;
+                    } else if (d.type === 'enemies' && !coop.isHost && state.phase === 'wave') {
+                        state.waveTime = d.wt;
+                        const prev = new Map(state.enemies.map(e => [e.eid, e]));
+                        state.enemies = d.list.map(a => {
+                            const old = prev.get(a[0]);
+                            return { eid: a[0], sym: a[1], color: a[2], r: a[3], x: old ? old.x : a[4], y: old ? old.y : a[5], tx: a[4], ty: a[5], hp: a[6], maxHp: a[7], boss: !!a[8], dmg: a[9] || 8, spd: 0, vx: 0, vy: 0, flash: 0 };
+                        });
+                    } else if (d.type === 'hit' && coop.isHost && state.phase === 'wave') {
+                        const en = state.enemies.find(e => e.eid === d.eid);
+                        if (en) hitEnemy(en, d.dmg || 15, !!d.crit, 40, 0);
+                    }
+                });
+            });
+            c.on('error', () => { if (!done) { clearTimeout(g); try { c.end(true); } catch(e) {} tryB(); } });
+        }
+        tryB();
+    }
+    function updateCoopList() {
+        const names = [getMyDisplayName() + ' (Bạn)', ...Array.from(coop.mates.values()).map(m => m.name)];
+        $('coopList').textContent = `${names.length} người: ${names.join(', ')}`;
+    }
+    $('coopCreateBtn').addEventListener('click', () => coopConnect(String(ri(1000, 9999)), true));
+    $('coopJoinBtn').addEventListener('click', () => {
+        const code = ($('coopCodeInp').value || '').replace(/\D/g, '').trim();
+        if (code.length < 4) { $('coopStatus').textContent = 'Nhập đủ mã 4 số!'; return; }
+        coopConnect(code, false);
+    });
+    $('coopLeaveBtn').addEventListener('click', coopDisconnect);
+    $('coopStartBtn').addEventListener('click', () => {
+        if (!coop.isHost) return;
+        coopPub({ type: 'start' });
+        startNewRun(true);
+    });
+
     // ================== GAME STATE ==================
     let state = { phase: 'start', paused: false };
     let rafId = null, lastTick = 0, hudAcc = 0;
 
-    function startNewRun() {
+    function startNewRun(isCoop) {
+        if (!isCoop) coopDisconnect();
         const c = selChar;
         state = {
             phase: 'wave',
             paused: false,
-            diff: $('diffSel').value,
             wave: 1,
             waveTime: 25,
             spawnTimer: 0.6,
@@ -578,18 +701,18 @@
         state.p.hp = state.p.maxHp; // Brotato heals to full at start of each wave!
         state.p.invuln = 0.8;
 
-        // Spawn Boss on Waves 5, 10, 15, 20!
-        if (w % 5 === 0) {
+        if (w % 5 === 0 && (!coop.active || coop.isHost)) {
             const bSym = w === 5 ? 'Ω' : w === 10 ? 'Σ' : w === 15 ? '∫' : '∞';
+            const mult = coop.active ? (1 + coop.mates.size * 0.65) : 1;
             state.enemies.push({
-                boss: true, sym: bSym, color: '#ffe500',
+                eid: coop.nextEid++, boss: true, sym: bSym, color: '#ffe500',
                 x: WORLD_W / 2, y: 120, r: 38,
-                hp: 360 + w * 140, maxHp: 360 + w * 140,
+                hp: Math.round((360 + w * 140) * mult), maxHp: Math.round((360 + w * 140) * mult),
                 spd: 78 + w * 2, dmg: 14 + w, cd: 1.8, vx: 0, vy: 0
             });
             showToast(`👑 BOSS ${bSym} XUẤT HIỆN Ở ĐỢT ${w}!`);
         } else {
-            showToast(`⚔️ ĐỢT ${w} BẮT ĐẦU!`);
+            showToast(coop.active ? `🤝 CO-OP ĐỢT ${w} BẮT ĐẦU!` : `⚔️ ĐỢT ${w} BẮT ĐẦU!`);
         }
         updateHUD();
     }
@@ -620,7 +743,8 @@
             sqrt: { sym: '√', color: '#38bdf8', r: 23, hp: 62 + w * 22, spd: 62 + w * 1.5,  dmg: 11 + Math.floor(w * 1.3) }
         };
         const d = defs[s.kind] || defs.sub;
-        state.enemies.push({ ...d, maxHp: d.hp, x: s.x, y: s.y, vx: 0, vy: 0, flash: 0 });
+        const mult = coop.active ? (1 + coop.mates.size * 0.45) : 1;
+        state.enemies.push({ ...d, eid: coop.nextEid++, hp: Math.round(d.hp * mult), maxHp: Math.round(d.hp * mult), x: s.x, y: s.y, vx: 0, vy: 0, flash: 0 });
     }
 
     // ================== SIMULATION ==================
@@ -644,18 +768,46 @@
         p.x = Math.max(p.r + 8, Math.min(WORLD_W - p.r - 8, p.x + mv.dx * spd * dt));
         p.y = Math.max(p.r + 8, Math.min(WORLD_H - p.r - 8, p.y + mv.dy * spd * dt));
 
-        // Enemy spawn waves
-        state.spawnTimer -= dt;
-        if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < 28 + state.wave * 3) {
-            const batch = Math.min(5, 1 + Math.floor(state.wave / 3));
-            for (let i = 0; i < batch; i++) spawnEnemyMarker();
-            state.spawnTimer = Math.max(0.45, 1.55 - state.wave * 0.055);
+        // Enemy spawn waves (only Host spawns in Co-op!)
+        if (!coop.active || coop.isHost) {
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < 28 + state.wave * 3) {
+                const batch = Math.min(6, 1 + Math.floor(state.wave / 3) + (coop.active ? coop.mates.size : 0));
+                for (let i = 0; i < batch; i++) spawnEnemyMarker();
+                state.spawnTimer = Math.max(0.42, 1.55 - state.wave * 0.055);
+            }
+            for (let i = state.spawns.length - 1; i >= 0; i--) {
+                state.spawns[i].t -= dt;
+                if (state.spawns[i].t <= 0) {
+                    materializeEnemy(state.spawns[i]);
+                    state.spawns.splice(i, 1);
+                }
+            }
         }
-        for (let i = state.spawns.length - 1; i >= 0; i--) {
-            state.spawns[i].t -= dt;
-            if (state.spawns[i].t <= 0) {
-                materializeEnemy(state.spawns[i]);
-                state.spawns.splice(i, 1);
+        // Co-op sync: broadcast my position & interpolate teammates + enemies
+        if (coop.active) {
+            coop.netAcc += dt;
+            if (coop.netAcc >= 0.066) {
+                coop.netAcc = 0;
+                coopPub({ type: 'me', name: getMyDisplayName(), skin: getMySkin(), x: Math.round(p.x), y: Math.round(p.y), hp: Math.round(p.hp), maxHp: p.maxHp, mv: Math.hypot(mv.dx, mv.dy) > 0.05 ? 1 : 0 });
+            }
+            coop.mates.forEach(m => {
+                m.x += (m.tx - m.x) * Math.min(1, dt * 14);
+                m.y += (m.ty - m.y) * Math.min(1, dt * 14);
+            });
+            if (coop.isHost) {
+                coop.enemyAcc += dt;
+                if (coop.enemyAcc >= 0.085) {
+                    coop.enemyAcc = 0;
+                    coopPub({ type: 'enemies', wt: Math.round(state.waveTime * 10) / 10, list: state.enemies.map(e => [e.eid, e.sym, e.color, e.r, Math.round(e.x), Math.round(e.y), Math.round(e.hp), e.maxHp, e.boss ? 1 : 0, e.dmg]) });
+                }
+            } else {
+                state.enemies.forEach(e => {
+                    if (e.tx !== undefined) {
+                        e.x += (e.tx - e.x) * Math.min(1, dt * 12);
+                        e.y += (e.ty - e.y) * Math.min(1, dt * 12);
+                    }
+                });
             }
         }
 
@@ -891,6 +1043,7 @@
 
     function hitEnemy(e, dmg, crit, kb, ang) {
         e.hp -= dmg; e.flash = 0.09;
+        if (coop.active && !coop.isHost && e.eid) coopPub({ type: 'hit', eid: e.eid, dmg, crit });
         if (kb && !e.boss) { e.vx += Math.cos(ang) * kb; e.vy += Math.sin(ang) * kb; }
         state.effects.push({ kind: 'text', x: e.x + ri(-8, 8), y: e.y - e.r, text: crit ? `💥${dmg}` : `${dmg}`, color: crit ? '#ffe500' : '#fff', life: 0.45, max: 0.45 });
     }
@@ -1143,6 +1296,7 @@
     });
     $('nextWaveBtn').addEventListener('click', () => {
         $('shopOv').classList.remove('show');
+        if (coop.active && coop.isHost) coopPub({ type: 'next_wave', wave: state.wave + 1 });
         beginWave(state.wave + 1);
     });
 
@@ -1150,7 +1304,7 @@
     function openMathQuiz(title, cb) {
         const prevPaused = state.paused;
         state.paused = true;
-        const q = genVisualQuestion(state.diff);
+        const q = genVisualQuestion();
         $('mathTitle').textContent = title;
         $('mathQ').textContent = q.q;
         const visEl = $('mathQVis');
@@ -1196,10 +1350,12 @@
             <span class="st-chip">🧠 Giải ${state.solved} câu</span>
         `;
         if (window.MWAuth) {
+            const coins = state.wave * 12 + state.solved * 8 + (victory ? 100 : 0);
             MWAuth.recordActivity({
-                icon: victory ? '🏆' : '🥔',
-                text: `MathTato: Đợt ${state.wave} (${state.kills} quái)`,
-                xp: state.wave * 10 + state.solved * 5,
+                icon: victory ? '🏆' : (coop.active ? '🤝' : '🥔'),
+                text: `${coop.active ? 'Co-op ' : ''}MathTato: Đợt ${state.wave} (${state.kills} quái)`,
+                xp: state.wave * 12 + state.solved * 6,
+                coins,
                 statsDelta: { arenaSolved: state.solved }
             });
         }
@@ -1213,7 +1369,7 @@
         showToast(state.paused ? '⏸ Đã tạm dừng' : '▶ Tiếp tục chiến!');
     }
     $('pauseBtn').addEventListener('click', togglePause);
-    $('playBtn').addEventListener('click', startNewRun);
+    $('playBtn').addEventListener('click', () => startNewRun(false));
     $('retryBtn').addEventListener('click', () => { $('endOv').classList.remove('show'); $('startOv').classList.add('show'); });
 
     // ================== 60FPS RENDERER (SPRITE CACHE + CAMERA FOLLOW) ==================
@@ -1307,15 +1463,34 @@
             }
         });
 
-        // Player (MathTato!)
-        ctx.save(); ctx.translate(p.x, p.y);
-        ctx.fillStyle = p.invuln > 0 && Math.floor(p.invuln * 20) % 2 ? '#ffffff' : '#0f172a';
-        ctx.strokeStyle = p.color; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.font = '900 14px Orbitron, sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(p.sym, 0, 1);
-        ctx.restore();
+        // Co-op Teammates (rendered with their real Brotato Skins!)
+        const nowSec = performance.now() / 1000;
+        if (coop.active) {
+            coop.mates.forEach(m => {
+                if (window.MWSkins) {
+                    MWSkins.drawCharacter(ctx, m.x, m.y, 20, m.skin, { time: nowSec, moving: !!m.moving });
+                }
+                ctx.fillStyle = '#00ff9d'; ctx.font = '700 11px Be Vietnam Pro,sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(m.name, m.x, m.y - 32);
+                ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(m.x - 20, m.y - 26, 40, 4);
+                ctx.fillStyle = '#00ff9d'; ctx.fillRect(m.x - 20, m.y - 26, 40 * Math.max(0, (m.hp || 1) / (m.maxHp || 100)), 4);
+            });
+        }
+
+        // Player (Brotato Custom Skin from MWAuth!)
+        const mvNow = getMoveVec();
+        if (window.MWSkins) {
+            MWSkins.drawCharacter(ctx, p.x, p.y, p.r, getMySkin(), {
+                time: nowSec,
+                moving: Math.hypot(mvNow.dx, mvNow.dy) > 0.05,
+                flash: p.invuln > 0 && Math.floor(p.invuln * 20) % 2
+            });
+        } else {
+            ctx.save(); ctx.translate(p.x, p.y);
+            ctx.fillStyle = '#0f172a'; ctx.strokeStyle = p.color; ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.restore();
+        }
 
         // 6 Orbiting Weapons!
         p.weapons.forEach(w => {
