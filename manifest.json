@@ -1,0 +1,22 @@
+{
+  "name": "MathWorld — Toán Học & Đấu Trường Game",
+  "short_name": "MathWorld",
+  "description": "Khám phá Toán học trực quan, luyện thi trắc nghiệm THPT Quốc Gia và chiến game MathTato, Duel 1v1, Arena 2-4P.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#040814",
+  "theme_color": "#040814",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

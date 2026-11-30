@@ -316,6 +316,10 @@ nav .l-short{display:none}
 }
 @media(prefers-reduced-motion:reduce){body nav::before,body nav::after{animation:none}}
 </style>
+
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#040814">
+    <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
     <div class="home-orb home-orb-1"></div>
@@ -409,6 +413,44 @@ nav .l-short{display:none}
                     <p>Công cụ tính toán có lời giải từng bước cho Xác suất, Tích phân và Hình học Oxyz.</p>
                 </div>
                 <div class="category-grid">
+                <!-- 0. KIỂM TRA TRẮC NGHIỆM ÔN THI THPT -->
+                <div class="category-card" style="border-color:rgba(255,229,0,0.42);box-shadow:0 0 24px rgba(255,229,0,0.08)">
+                    <button class="category-header" onclick="location.href='quiz-thpt.html'">
+                        <span class="category-icon">🎓</span>
+                        <span class="category-title gold">TRẮC NGHIỆM THI THPT</span>
+                    </button>
+                    <div class="category-desc">
+                        Luyện 7 chuyên đề Toán THPT &amp; Thi thử 20 câu chống trùng lặp, có lời giải + thưởng Xu!
+                    </div>
+                    <div class="tool-list">
+                        <button class="tool-item" onclick="location.href='quiz-thpt.html?topic=mock'" style="background:rgba(255,229,0,0.1);color:#ffe500">
+                            <span>🏆</span>
+                            <span class="tool-name"><b>Thi thử Tổng hợp THPT (20 câu)</b></span>
+                            <span class="tool-arrow">→</span>
+                        </button>
+                        <button class="tool-item" onclick="location.href='quiz-thpt.html?topic=hamso'">
+                            <span>📈</span>
+                            <span class="tool-name">Hàm số, Đạo hàm &amp; Mũ–Log</span>
+                            <span class="tool-arrow">→</span>
+                        </button>
+                        <button class="tool-item" onclick="location.href='quiz-thpt.html?topic=tichphan'">
+                            <span>∫</span>
+                            <span class="tool-name">Nguyên hàm &amp; Tích phân</span>
+                            <span class="tool-arrow">→</span>
+                        </button>
+                        <button class="tool-item" onclick="location.href='quiz-thpt.html?topic=oxyz'">
+                            <span>🧭</span>
+                            <span class="tool-name">Không gian &amp; Hình học Oxyz</span>
+                            <span class="tool-arrow">→</span>
+                        </button>
+                        <button class="tool-item" onclick="location.href='quiz-thpt.html?topic=xacsuat'">
+                            <span>🎲</span>
+                            <span class="tool-name">Tổ hợp, Xác suất &amp; Thống kê</span>
+                            <span class="tool-arrow">→</span>
+                        </button>
+                    </div>
+                </div>
+
                 <!-- 1. XÁC SUẤT -->
                 <div class="category-card">
                     <button class="category-header" onclick="goToPage('probability.html')">

@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>Luyện Thi Trắc Nghiệm THPT — MathWorld</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#040814">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script src="auth.js" defer></script>
+    <script src="math-quiz.js" defer></script>
+    <style>
+        :root {
+            --bg: #040814;
+            --card: rgba(10, 18, 38, 0.88);
+            --border: rgba(0, 242, 255, 0.24);
+            --cyan: #00f2ff;
+            --green: #00ff9d;
+            --gold: #ffe500;
+            --pink: #ff2d78;
+            --purple: #bf5fff;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 15% 10%, rgba(0, 242, 255, 0.12), transparent 40%),
+                        radial-gradient(circle at 85% 90%, rgba(191, 95, 255, 0.14), transparent 45%),
+                        var(--bg);
+            color: var(--text);
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+            padding-bottom: 40px;
+        }
+        .topbar {
+            position: sticky; top: 0; z-index: 50;
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            padding: 10px 16px;
+            background: rgba(4, 8, 20, 0.9);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border);
+        }
+        .topbar-left { display: flex; align-items: center; gap: 10px; }
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 12px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.05); color: #e2e8f0;
+            text-decoration: none; font: 700 0.78rem 'Be Vietnam Pro', sans-serif;
+        }
+        .brand {
+            font: 800 0.98rem 'Chakra Petch', sans-serif;
+            color: var(--cyan); letter-spacing: 0.6px;
+        }
+        .wallet-pill {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 11px; border-radius: 99px;
+            background: rgba(255, 229, 0, 0.12);
+            border: 1px solid rgba(255, 229, 0, 0.35);
+            font: 700 0.78rem 'JetBrains Mono', monospace; color: var(--gold);
+        }
+        .wrap { max-width: 960px; margin: 0 auto; padding: 18px 14px; }
+
+        .hero {
+            text-align: center; margin-bottom: 18px;
+            padding: 18px 14px; border-radius: 22px;
+            background: var(--card); border: 1px solid var(--border);
+        }
+        .hero h1 {
+            font: 800 clamp(1.25rem, 4.2vw, 1.8rem) 'Chakra Petch', sans-serif;
+            background: linear-gradient(90deg, var(--cyan), var(--green), var(--gold));
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+        .hero p { color: var(--muted); font-size: 0.84rem; line-height: 1.55; max-width: 620px; margin: 0 auto 14px; }
+        .mock-cta {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            padding: 12px 22px; border-radius: 14px; border: none; cursor: pointer;
+            background: linear-gradient(135deg, var(--gold), #ff8c00);
+            color: #020617; font: 800 0.88rem 'Chakra Petch', sans-serif;
+            box-shadow: 0 8px 24px rgba(255, 229, 0, 0.28);
+            transition: transform 0.15s;
+        }
+        .mock-cta:hover { transform: translateY(-2px); }
+
+        .topic-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 12px;
+        }
+        .t-card {
+            background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 18px; padding: 14px;
+            display: flex; flex-direction: column; gap: 8px;
+            transition: transform 0.18s, border-color 0.18s;
+            cursor: pointer; text-align: left; color: inherit; font: inherit;
+        }
+        .t-card:hover { transform: translateY(-3px); border-color: var(--cyan); }
+        .t-head { display: flex; align-items: center; gap: 10px; }
+        .t-ico {
+            width: 42px; height: 42px; border-radius: 12px;
+            background: rgba(0, 242, 255, 0.1); border: 1px solid rgba(0, 242, 255, 0.28);
+            display: flex; align-items: center; justify-content: center; font-size: 1.35rem; flex-shrink: 0;
+        }
+        .t-name { font: 800 0.94rem 'Chakra Petch', sans-serif; color: #fff; }
+        .t-desc { font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+        .t-foot {
+            margin-top: auto; display: flex; align-items: center; justify-content: space-between;
+            font-size: 0.72rem; color: var(--green); font-weight: 700; padding-top: 4px;
+        }
+
+        /* QUIZ PLAY VIEW */
+        #quizView, #resultView { display: none; }
+        .q-hud {
+            display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+            margin-bottom: 12px; padding: 10px 14px; border-radius: 16px;
+            background: var(--card); border: 1px solid var(--border);
+        }
+        .q-pills { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .pill {
+            padding: 4px 10px; border-radius: 99px; font: 700 0.74rem 'JetBrains Mono', monospace;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12);
+        }
+        .prog-bar {
+            width: 100%; height: 6px; border-radius: 99px;
+            background: rgba(255,255,255,0.08); overflow: hidden; margin-bottom: 14px;
+        }
+        .prog-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, var(--cyan), var(--green));
+            transition: width 0.25s;
+        }
+        .q-box {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 18px 16px;
+        }
+        .q-meta {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            margin-bottom: 10px; font-size: 0.74rem; color: var(--cyan); font-weight: 700;
+        }
+        .q-text {
+            font-size: clamp(0.98rem, 2.8vw, 1.16rem);
+            font-weight: 700; line-height: 1.6; color: #fff; margin-bottom: 16px;
+        }
+        .opts-grid {
+            display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+        }
+        .opt-btn {
+            display: flex; align-items: center; gap: 10px;
+            padding: 13px 14px; border-radius: 14px; cursor: pointer;
+            border: 1.5px solid rgba(255,255,255,0.14);
+            background: rgba(255,255,255,0.04); color: #f8fafc;
+            font: 700 0.92rem 'Be Vietnam Pro', sans-serif; text-align: left;
+            transition: all 0.15s;
+        }
+        .opt-btn:hover:not(:disabled) { border-color: var(--cyan); background: rgba(0, 242, 255, 0.1); }
+        .opt-lbl {
+            width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+            background: rgba(255,255,255,0.09); color: var(--cyan);
+            display: flex; align-items: center; justify-content: center;
+            font: 800 0.78rem 'Chakra Petch', sans-serif;
+        }
+        .opt-btn.ok { border-color: var(--green); background: rgba(0, 255, 157, 0.18); }
+        .opt-btn.ok .opt-lbl { background: var(--green); color: #020617; }
+        .opt-btn.bad { border-color: var(--pink); background: rgba(255, 45, 120, 0.18); }
+        .opt-btn.bad .opt-lbl { background: var(--pink); color: #fff; }
+
+        .exp-box {
+            display: none; margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+            background: rgba(0, 242, 255, 0.08); border: 1px solid rgba(0, 242, 255, 0.3);
+            font-size: 0.84rem; line-height: 1.55; color: #e2e8f0;
+        }
+        .exp-box.show { display: block; }
+        .q-actions {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+            margin-top: 14px; flex-wrap: wrap;
+        }
+        .btn-main {
+            padding: 11px 20px; border-radius: 12px; border: none; cursor: pointer;
+            background: linear-gradient(135deg, var(--cyan), var(--green));
+            color: #020617; font: 800 0.86rem 'Chakra Petch', sans-serif;
+        }
+        .btn-sec {
+            padding: 10px 14px; border-radius: 12px; cursor: pointer;
+            border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05);
+            color: #cbd5e1; font: 700 0.8rem 'Be Vietnam Pro', sans-serif;
+        }
+
+        /* RESULT VIEW */
+        .res-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 22px; padding: 22px 16px; text-align: center;
+        }
+        .res-score {
+            font: 900 2.6rem 'Chakra Petch', sans-serif;
+            color: var(--gold); margin: 8px 0;
+        }
+        .review-list {
+            margin-top: 18px; text-align: left; display: flex; flex-direction: column; gap: 10px;
+            max-height: 420px; overflow-y: auto;
+        }
+        .rev-item {
+            padding: 10px 12px; border-radius: 12px;
+            background: rgba(255,255,255,0.03); border-left: 3px solid var(--green);
+            font-size: 0.8rem; line-height: 1.5;
+        }
+        .rev-item.wrong { border-left-color: var(--pink); }
+
+        @media (max-width: 640px) {
+            .wrap { padding: 12px 10px; }
+            .topic-grid { grid-template-columns: 1fr; gap: 10px; }
+            .opts-grid { grid-template-columns: 1fr; gap: 8px; }
+            .opt-btn { padding: 12px; font-size: 0.88rem; }
+            .q-box { padding: 14px 12px; }
+            .hero { padding: 14px 12px; }
+            .mock-cta { width: 100%; font-size: 0.84rem; }
+        }
+    </style>
+</head>
+<body>
+    <header class="topbar">
+        <div class="topbar-left">
+            <a class="back-btn" href="index.html">← Trang chủ</a>
+            <span class="brand">📝 ÔN THI THPT TOÁN</span>
+        </div>
+        <div class="wallet-pill" id="walletPill">🪙 0</div>
+    </header>
+
+    <main class="wrap">
+        <!-- HOME / TOPIC PICKER -->
+        <section id="homeView">
+            <div class="hero">
+                <h1>🎓 KIỂM TRA TRẮC NGHIỆM TOÁN THPT</h1>
+                <p>Ngân hàng câu hỏi sinh ngẫu nhiên theo tham số với <b>hàng nghìn biến thể chống trùng lặp</b>, có lời giải chi tiết từng bước. Làm đúng nhận ngay <b>+6🪙 Xu & +8 XP</b> vào tài khoản MathWorld!</p>
+                <button class="mock-cta" id="startMockBtn" type="button">🏆 THI THỬ ĐỀ TỔNG HỢP THPT (20 CÂU · 15 PHÚT)</button>
+            </div>
+            <div class="topic-grid" id="topicGrid"></div>
+        </section>
+
+        <!-- QUIZ PLAY -->
+        <section id="quizView">
+            <div class="q-hud">
+                <div class="q-pills">
+                    <span class="pill" id="hudTopic" style="color:var(--cyan)">Chuyên đề</span>
+                    <span class="pill" id="hudProg">Câu 1/10</span>
+                    <span class="pill" id="hudStreak" style="color:var(--gold)">🔥 x0</span>
+                </div>
+                <div class="q-pills">
+                    <span class="pill" id="hudTimer" style="color:var(--green)">⏱️ 00:00</span>
+                    <button class="btn-sec" id="exitQuizBtn" type="button" style="padding:4px 10px;font-size:0.74rem">✕ Thoát</button>
+                </div>
+            </div>
+            <div class="prog-bar"><div class="prog-fill" id="progFill"></div></div>
+
+            <div class="q-box">
+                <div class="q-meta">
+                    <span id="qLevel">Mức độ: Nhận biết</span>
+                    <span id="qReward" style="color:var(--gold)">+6🪙 khi đúng</span>
+                </div>
+                <div class="q-text" id="qText">Đang tải câu hỏi...</div>
+                <div class="opts-grid" id="optsGrid"></div>
+                <div class="exp-box" id="expBox"></div>
+                <div class="q-actions">
+                    <span id="feedbackTxt" style="font-size:0.82rem;font-weight:700"></span>
+                    <button class="btn-main" id="nextBtn" type="button" style="display:none">Câu tiếp theo →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RESULT SUMMARY -->
+        <section id="resultView">
+            <div class="res-card">
+                <div style="font-size:2.4rem" id="resEmoji">🏆</div>
+                <h2 id="resTitle" style="font:800 1.25rem 'Chakra Petch',sans-serif;color:#fff">HOÀN THÀNH BÀI KIỂM TRA!</h2>
+                <div class="res-score" id="resScore">9.0 / 10</div>
+                <div id="resSub" style="font-size:0.86rem;color:var(--muted);margin-bottom:14px"></div>
+                <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+                    <button class="btn-main" id="retryBtn" type="button">🔄 Làm đề mới (không trùng)</button>
+                    <button class="btn-sec" id="backHomeBtn" type="button">📚 Chọn chuyên đề khác</button>
+                </div>
+                <div class="review-list" id="reviewList"></div>
+            </div>
+        </section>
+    </main>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const $ = id => document.getElementById(id);
+    const LBLS = ['A', 'B', 'C', 'D'];
+    let mode = { topic: 'mixed', total: 10, name: 'Tổng hợp THPT', isMock: false };
+    let qs = [], idx = 0, correct = 0, streak = 0, answered = false;
+    let timerId = null, secs = 0, maxSecs = 0;
+
+    function refreshWallet() {
+        const w = $('walletPill');
+        if (!w || !window.MWAuth) return;
+        const u = MWAuth.get();
+        w.textContent = `🪙 ${u.coins || 0} · Lv.${MWAuth.getLevel()}`;
+    }
+    refreshWallet();
+    if (window.MWAuth) MWAuth.onChange(refreshWallet);
+
+    function renderTopics() {
+        const grid = $('topicGrid');
+        if (!grid || !window.MWQuiz) return;
+        grid.innerHTML = '';
+        MWQuiz.THPT_TOPICS.forEach(t => {
+            const c = document.createElement('button');
+            c.type = 'button';
+            c.className = 't-card';
+            c.innerHTML = `
+                <div class="t-head">
+                    <div class="t-ico">${t.ico}</div>
+                    <div>
+                        <div class="t-name">${t.name}</div>
+                        <div class="t-desc">${t.desc}</div>
+                    </div>
+                </div>
+                <div class="t-foot"><span>10 câu ngẫu nhiên · Có lời giải</span><span>Luyện ngay →</span></div>
+            `;
+            c.addEventListener('click', () => startQuiz(t.id, 10, `${t.ico} ${t.name}`, false));
+            grid.appendChild(c);
+        });
+    }
+
+    function fmtTime(s) {
+        const m = String(Math.floor(Math.max(0, s) / 60)).padStart(2, '0');
+        const r = String(Math.max(0, s) % 60).padStart(2, '0');
+        return `${m}:${r}`;
+    }
+
+    function startQuiz(topic, total, name, isMock) {
+        mode = { topic, total, name, isMock };
+        qs = [];
+        for (let i = 0; i < total; i++) {
+            const item = MWQuiz.generateTHPT(topic === 'mixed' ? null : topic);
+            item.chosen = -1;
+            qs.push(item);
+        }
+        idx = 0; correct = 0; streak = 0; answered = false;
+        secs = isMock ? 15 * 60 : 0;
+        maxSecs = secs;
+        $('homeView').style.display = 'none';
+        $('resultView').style.display = 'none';
+        $('quizView').style.display = 'block';
+        $('hudTopic').textContent = name;
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+            if (isMock) {
+                secs--;
+                $('hudTimer').textContent = '⏱️ ' + fmtTime(secs);
+                if (secs <= 0) finishQuiz();
+            } else {
+                secs++;
+                $('hudTimer').textContent = '⏱️ ' + fmtTime(secs);
+            }
+        }, 1000);
+        $('hudTimer').textContent = '⏱️ ' + fmtTime(secs);
+        renderQuestion();
+    }
+
+    function renderQuestion() {
+        const q = qs[idx];
+        answered = false;
+        $('hudProg').textContent = `Câu ${idx + 1}/${qs.length}`;
+        $('hudStreak').textContent = `🔥 x${streak}`;
+        $('progFill').style.width = `${((idx) / qs.length) * 100}%`;
+        $('qLevel').textContent = `Mức độ: ${q.level || 'Thông hiểu'}`;
+        $('qText').textContent = q.q;
+        $('expBox').classList.remove('show');
+        $('expBox').innerHTML = '';
+        $('feedbackTxt').textContent = '';
+        $('nextBtn').style.display = 'none';
+        const grid = $('optsGrid');
+        grid.innerHTML = '';
+        q.opts.forEach((txt, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'opt-btn';
+            b.innerHTML = `<span class="opt-lbl">${LBLS[i]}</span><span>${txt}</span>`;
+            b.addEventListener('click', () => choose(i));
+            grid.appendChild(b);
+        });
+    }
+
+    function choose(i) {
+        if (answered) return;
+        answered = true;
+        const q = qs[idx];
+        q.chosen = i;
+        const ok = (i === q.ansIdx);
+        const btns = $('optsGrid').querySelectorAll('.opt-btn');
+        btns.forEach((b, bi) => {
+            b.disabled = true;
+            if (bi === q.ansIdx) b.classList.add('ok');
+            else if (bi === i && !ok) b.classList.add('bad');
+        });
+        if (ok) {
+            correct++;
+            streak++;
+            $('feedbackTxt').style.color = '#00ff9d';
+            $('feedbackTxt').textContent = `✅ Chính xác! +6🪙 Xu · +8 XP`;
+            if (window.MWAuth) {
+                const u = MWAuth.get();
+                u.coins = (u.coins || 0) + 6;
+                MWAuth.recordActivity({ icon: '📝', text: `Giải đúng câu ${mode.name}`, xp: 8 });
+            }
+        } else {
+            streak = 0;
+            $('feedbackTxt').style.color = '#ff6b9a';
+            $('feedbackTxt').textContent = `❌ Chưa đúng! Đáp án đúng là ${LBLS[q.ansIdx]}: ${q.ans}`;
+        }
+        $('hudStreak').textContent = `🔥 x${streak}`;
+        if (q.exp) {
+            $('expBox').innerHTML = `<b style="color:var(--cyan)">💡 Lời giải chi tiết:</b><br>${q.exp}`;
+            $('expBox').classList.add('show');
+        }
+        $('nextBtn').textContent = idx + 1 >= qs.length ? '📊 Xem kết quả →' : 'Câu tiếp theo →';
+        $('nextBtn').style.display = 'inline-block';
+    }
+
+    function finishQuiz() {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        $('quizView').style.display = 'none';
+        $('resultView').style.display = 'block';
+        const score10 = ((correct / qs.length) * 10).toFixed(1);
+        $('resScore').textContent = `${score10} / 10`;
+        $('resEmoji').textContent = score10 >= 8 ? '🏆' : (score10 >= 5 ? '🌟' : '💪');
+        let bonusTxt = '';
+        if (mode.isMock && Number(score10) >= 8 && window.MWAuth) {
+            const u = MWAuth.get();
+            u.coins = (u.coins || 0) + 40;
+            if (MWAuth.addRP) MWAuth.addRP(18, 'Thi thử THPT ≥ 8.0');
+            MWAuth.recordActivity({ icon: '🎓', text: `Đạt ${score10}/10 Đề Thi Thử THPT`, xp: 45 });
+            bonusTxt = ' · 🎁 Thưởng thêm +40🪙 & +18 RP!';
+        }
+        const elapsed = mode.isMock ? (maxSecs - secs) : secs;
+        $('resSub').textContent = `Đúng ${correct}/${qs.length} câu · Thời gian: ${fmtTime(elapsed)}${bonusTxt}`;
+        const list = $('reviewList');
+        list.innerHTML = qs.map((q, qi) => {
+            const ok = q.chosen === q.ansIdx;
+            return `<div class="rev-item ${ok ? '' : 'wrong'}">
+                <div><b>Câu ${qi + 1}:</b> ${q.q}</div>
+                <div style="color:${ok ? '#00ff9d' : '#ff6b9a'};margin-top:3px">
+                    ${ok ? '✅ Đúng' : `❌ Bạn chọn: ${q.chosen >= 0 ? q.opts[q.chosen] : 'Bỏ trống'}`} · <b>Đáp án: ${q.ans}</b>
+                </div>
+                ${q.exp ? `<div style="color:#94a3b8;margin-top:2px">💡 ${q.exp}</div>` : ''}
+            </div>`;
+        }).join('');
+        refreshWallet();
+    }
+
+    $('nextBtn').addEventListener('click', () => {
+        if (idx + 1 >= qs.length) finishQuiz();
+        else { idx++; renderQuestion(); }
+    });
+    $('exitQuizBtn').addEventListener('click', () => {
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        $('quizView').style.display = 'none';
+        $('homeView').style.display = 'block';
+    });
+    $('backHomeBtn').addEventListener('click', () => {
+        $('resultView').style.display = 'none';
+        $('homeView').style.display = 'block';
+    });
+    $('retryBtn').addEventListener('click', () => startQuiz(mode.topic, mode.total, mode.name, mode.isMock));
+    $('startMockBtn').addEventListener('click', () => startQuiz('mixed', 20, '🏆 Đề Tổng Hợp THPT', true));
+
+    renderTopics();
+
+    // Auto-launch topic if ?topic=xacsuat / tichphan / oxyz / hamso...
+    const qp = new URLSearchParams(location.search).get('topic');
+    if (qp && window.MWQuiz) {
+        const found = MWQuiz.THPT_TOPICS.find(t => t.id === qp);
+        if (found) startQuiz(found.id, 10, `${found.ico} ${found.name}`, false);
+        else if (qp === 'mock') startQuiz('mixed', 20, '🏆 Đề Tổng Hợp THPT', true);
+    }
+});
+</script>
+</body>
+</html>

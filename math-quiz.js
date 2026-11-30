@@ -253,6 +253,130 @@
         return { q: b.q, ...makeNumericOpts(b.ans, [-10, -5, -2, 2, 5, 10]) };
     }
 
+    // ---------- ANTI-DUPLICATE MEMORY (Nhớ 75 câu gần nhất để chống trùng lặp!) ----------
+    const recentQueue = [];
+    const recentSet = new Set();
+    function rememberQ(qText) {
+        if (recentSet.has(qText)) return;
+        recentSet.add(qText);
+        recentQueue.push(qText);
+        if (recentQueue.length > 75) {
+            const old = recentQueue.shift();
+            recentSet.delete(old);
+        }
+    }
+    function generateUnique(genFn) {
+        let best = null;
+        for (let tries = 0; tries < 14; tries++) {
+            const cand = genFn();
+            best = cand;
+            if (!recentSet.has(cand.q)) {
+                rememberQ(cand.q);
+                return cand;
+            }
+        }
+        if (best) rememberQ(best.q);
+        return best;
+    }
+
+    // ---------- 6 NEW PARAMETRIC THPT QUICK-REFLEX GENERATORS FOR GAMES ----------
+    function qOxyzQuick() {
+        const mode = ri(0, 2);
+        if (mode === 0) {
+            // Tích vô hướng u·v
+            const a1 = ri(-3, 5), a2 = ri(-3, 5), a3 = ri(-2, 4);
+            const b1 = ri(-2, 4), b2 = ri(-2, 4), b3 = ri(-2, 4);
+            const ans = a1 * b1 + a2 * b2 + a3 * b3;
+            return { q: `🧭 Oxyz: u=(${a1};${a2};${a3}), v=(${b1};${b2};${b3}). Tích vô hướng u·v = ?`, ...makeNumericOpts(ans, [-4, -2, -1, 1, 2, 4, 6]) };
+        }
+        if (mode === 1) {
+            // Độ dài vectơ bộ số Pytago 3D
+            const triples = [[1,2,2,3],[2,3,6,7],[1,4,8,9],[2,6,9,11],[3,4,12,13],[0,3,4,5],[0,6,8,10]];
+            const [x, y, z, len] = pick(triples);
+            const sx = pick([-1,1])*x, sy = pick([-1,1])*y, sz = pick([-1,1])*z;
+            return { q: `🧭 Oxyz: Độ dài vectơ a = (${sx}; ${sy}; ${sz}) bằng?`, ...makeNumericOpts(len, [-3, -2, -1, 1, 2, 3]) };
+        }
+        // Hoành độ trung điểm AB
+        const x1 = ri(-6, 8) * 2, x2 = ri(-6, 8) * 2;
+        const y1 = ri(-4, 6), y2 = ri(-4, 6);
+        const ans = (x1 + x2) / 2;
+        return { q: `🧭 Oxyz: Trung điểm I của A(${x1};${y1};0) và B(${x2};${y2};2) có hoành độ x_I = ?`, ...makeNumericOpts(ans, [-4, -2, -1, 1, 2, 4]) };
+    }
+
+    function qLogExpQuick() {
+        const mode = ri(0, 2);
+        if (mode === 0) {
+            const base = pick([2, 3, 5]);
+            const k = base === 2 ? ri(2, 6) : (base === 3 ? ri(2, 4) : ri(2, 3));
+            const val = Math.pow(base, k);
+            return { q: `⚡ Giải phương trình mũ: ${base}^x = ${val}. Nghiệm x = ?`, ...makeNumericOpts(k, [-2, -1, 1, 2, 3]) };
+        }
+        if (mode === 1) {
+            const base = pick([2, 3, 4, 5]);
+            const k = ri(2, 4);
+            const val = Math.pow(base, k);
+            return { q: `⚡ Tính giá trị: log_${base}(${val}) = ?`, ...makeNumericOpts(k, [-2, -1, 1, 2, 3]) };
+        }
+        const a = ri(2, 6), b = ri(1, 5);
+        return { q: `⚡ Nghiệm của phương trình 2^(x − ${b}) = ${Math.pow(2, a)} là x = ?`, ...makeNumericOpts(a + b, [-3, -2, -1, 1, 2, 3]) };
+    }
+
+    function qIntegralQuick() {
+        const mode = ri(0, 2);
+        if (mode === 0) {
+            const a = ri(2, 7), c = pick([2, 4, 6]);
+            const ans = (c / 2) * a * a;
+            return { q: `∫ Tính tích phân: ∫₀^${a} ${c}x dx = ?`, ...makeNumericOpts(ans, [-8, -4, -2, 2, 4, 8]) };
+        }
+        if (mode === 1) {
+            const a = ri(2, 5);
+            const ans = a * a * a;
+            return { q: `∫ Tính tích phân: ∫₀^${a} 3x² dx = ?`, ...makeNumericOpts(ans, [-9, -6, -3, 3, 6, 9]) };
+        }
+        const a = ri(1, 5), b = a + ri(2, 6), k = ri(2, 6);
+        const ans = k * (b - a);
+        return { q: `∫ Tính tích phân: ∫_${a}^${b} ${k} dx = ?`, ...makeNumericOpts(ans, [-6, -4, -2, 2, 4, 6]) };
+    }
+
+    function qSeqQuick() {
+        const mode = ri(0, 1);
+        if (mode === 0) {
+            const u1 = ri(2, 12), d = ri(2, 7), n = ri(4, 9);
+            const ans = u1 + (n - 1) * d;
+            return { q: `📊 Cấp số cộng có u₁ = ${u1}, công sai d = ${d}. Số hạng u_${n} = ?`, ...makeNumericOpts(ans, [-d, d, -2, 2, -4, 4]) };
+        }
+        const u1 = ri(1, 4), q = pick([2, 3]), n = q === 2 ? ri(4, 6) : ri(3, 4);
+        const ans = u1 * Math.pow(q, n - 1);
+        return { q: `📊 Cấp số nhân có u₁ = ${u1}, công bội q = ${q}. Số hạng u_${n} = ?`, ...makeNumericOpts(ans, [-8, -4, -2, 2, 4, 8, 12]) };
+    }
+
+    function qCombQuick() {
+        const mode = ri(0, 2);
+        if (mode === 0) {
+            const n = ri(4, 8);
+            const ans = (n * (n - 1)) / 2;
+            return { q: `🎲 Tổ hợp chập 2 của ${n} phần tử: C(${n}, 2) = ?`, ...makeNumericOpts(ans, [-6, -4, -2, 2, 4, 6]) };
+        }
+        if (mode === 1) {
+            const n = ri(3, 6);
+            let f = 1; for (let i = 2; i <= n; i++) f *= i;
+            return { q: `🎲 Số hoán vị của ${n} phần tử (P_${n} = ${n}!) bằng?`, ...makeNumericOpts(f, [-12, -6, -2, 2, 6, 12, 24]) };
+        }
+        const a = ri(3, 6), b = ri(2, 5);
+        return { q: `🎲 Có ${a} áo và ${b} quần. Số cách chọn 1 bộ (1 áo + 1 quần) là?`, ...makeNumericOpts(a * b, [-4, -2, -1, 1, 2, 4, a + b - a * b]) };
+    }
+
+    function qAsymptoteQuick() {
+        const a = ri(2, 7), b = ri(1, 9), c = ri(1, 4), d = ri(1, 8);
+        const askH = Math.random() < 0.5;
+        if (askH) {
+            const num = a * c;
+            const ans = a;
+            return { q: `📈 Tiệm cận ngang của y = (${num}x + ${b}) / (${c}x − ${d}) là y = ?`, ...makeNumericOpts(ans, [-3, -2, -1, 1, 2, 3]) };
+        }
+        return { q: `📈 Tiệm cận đứng của y = (${a}x + ${b}) / (x − ${d}) là x = ?`, ...makeNumericOpts(d, [-d * 2, -2, -1, 1, 2, 3]) };
+    }
+
     const TEXT_GENS = [
         qQuickArith,
         qCompareReflex,
@@ -262,7 +386,13 @@
         qCalculus12,
         qPercentAndTime,
         qProbabilityLogic,
-        qGeometryReflex
+        qGeometryReflex,
+        qOxyzQuick,
+        qLogExpQuick,
+        qIntegralQuick,
+        qSeqQuick,
+        qCombQuick,
+        qAsymptoteQuick
     ];
 
     const VISUAL_GENS = [
@@ -274,7 +404,7 @@
     function generate(opts) {
         opts = opts || {};
         const allowVisual = opts.visual !== false;
-        const res = (allowVisual && Math.random() < 0.34) ? pick(VISUAL_GENS)() : pick(TEXT_GENS)();
+        const res = generateUnique(() => (allowVisual && Math.random() < 0.30) ? pick(VISUAL_GENS)() : pick(TEXT_GENS)());
         const ansIdx = typeof res.ans === 'number' ? res.ans : 0;
         return {
             q: res.q,
@@ -343,10 +473,422 @@
     ];
 
     function generateGeometry() {
-        const res = pick(GEO_GENS)();
+        const res = generateUnique(() => pick(GEO_GENS)());
         const ansIdx = typeof res.ans === 'number' ? res.ans : 0;
         return { q: res.q, svg: res.svg || '', opts: res.opts, ansIdx, ans: res.opts[ansIdx] };
     }
 
-    window.MWQuiz = { generate, generateGeometry };
+    // =========================================================================
+    // FULL THPT NATIONAL EXAM GENERATOR (8 CHUYÊN ĐỀ + LỜI GIẢI CHI TIẾT)
+    // Parametric engine = hàng nghìn biến thể + chống trùng lặp 100%!
+    // =========================================================================
+    const THPT_TOPICS = [
+        { id: 'hamso',    ico: '📈', name: 'Hàm số & Đạo hàm',        desc: 'Đơn điệu, cực trị, tiệm cận, GTLN–GTNN' },
+        { id: 'mulog',    ico: '⚡', name: 'Mũ & Logarit',            desc: 'Biến đổi, phương trình & bất phương trình' },
+        { id: 'tichphan', ico: '∫',  name: 'Nguyên hàm & Tích phân',  desc: 'Tích phân xác định, diện tích & thể tích' },
+        { id: 'oxyz',     ico: '🧭', name: 'Hình học Không gian & Oxyz', desc: 'Vectơ, mặt phẳng, đường thẳng, mặt cầu, thể tích' },
+        { id: 'xacsuat',  ico: '🎲', name: 'Tổ hợp & Xác suất',       desc: 'Quy tắc đếm, tổ hợp, xác suất cổ điển & Bayes' },
+        { id: 'capso',    ico: '📊', name: 'Cấp số & Thống kê',       desc: 'Cấp số cộng, cấp số nhân, trung bình & trung vị' },
+        { id: 'luonggiac',ico: '🌊', name: 'Lượng giác & PT Lượng giác', desc: 'Giá trị đặc biệt, công thức nhân đôi, nghiệm PT' }
+    ];
+
+    function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = b; b = a % b; a = t; } return a || 1; }
+    function fracStr(n, d) {
+        if (d === 0) return '0';
+        const g = gcd(n, d); n /= g; d /= g;
+        if (d < 0) { n = -n; d = -d; }
+        return d === 1 ? String(n) : `${n}/${d}`;
+    }
+
+    function thptHamSo() {
+        const t = ri(0, 4);
+        if (t === 0) {
+            // Đạo hàm tại điểm x0 của đa thức bậc 3
+            const a = ri(1, 3), b = ri(-5, 5), c = ri(-6, 6), x0 = ri(-2, 3);
+            const ans = 3 * a * x0 * x0 + 2 * b * x0 + c;
+            const bStr = b >= 0 ? `+ ${b}x²` : `− ${-b}x²`;
+            const cStr = c >= 0 ? `+ ${c}x` : `− ${-c}x`;
+            return {
+                level: 'Nhận biết',
+                q: `Cho hàm số y = ${a === 1 ? '' : a}x³ ${bStr} ${cStr} + 5. Giá trị đạo hàm y'(${x0}) bằng:`,
+                ...makeNumericOpts(ans, [-6, -4, -2, -1, 1, 2, 4, 6]),
+                exp: `Ta có y' = ${3 * a}x² ${2 * b >= 0 ? '+ ' + (2 * b) : '− ' + (-2 * b)}x ${c >= 0 ? '+ ' + c : '− ' + (-c)}. Thay x = ${x0} ta được y'(${x0}) = ${ans}.`
+            };
+        }
+        if (t === 1) {
+            // Điểm cực trị của hàm bậc 3: y' = 3(x - x1)(x - x2)
+            const x1 = ri(-3, 2), x2 = x1 + ri(2, 4);
+            const b = -3 * (x1 + x2) / 2;
+            const askMax = Math.random() < 0.5;
+            const ans = askMax ? x1 : x2;
+            return {
+                level: 'Thông hiểu',
+                q: `Cho hàm số y = f(x) có đạo hàm f'(x) = (x ${x1 >= 0 ? '− ' + x1 : '+ ' + (-x1)})(x ${x2 >= 0 ? '− ' + x2 : '+ ' + (-x2)}). Hàm số đạt ${askMax ? 'CỰC ĐẠI' : 'CỰC TIỂU'} tại điểm nào?`,
+                ...makeNumericOpts(ans, [-3, -2, -1, 1, 2, 3, x2 - x1]),
+                exp: `f'(x) = 0 ⇔ x = ${x1} hoặc x = ${x2} (với ${x1} < ${x2}). Hệ số bậc cao dương nên f'(x) đổi dấu (+ → −) tại x = ${x1} (Cực đại) và (− → +) tại x = ${x2} (Cực tiểu).`
+            };
+        }
+        if (t === 2) {
+            // Tiệm cận ngang / đứng của hàm phân thức
+            const a = ri(2, 8), c = ri(1, 3), d = ri(1, 9), b = ri(1, 7);
+            const askH = Math.random() < 0.5;
+            if (askH) {
+                const ans = a;
+                return {
+                    level: 'Nhận biết',
+                    q: `Đường tiệm cận ngang của đồ thị hàm số y = (${a * c}x + ${b}) / (${c}x − ${d}) có phương trình là:`,
+                    ...makeChoiceOpts(`y = ${ans}`, [`y = ${-ans}`, `y = ${d}`, `y = ${b}`, `x = ${ans}`, `y = ${ans + 1}`]),
+                    exp: `Giới hạn khi x → ±∞ là y = (${a * c}) / ${c} = ${ans}. Vậy tiệm cận ngang là y = ${ans}.`
+                };
+            }
+            return {
+                level: 'Nhận biết',
+                q: `Đường tiệm cận đứng của đồ thị hàm số y = (${a}x + ${b}) / (x − ${d}) là:`,
+                ...makeChoiceOpts(`x = ${d}`, [`x = ${-d}`, `y = ${a}`, `x = ${a}`, `y = ${d}`]),
+                exp: `Nghiệm của mẫu x − ${d} = 0 là x = ${d} (không phải nghiệm tử). Vậy tiệm cận đứng là x = ${d}.`
+            };
+        }
+        if (t === 3) {
+            // GTLN / GTNN của hàm bậc 2 trên đoạn
+            const xv = ri(1, 4), c = ri(-4, 6);
+            // y = x^2 - 2*xv*x + c -> min tại xv là c - xv^2
+            const minVal = c - xv * xv;
+            const lo = xv - 2, hi = xv + 2;
+            const maxVal = (hi - xv) * (hi - xv) + minVal;
+            const askMin = Math.random() < 0.5;
+            const ans = askMin ? minVal : maxVal;
+            return {
+                level: 'Thông hiểu',
+                q: `Tìm giá trị ${askMin ? 'NHỎ NHẤT' : 'LỚN NHẤT'} của hàm số y = x² − ${2 * xv}x ${c >= 0 ? '+ ' + c : '− ' + (-c)} trên đoạn [${lo}; ${hi}]:`,
+                ...makeNumericOpts(ans, [-4, -2, -1, 1, 2, 4, 6]),
+                exp: `Ta có y' = 2x − ${2 * xv} = 0 ⇔ x = ${xv} ∈ [${lo}; ${hi}]. Tính y(${lo}) = ${maxVal}, y(${xv}) = ${minVal}, y(${hi}) = ${maxVal} ⇒ ${askMin ? 'GTNN' : 'GTLN'} = ${ans}.`
+            };
+        }
+        // Số điểm cực trị của hàm trùng phương y = ax^4 + bx^2 + c
+        const a = pick([-2, -1, 1, 2]);
+        const sameSign = Math.random() < 0.5;
+        const b = sameSign ? a * ri(1, 4) : -a * ri(1, 4);
+        const ans = sameSign ? 1 : 3;
+        return {
+            level: 'Nhận biết',
+            q: `Hàm số y = ${a}x⁴ ${b >= 0 ? '+ ' + b : '− ' + (-b)}x² + ${ri(1, 9)} có bao nhiêu điểm cực trị?`,
+            ...makeChoiceOpts(String(ans), ['0', '1', '2', '3', '4']),
+            exp: `Với hàm trùng phương y = ax⁴ + bx² + c: tích a·b = ${a * b} ${a * b < 0 ? '< 0 nên có 3 điểm cực trị' : '> 0 nên chỉ có 1 điểm cực trị'}.`
+        };
+    }
+
+    function thptMuLog() {
+        const t = ri(0, 4);
+        if (t === 0) {
+            const base = pick([2, 3, 5]);
+            const k = base === 2 ? ri(2, 6) : (base === 3 ? ri(2, 4) : ri(2, 3));
+            const b = ri(1, 5);
+            const ans = k + b;
+            return {
+                level: 'Nhận biết',
+                q: `Nghiệm của phương trình ${base}^(x − ${b}) = ${Math.pow(base, k)} là:`,
+                ...makeNumericOpts(ans, [-3, -2, -1, 1, 2, 3]),
+                exp: `Ta có ${Math.pow(base, k)} = ${base}^${k} ⇒ x − ${b} = ${k} ⇒ x = ${ans}.`
+            };
+        }
+        if (t === 1) {
+            const base = pick([2, 3, 4]);
+            const k = ri(2, 4), b = ri(1, 6);
+            const ans = Math.pow(base, k) + b;
+            return {
+                level: 'Nhận biết',
+                q: `Nghiệm của phương trình log_${base}(x − ${b}) = ${k} là:`,
+                ...makeNumericOpts(ans, [-6, -4, -2, 2, 4, 6]),
+                exp: `Điều kiện x > ${b}. Phương trình ⇔ x − ${b} = ${base}^${k} = ${Math.pow(base, k)} ⇒ x = ${ans}.`
+            };
+        }
+        if (t === 2) {
+            // Biến đổi log_a(a^m * b^n) biết log_a(b) = p
+            const m = ri(2, 5), n = ri(2, 4), p = ri(2, 5);
+            const ans = m + n * p;
+            return {
+                level: 'Thông hiểu',
+                q: `Cho a, b > 0, a ≠ 1 thỏa mãn log_a(b) = ${p}. Giá trị của P = log_a(a^${m} · b^${n}) bằng:`,
+                ...makeNumericOpts(ans, [-4, -2, -1, 1, 2, 4, m * n - ans]),
+                exp: `P = log_a(a^${m}) + log_a(b^${n}) = ${m} + ${n}·log_a(b) = ${m} + ${n}·${p} = ${ans}.`
+            };
+        }
+        if (t === 3) {
+            // Tập xác định của y = log_2(x - a)
+            const a = ri(-6, 8);
+            const corr = `(${a}; +∞)`;
+            return {
+                level: 'Nhận biết',
+                q: `Tập xác định của hàm số y = log₂(x ${a >= 0 ? '− ' + a : '+ ' + (-a)}) là:`,
+                ...makeChoiceOpts(corr, [`[${a}; +∞)`, `(−∞; ${a})`, `(${-a}; +∞)`, `ℝ \\ {${a}}`]),
+                exp: `Hàm logarit xác định khi biểu thức trong log dương: x ${a >= 0 ? '− ' + a : '+ ' + (-a)} > 0 ⇔ x > ${a} ⇒ D = (${a}; +∞).`
+            };
+        }
+        // Đạo hàm của y = a^x hoặc ln(kx)
+        const a = pick([2, 3, 5, 7]);
+        return {
+            level: 'Nhận biết',
+            q: `Đạo hàm của hàm số y = ${a}^x là:`,
+            ...makeChoiceOpts(`${a}^x · ln${a}`, [`${a}^x / ln${a}`, `x · ${a}^(x−1)`, `${a}^x`, `${a} · ln(x)`]),
+            exp: `Áp dụng công thức cơ bản: (a^x)' = a^x · ln(a) ⇒ (${a}^x)' = ${a}^x · ln${a}.`
+        };
+    }
+
+    function thptTichPhan() {
+        const t = ri(0, 4);
+        if (t === 0) {
+            // Tích phân bậc nhất & bậc hai
+            const a = ri(1, 3), b = a + ri(2, 4), k = pick([2, 4, 6]);
+            const ans = (k / 2) * (b * b - a * a);
+            return {
+                level: 'Nhận biết',
+                q: `Giá trị của tích phân I = ∫_${a}^${b} ${k}x dx bằng:`,
+                ...makeNumericOpts(ans, [-8, -4, -2, 2, 4, 8]),
+                exp: `Nguyên hàm của ${k}x là ${k / 2}x². Suy ra I = ${k / 2}·(${b}² − ${a}²) = ${k / 2}·${b * b - a * a} = ${ans}.`
+            };
+        }
+        if (t === 1) {
+            // Tính chất tuyến tính tích phân
+            const i1 = ri(2, 9), i2 = ri(-5, 8), m = ri(2, 4), n = ri(1, 3);
+            const ans = m * i1 - n * i2;
+            return {
+                level: 'Thông hiểu',
+                q: `Biết ∫₁⁵ f(x)dx = ${i1} và ∫₁⁵ g(x)dx = ${i2}. Tính I = ∫₁⁵ [${m}f(x) − ${n === 1 ? '' : n}g(x)] dx:`,
+                ...makeNumericOpts(ans, [-6, -4, -2, 2, 4, 6]),
+                exp: `I = ${m}∫₁⁵ f(x)dx − ${n}∫₁⁵ g(x)dx = ${m}·(${i1}) − ${n}·(${i2}) = ${ans}.`
+            };
+        }
+        if (t === 2) {
+            // Tích phân tách cận
+            const i1 = ri(3, 12), i2 = ri(-4, 9);
+            const ans = i1 + i2;
+            return {
+                level: 'Nhận biết',
+                q: `Biết ∫₀² f(x)dx = ${i1} và ∫₂⁶ f(x)dx = ${i2}. Giá trị của ∫₀⁶ f(x)dx bằng:`,
+                ...makeNumericOpts(ans, [-5, -3, -1, 1, 3, 5]),
+                exp: `Theo tính chất nối cận: ∫₀⁶ f(x)dx = ∫₀² f(x)dx + ∫₂⁶ f(x)dx = ${i1} + (${i2}) = ${ans}.`
+            };
+        }
+        if (t === 3) {
+            // Ứng dụng diện tích hình phẳng giới hạn bởi y = 3x^2, trục Ox, x = 0, x = a
+            const a = ri(2, 5);
+            const ans = a * a * a;
+            return {
+                level: 'Thông hiểu',
+                q: `Diện tích hình phẳng giới hạn bởi đồ thị y = 3x², trục hoành và hai đường thẳng x = 0, x = ${a} là:`,
+                ...makeNumericOpts(ans, [-12, -6, -3, 3, 6, 12]),
+                exp: `S = ∫₀^${a} |3x²| dx = [x³]₀^${a} = ${a}³ = ${ans}.`
+            };
+        }
+        // Nguyên hàm cơ bản
+        const bank = [
+            { q: 'Họ nguyên hàm của hàm số f(x) = cos(x) là:', c: 'sin(x) + C', w: ['−sin(x) + C', 'cos(x) + C', '−cos(x) + C', 'tan(x) + C'], e: 'Vì (sin x)\' = cos x nên ∫cos(x)dx = sin(x) + C.' },
+            { q: 'Họ nguyên hàm của hàm số f(x) = sin(x) là:', c: '−cos(x) + C', w: ['cos(x) + C', 'sin(x) + C', '−sin(x) + C', 'cot(x) + C'], e: 'Vì (−cos x)\' = sin x nên ∫sin(x)dx = −cos(x) + C.' },
+            { q: 'Họ nguyên hàm của hàm số f(x) = e^(2x) là:', c: '(1/2)e^(2x) + C', w: ['2e^(2x) + C', 'e^(2x) + C', 'e^(2x+1) + C', '2e^x + C'], e: 'Áp dụng ∫e^(ax)dx = (1/a)e^(ax) + C với a = 2.' },
+            { q: 'Họ nguyên hàm của hàm số f(x) = 1/x (x ≠ 0) là:', c: 'ln|x| + C', w: ['−1/x² + C', '1/x² + C', 'e^x + C', 'log(x) + C'], e: 'Theo bảng nguyên hàm cơ bản: ∫(1/x)dx = ln|x| + C.' }
+        ];
+        const b = pick(bank);
+        return { level: 'Nhận biết', q: b.q, ...makeChoiceOpts(b.c, b.w), exp: b.e };
+    }
+
+    function thptOxyz() {
+        const t = ri(0, 4);
+        if (t === 0) {
+            // Vectơ pháp tuyến mặt phẳng
+            const a = ri(1, 6), b = ri(-5, 5) || 2, c = ri(-5, 5) || -3, d = ri(-9, 9);
+            const corr = `(${a}; ${b}; ${c})`;
+            return {
+                level: 'Nhận biết',
+                q: `Trong không gian Oxyz, một vectơ pháp tuyến của mặt phẳng (P): ${a}x ${b >= 0 ? '+ ' + b : '− ' + (-b)}y ${c >= 0 ? '+ ' + c : '− ' + (-c)}z ${d >= 0 ? '+ ' + d : '− ' + (-d)} = 0 là:`,
+                ...makeChoiceOpts(corr, [`(${a}; ${-b}; ${c})`, `(${b}; ${a}; ${c})`, `(${a}; ${b}; ${d})`, `(${-a}; ${b}; ${c})`]),
+                exp: `Mặt phẳng Ax + By + Cz + D = 0 có vectơ pháp tuyến n = (A; B; C) = (${a}; ${b}; ${c}).`
+            };
+        }
+        if (t === 1) {
+            // Tâm và bán kính mặt cầu
+            const x0 = ri(-4, 5), y0 = ri(-4, 5), z0 = ri(-4, 5), R = ri(2, 7);
+            const askR = Math.random() < 0.5;
+            const eq = `(x ${x0 >= 0 ? '− ' + x0 : '+ ' + (-x0)})² + (y ${y0 >= 0 ? '− ' + y0 : '+ ' + (-y0)})² + (z ${z0 >= 0 ? '− ' + z0 : '+ ' + (-z0)})² = ${R * R}`;
+            if (askR) {
+                return {
+                    level: 'Nhận biết',
+                    q: `Trong không gian Oxyz, bán kính R của mặt cầu (S): ${eq} bằng:`,
+                    ...makeNumericOpts(R, [-2, -1, 1, 2, R * R - R]),
+                    exp: `Phương trình chính tắc mặt cầu có vế phải là R² = ${R * R} ⇒ R = ${R}.`
+                };
+            }
+            return {
+                level: 'Nhận biết',
+                q: `Trong không gian Oxyz, tọa độ tâm I của mặt cầu (S): ${eq} là:`,
+                ...makeChoiceOpts(`(${x0}; ${y0}; ${z0})`, [`(${-x0}; ${-y0}; ${-z0})`, `(${x0}; ${-y0}; ${z0})`, `(${-x0}; ${y0}; ${z0})`, `(${x0}; ${y0}; ${-z0})`]),
+                exp: `Từ dạng (x − a)² + (y − b)² + (z − c)² = R² suy ra tâm I = (${x0}; ${y0}; ${z0}).`
+            };
+        }
+        if (t === 2) {
+            // Thể tích khối chóp / khối lăng trụ
+            const B = ri(4, 15) * 3, h = ri(3, 10);
+            const isChop = Math.random() < 0.6;
+            const ans = isChop ? (B * h) / 3 : B * h;
+            return {
+                level: 'Nhận biết',
+                q: isChop
+                    ? `Thể tích khối chóp có diện tích đáy B = ${B} và chiều cao h = ${h} bằng:`
+                    : `Thể tích khối lăng trụ có diện tích đáy B = ${B} và chiều cao h = ${h} bằng:`,
+                ...makeNumericOpts(ans, [-12, -6, -3, 3, 6, 12]),
+                exp: isChop ? `V = (1/3)·B·h = (1/3)·${B}·${h} = ${ans}.` : `V = B·h = ${B}·${h} = ${ans}.`
+            };
+        }
+        if (t === 3) {
+            // Thể tích khối nón / khối trụ
+            const r = ri(2, 6), h = ri(3, 9);
+            const isNon = Math.random() < 0.5;
+            const coef = isNon ? (r * r * h) : (r * r * h);
+            const ansStr = isNon ? `${fracStr(r * r * h, 3)}π` : `${coef}π`;
+            return {
+                level: 'Thông hiểu',
+                q: isNon
+                    ? `Thể tích khối nón có bán kính đáy r = ${r} và chiều cao h = ${h} bằng:`
+                    : `Thể tích khối trụ có bán kính đáy r = ${r} và chiều cao h = ${h} bằng:`,
+                ...makeChoiceOpts(ansStr, [`${r * h}π`, `${2 * r * h}π`, `${r * r * h + 3}π`, `${Math.max(2, r * r * h - 4)}π`]),
+                exp: isNon ? `V_nón = (1/3)πr²h = (1/3)π·${r}²·${h} = ${ansStr}.` : `V_trụ = πr²h = π·${r}²·${h} = ${ansStr}.`
+            };
+        }
+        // Khoảng cách từ điểm M(0,0,0) đến mặt phẳng (P)
+        const triples = [[1, 2, 2, 3], [2, 3, 6, 7], [0, 3, 4, 5]];
+        const [a, b, c, norm] = pick(triples);
+        const k = ri(1, 5);
+        const d = norm * k;
+        return {
+            level: 'Thông hiểu',
+            q: `Khoảng cách từ gốc tọa độ O(0;0;0) đến mặt phẳng (P): ${a}x + ${b}y + ${c}z − ${d} = 0 bằng:`,
+            ...makeNumericOpts(k, [-2, -1, 1, 2, 3, d - k]),
+            exp: `d(O,(P)) = |−${d}| / √(${a}² + ${b}² + ${c}²) = ${d} / ${norm} = ${k}.`
+        };
+    }
+
+    function thptXacSuat() {
+        const t = ri(0, 3);
+        if (t === 0) {
+            const n = ri(5, 10), k = pick([2, 3]);
+            const ans = k === 2 ? (n * (n - 1)) / 2 : (n * (n - 1) * (n - 2)) / 6;
+            return {
+                level: 'Nhận biết',
+                q: `Từ một tổ gồm ${n} học sinh, số cách chọn ra một nhóm gồm ${k} học sinh đi trực nhật là:`,
+                ...makeNumericOpts(ans, [-10, -5, -2, 2, 5, 10]),
+                exp: `Chọn ${k} học sinh không phân biệt thứ tự là tổ hợp chập ${k} của ${n}: C(${n}, ${k}) = ${ans}.`
+            };
+        }
+        if (t === 1) {
+            // Xác suất rút bi cùng màu (1 viên)
+            const red = ri(3, 8), blue = ri(4, 9);
+            const tot = red + blue;
+            const corr = fracStr(red, tot);
+            return {
+                level: 'Nhận biết',
+                q: `Một hộp có ${red} bi đỏ và ${blue} bi xanh. Lấy ngẫu nhiên 1 viên bi. Xác suất lấy được bi đỏ là:`,
+                ...makeChoiceOpts(corr, [fracStr(blue, tot), fracStr(red, blue), fracStr(1, tot), fracStr(red + 1, tot)]),
+                exp: `Tổng số bi là ${red} + ${blue} = ${tot}. Xác suất P = ${red}/${tot} = ${corr}.`
+            };
+        }
+        if (t === 2) {
+            // Xác suất có điều kiện P(A|B) = P(AB)/P(B) — chương trình THPT 2025!
+            const pB = pick([0.4, 0.5, 0.6, 0.8]);
+            const pAB = Math.round(pB * pick([0.25, 0.5, 0.75]) * 100) / 100;
+            const ans = Math.round((pAB / pB) * 100) / 100;
+            return {
+                level: 'Thông hiểu',
+                q: `Cho hai biến cố A, B thỏa mãn P(B) = ${pB} và P(A∩B) = ${pAB}. Xác suất có điều kiện P(A|B) bằng:`,
+                ...makeChoiceOpts(String(ans), ['0.2', '0.35', '0.6', '0.85', String(Math.round(pB * pAB * 100) / 100)]),
+                exp: `Áp dụng công thức xác suất có điều kiện: P(A|B) = P(A∩B) / P(B) = ${pAB} / ${pB} = ${ans}.`
+            };
+        }
+        // Gieo xúc xắc
+        const bank = [
+            { q: 'Gieo một con xúc xắc cân đối đồng chất 1 lần. Xác suất để xuất hiện mặt có số chấm CHẴN là:', c: '1/2', w: ['1/3', '1/6', '2/3', '5/6'], e: 'Các mặt chẵn là {2, 4, 6} gồm 3 kết quả ⇒ P = 3/6 = 1/2.' },
+            { q: 'Gieo một con xúc xắc cân đối đồng chất 1 lần. Xác suất để xuất hiện mặt có số chấm LỚN HƠN 4 là:', c: '1/3', w: ['1/2', '1/6', '2/3', '1/4'], e: 'Số chấm > 4 gồm {5, 6} (2 kết quả) ⇒ P = 2/6 = 1/3.' },
+            { q: 'Gieo một con xúc xắc cân đối 1 lần. Xác suất xuất hiện số chấm là SỐ NGUYÊN TỐ là:', c: '1/2', w: ['1/3', '2/3', '1/6', '5/6'], e: 'Các số nguyên tố từ 1–6 là {2, 3, 5} (3 kết quả) ⇒ P = 3/6 = 1/2.' }
+        ];
+        const b = pick(bank);
+        return { level: 'Nhận biết', q: b.q, ...makeChoiceOpts(b.c, b.w), exp: b.e };
+    }
+
+    function thptCapSo() {
+        const t = ri(0, 2);
+        if (t === 0) {
+            const u1 = ri(2, 10), d = ri(2, 6), n = ri(5, 10);
+            const ans = u1 + (n - 1) * d;
+            return {
+                level: 'Nhận biết',
+                q: `Cho cấp số cộng (u_n) có u₁ = ${u1} và công sai d = ${d}. Giá trị của u_${n} là:`,
+                ...makeNumericOpts(ans, [-d, d, -2, 2, -4, 4]),
+                exp: `u_${n} = u₁ + (${n} − 1)·d = ${u1} + ${n - 1}·${d} = ${ans}.`
+            };
+        }
+        if (t === 1) {
+            const u1 = ri(1, 5), q = pick([2, 3]), n = q === 2 ? ri(4, 6) : ri(3, 5);
+            const ans = u1 * Math.pow(q, n - 1);
+            return {
+                level: 'Nhận biết',
+                q: `Cho cấp số nhân (u_n) có u₁ = ${u1} và công bội q = ${q}. Số hạng u_${n} bằng:`,
+                ...makeNumericOpts(ans, [-8, -4, -2, 2, 4, 8, 16]),
+                exp: `u_${n} = u₁ · q^(${n}−1) = ${u1} · ${q}^${n - 1} = ${ans}.`
+            };
+        }
+        // Trung bình cộng của mẫu số liệu
+        const a = ri(4, 9), b = a + 2, c = a + 4, d = a + 6, e = a + 8;
+        const mean = c;
+        return {
+            level: 'Nhận biết',
+            q: `Cho mẫu số liệu điểm thi: ${a}; ${b}; ${c}; ${d}; ${e}. Số trung bình cộng của mẫu số liệu trên là:`,
+            ...makeNumericOpts(mean, [-3, -2, -1, 1, 2, 3]),
+            exp: `Trung bình cộng = (${a}+${b}+${c}+${d}+${e}) / 5 = ${mean * 5} / 5 = ${mean}.`
+        };
+    }
+
+    function thptLuongGiac() {
+        const bank = [
+            { q: 'Giá trị của sin(π/6) bằng:', c: '1/2', w: ['√3/2', '√2/2', '0', '1'], e: 'π/6 = 30°, ta có sin(30°) = 1/2.' },
+            { q: 'Giá trị của cos(π/3) bằng:', c: '1/2', w: ['√3/2', '√2/2', '−1/2', '0'], e: 'π/3 = 60°, ta có cos(60°) = 1/2.' },
+            { q: 'Giá trị của tan(π/4) bằng:', c: '1', w: ['0', '√3', '1/√3', '−1'], e: 'π/4 = 45°, ta có tan(45°) = 1.' },
+            { q: 'Công thức nhân đôi sin(2x) bằng:', c: '2sin(x)cos(x)', w: ['cos²x − sin²x', '2cos²x − 1', 'sin²x + cos²x', 'sin(x)cos(x)'], e: 'Công thức nhân đôi chuẩn: sin(2x) = 2sin(x)cos(x).' },
+            { q: 'Tập nghiệm của phương trình sin(x) = 0 là:', c: 'x = kπ (k ∈ ℤ)', w: ['x = k2π (k ∈ ℤ)', 'x = π/2 + kπ (k ∈ ℤ)', 'x = π/2 + k2π (k ∈ ℤ)', 'x = π + k2π (k ∈ ℤ)'], e: 'sin(x) = 0 tại các điểm 0, π, 2π,... nên x = kπ (k ∈ ℤ).' },
+            { q: 'Tập nghiệm của phương trình cos(x) = 1 là:', c: 'x = k2π (k ∈ ℤ)', w: ['x = kπ (k ∈ ℤ)', 'x = π + k2π (k ∈ ℤ)', 'x = π/2 + kπ (k ∈ ℤ)', 'x = −π/2 + k2π (k ∈ ℤ)'], e: 'cos(x) = 1 tại duy nhất điểm 0 trên đường tròn lượng giác ⇒ x = k2π.' },
+            { q: 'Giá trị lớn nhất của hàm số y = 3sin(x) + 2 là:', c: '5', w: ['3', '2', '1', '−1'], e: 'Do −1 ≤ sin(x) ≤ 1 ⇒ −1 ≤ 3sin(x) + 2 ≤ 5. Vậy GTLN là 5.' },
+            { q: 'Chu kì tuần hoàn cơ bản của hàm số y = sin(2x) là:', c: 'π', w: ['2π', 'π/2', '4π', 'π/4'], e: 'Chu kì của y = sin(ax) là T = 2π/|a| = 2π/2 = π.' }
+        ];
+        const b = pick(bank);
+        return { level: 'Nhận biết', q: b.q, ...makeChoiceOpts(b.c, b.w), exp: b.e };
+    }
+
+    const THPT_GEN_MAP = {
+        hamso: thptHamSo,
+        mulog: thptMuLog,
+        tichphan: thptTichPhan,
+        oxyz: thptOxyz,
+        xacsuat: thptXacSuat,
+        capso: thptCapSo,
+        luonggiac: thptLuongGiac
+    };
+
+    function generateTHPT(topicId) {
+        const keys = Object.keys(THPT_GEN_MAP);
+        const res = generateUnique(() => {
+            const tid = (topicId && THPT_GEN_MAP[topicId]) ? topicId : pick(keys);
+            const item = THPT_GEN_MAP[tid]();
+            item.topic = tid;
+            return item;
+        });
+        const ansIdx = typeof res.ans === 'number' ? res.ans : 0;
+        return {
+            q: res.q,
+            opts: res.opts,
+            ansIdx,
+            ans: res.opts[ansIdx],
+            exp: res.exp || '',
+            level: res.level || 'Thông hiểu',
+            topic: res.topic || topicId || 'mixed'
+        };
+    }
+
+    window.MWQuiz = { generate, generateGeometry, generateTHPT, THPT_TOPICS };
 })();

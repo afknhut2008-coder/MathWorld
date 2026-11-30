@@ -1174,7 +1174,7 @@
             const b = document.createElement('button');
             b.id = 'mwBgmFloatBtn';
             b.type = 'button';
-            b.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:9900;width:36px;height:36px;border-radius:50%;border:1px solid rgba(0,242,255,0.45);background:rgba(6,11,26,0.85);color:#fff;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);transition:transform 0.15s;';
+            b.style.cssText = 'position:fixed;top:52px;right:10px;z-index:9900;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,242,255,0.45);background:rgba(6,11,26,0.82);color:#fff;font-size:0.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);transition:transform 0.15s;';
             b.addEventListener('click', () => { toggle(); });
             document.body.appendChild(b);
             btns.add(b);
