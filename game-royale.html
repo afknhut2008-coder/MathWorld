@@ -12,9 +12,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="mathtato-data.js"></script>
-    <script src="skins.js?v=20261201b"></script>
+    <script src="skins.js?v=20261201c"></script>
     <script src="math-quiz.js?v=20261201"></script>
-    <script src="auth.js?v=20261201b"></script>
+    <script src="auth.js?v=20261201c"></script>
     <style>
         :root {
             --bg: #040814;
@@ -211,10 +211,16 @@
         }
         .q-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
         .q-opt {
-            padding: 11px 8px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
+            position: relative; padding: 11px 8px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
             background: rgba(255,255,255,0.06); color: #fff;
             font: 800 0.9rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
         }
+        .q-opt .kcap {
+            position: absolute; top: 5px; left: 6px; padding: 1px 6px; border-radius: 6px;
+            background: rgba(2,6,23,0.75); border: 1px solid rgba(0,242,255,0.4);
+            color: #00f2ff; font: 800 0.65rem 'JetBrains Mono', monospace; pointer-events: none;
+        }
+        @media (pointer: coarse) { .q-opt .kcap { display: none; } }
         .q-opt:hover { border-color: var(--cyan); background: rgba(0,242,255,0.14); }
         .spect-banner {
             display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
@@ -692,9 +698,19 @@
     const keys = {};
     let joyVec = { dx: 0, dy: 0 }, joyId = null;
     window.addEventListener('keydown', e => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         const k = e.key.toLowerCase();
         keys[k] = true;
-        if (!sim || sim.ended || $('quizOv').classList.contains('show')) return;
+        if ($('quizOv').classList.contains('show')) {
+            const num = ['1', '2', '3', '4'].includes(e.key) ? e.key : (e.code && e.code.startsWith('Numpad') ? e.code.slice(6) : '');
+            if (['1', '2', '3', '4'].includes(num)) {
+                e.preventDefault();
+                const btn = $('quizOpts').querySelector(`.q-opt[data-idx="${num}"]`);
+                if (btn && !btn.disabled) btn.click();
+            }
+            return;
+        }
+        if (!sim || sim.ended) return;
         if (e.code === 'Space') { e.preventDefault(); sendToHost({ type: 'act', action: 'dash' }); }
         else if (k === 'e') sendToHost({ type: 'act', action: 'skill' });
         else if (k === 'q') sendToHost({ type: 'act', action: 'upg' });
@@ -1223,7 +1239,9 @@
         const box = $('quizOpts'); box.innerHTML = '';
         q.opts.forEach((opt, i) => {
             const b = document.createElement('button');
-            b.type = 'button'; b.className = 'q-opt'; b.textContent = opt;
+            b.type = 'button'; b.className = 'q-opt'; b.dataset.idx = String(i + 1);
+            b.innerHTML = `<span class="kcap">${i + 1}</span>`;
+            const sp = document.createElement('span'); sp.textContent = String(opt); b.appendChild(sp);
             b.addEventListener('click', () => {
                 $('quizOv').classList.remove('show');
                 if (i === q.ansIdx) {

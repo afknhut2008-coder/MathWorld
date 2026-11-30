@@ -410,7 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'opt-btn';
-            b.innerHTML = `<span class="opt-lbl">${LBLS[i]}</span><span>${fmtMath(txt)}</span>`;
+            b.innerHTML = `<span class="opt-lbl">${LBLS[i]}</span><span>${fmtMath(txt)}</span><span style="margin-left:auto;font:700 0.65rem 'JetBrains Mono',monospace;color:#64748b">[${i + 1}]</span>`;
             b.addEventListener('click', () => choose(i));
             grid.appendChild(b);
         });
@@ -498,6 +498,20 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     $('retryBtn').addEventListener('click', () => startQuiz(mode.topic, mode.total, mode.name, mode.isMock));
     $('startMockBtn').addEventListener('click', () => startQuiz('mixed', 20, '🏆 Đề Tổng Hợp THPT', true));
+
+    // Keyboard shortcuts on PC: 1-4 to pick A-D, Enter/Space for Next Question
+    window.addEventListener('keydown', e => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if ($('quizView').style.display !== 'block') return;
+        const num = ['1', '2', '3', '4'].includes(e.key) ? Number(e.key) : (e.code && e.code.startsWith('Numpad') ? Number(e.code.slice(6)) : 0);
+        if (num >= 1 && num <= 4 && !answered) {
+            e.preventDefault();
+            choose(num - 1);
+        } else if ((e.key === 'Enter' || e.code === 'Space') && answered && $('nextBtn').style.display !== 'none') {
+            e.preventDefault();
+            $('nextBtn').click();
+        }
+    });
 
     renderTopics();
 

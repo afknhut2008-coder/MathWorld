@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js?v=20261201b"></script>
-    <script src="auth.js?v=20261201b"></script>
+    <script src="skins.js?v=20261201c"></script>
+    <script src="auth.js?v=20261201c"></script>
     <script src="math-quiz.js?v=20261201"></script>
     <script src="mathtato-data.js"></script>
     <style>
@@ -243,11 +243,17 @@
         .math-q-vis { max-width: 170px; margin: 0 auto 10px; background: rgba(2,6,23,0.75); border: 1px solid rgba(0,242,255,0.28); border-radius: 12px; padding: 6px; }
         .math-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
         .math-opt {
-            padding: 11px 8px; border-radius: 12px;
+            position: relative; padding: 11px 8px; border-radius: 12px;
             border: 1px solid rgba(0,242,255,0.4); background: rgba(0,242,255,0.08);
             color: #fff; font: 700 0.9rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
             display: flex; align-items: center; justify-content: center; min-height: 54px;
         }
+        .math-opt .kcap {
+            position: absolute; top: 5px; left: 6px; padding: 1px 6px; border-radius: 6px;
+            background: rgba(2,6,23,0.75); border: 1px solid rgba(0,242,255,0.4);
+            color: #00f2ff; font: 800 0.66rem 'JetBrains Mono', monospace; pointer-events: none;
+        }
+        @media (pointer: coarse) { .math-opt .kcap { display: none; } }
         .math-opt:hover:not(:disabled) { background: rgba(0,242,255,0.22); }
         .math-opt.ok { background: rgba(0,255,157,0.38); border-color: var(--green); }
         .math-opt.bad { background: rgba(255,45,120,0.38); border-color: var(--pink); }
@@ -556,7 +562,17 @@
     const keys = {};
     let joyVec = { x: 0, y: 0 }, joyTid = null, joyOrigin = { x: 0, y: 0 };
     window.addEventListener('keydown', e => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         const k = e.key.toLowerCase(); keys[k] = true;
+        if ($('mathOv') && $('mathOv').classList.contains('show')) {
+            const num = ['1', '2', '3', '4'].includes(e.key) ? e.key : (e.code && e.code.startsWith('Numpad') ? e.code.slice(6) : '');
+            if (['1', '2', '3', '4'].includes(num)) {
+                e.preventDefault();
+                const btn = $('mathOpts').querySelector(`.math-opt[data-idx="${num}"]`);
+                if (btn && !btn.disabled) btn.click();
+            }
+            return;
+        }
         if (k === 'p' || k === 'escape') togglePause();
         if ((k === 'e' || e.code === 'Space') && state.phase === 'wave' && !state.paused) {
             const btn = $('bossShieldBtn');
@@ -2186,8 +2202,16 @@
             const isOk = isObj ? !!opt.ok : (idx === q.ansIdx || String(opt) === String(q.ans));
             const b = document.createElement('button');
             b.className = 'math-opt';
-            if (isObj && opt.html) b.innerHTML = opt.html;
-            else b.textContent = isObj ? opt.text : String(opt);
+            b.dataset.idx = String(idx + 1);
+            const kcap = `<span class="kcap">${idx + 1}</span>`;
+            if (isObj && opt.html) {
+                b.innerHTML = kcap + opt.html;
+            } else {
+                const sp = document.createElement('span');
+                sp.textContent = isObj ? opt.text : String(opt);
+                b.innerHTML = kcap;
+                b.appendChild(sp);
+            }
             b.addEventListener('click', () => {
                 if (finished) return;
                 box.querySelectorAll('button').forEach(x => x.disabled = true);

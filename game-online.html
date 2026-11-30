@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js?v=20261201b"></script>
-    <script src="auth.js?v=20261201b"></script>
+    <script src="skins.js?v=20261201c"></script>
+    <script src="auth.js?v=20261201c"></script>
     <script src="math-quiz.js?v=20261201"></script>
     <script src="units-render.js?v=20261201"></script>
     <style>
@@ -317,12 +317,18 @@
             display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
         }
         .math-opt {
-            padding: 8px 4px; border-radius: 10px;
+            position: relative; padding: 8px 4px; border-radius: 10px;
             border: 1px solid rgba(0,242,255,0.28);
             background: rgba(0,242,255,0.09); color: #fff;
             font: 700 0.86rem 'JetBrains Mono', monospace;
             cursor: pointer; transition: 0.12s;
         }
+        .math-opt .kcap {
+            position: absolute; top: 3px; left: 4px; padding: 0px 4px; border-radius: 5px;
+            background: rgba(2,6,23,0.72); border: 1px solid rgba(0,242,255,0.35);
+            color: #00f2ff; font: 800 0.58rem 'JetBrains Mono', monospace; pointer-events: none;
+        }
+        @media (pointer: coarse) { .math-opt .kcap { display: none; } }
         .math-opt:hover:not(:disabled) { background: rgba(0,242,255,0.24); transform: translateY(-1px); }
         .math-opt.ok { background: rgba(0,255,157,0.35); border-color: var(--green); color: #fff; }
         .math-opt.bad { background: rgba(255,45,120,0.35); border-color: var(--pink); color: #fff; }
@@ -1913,8 +1919,10 @@
         currentQ.opts.forEach((val, idx) => {
             const btn = document.createElement('button');
             btn.className = 'math-opt';
-            btn.textContent = val;
-            btn.dataset.idx = idx + 1;
+            btn.dataset.idx = String(idx + 1);
+            btn.dataset.val = String(val);
+            btn.innerHTML = `<span class="kcap">${idx + 1}</span>`;
+            const sp = document.createElement('span'); sp.textContent = String(val); btn.appendChild(sp);
             btn.addEventListener('click', () => submitAnswer(btn, val));
             mathOpts.appendChild(btn);
         });
@@ -1938,7 +1946,7 @@
             sfx.bad();
             sendToHost({ type: 'act', action: 'answer', correct: false });
             mathOpts.querySelectorAll('.math-opt').forEach(b => {
-                if (String(b.textContent) === String(currentQ.ans)) b.classList.add('ok');
+                if (String(b.dataset.val) === String(currentQ.ans)) b.classList.add('ok');
                 b.disabled = true;
             });
             setTimeout(nextMathQuestion, 1050);
@@ -2062,13 +2070,17 @@
         }
     });
 
-    // Keyboard shortcuts: 1-4 answer math, Q W E R T summon troops
+    // Keyboard shortcuts: 1-4 answer math (top row & numpad), Q W E R T summon troops
     window.addEventListener('keydown', e => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         if (matchView.style.display !== 'flex' || !sim || sim.ended) return;
         const k = e.key.toUpperCase();
-        if (['1', '2', '3', '4'].includes(k)) {
-            const btn = mathOpts.querySelector(`.math-opt[data-idx="${k}"]`);
+        const num = ['1', '2', '3', '4'].includes(e.key) ? e.key : (e.code && e.code.startsWith('Numpad') ? e.code.slice(6) : '');
+        if (['1', '2', '3', '4'].includes(num)) {
+            e.preventDefault();
+            const btn = mathOpts.querySelector(`.math-opt[data-idx="${num}"]`);
             if (btn && !btn.disabled) btn.click();
+            return;
         }
         const u = UNITS.find(x => x.key === k);
         if (u) {

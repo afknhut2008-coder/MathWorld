@@ -354,16 +354,13 @@
         }
         user.coins -= spec.cost;
         user.charLevels = user.charLevels || { doremon: 1 };
-        user.charPity = user.charPity || {};
-        const pity = getCharPity(id);
-        const finalRate = Math.min(98, spec.rate + pity);
+        const finalRate = spec.rate;
         const roll = Math.random() * 100;
         const success = roll < finalRate;
+        const cName = setObj ? setObj.name : id;
 
         if (success) {
             user.charLevels[id] = spec.to;
-            user.charPity[id] = 0;
-            const cName = setObj ? setObj.name : id;
             recordActivity({
                 icon: spec.to >= 10 ? '👑' : '🔨',
                 text: `Đập thành công ${cName} lên Lv.${spec.to}!`,
@@ -374,10 +371,20 @@
             saveLocal(); pushCloud(); notify();
             return { ok: true, success: true, fromLv: curLv, toLv: spec.to, rate: finalRate, cost: spec.cost, milestone: spec.milestone || '', newCoins: user.coins };
         } else {
-            const nextPity = Math.min(24, pity + 3);
-            user.charPity[id] = nextPity;
+            // Đập thất bại -> rớt về 1 cấp độ thấp hơn bất kỳ (từ Lv.1 đến Lv.curLv - 1)!
+            const dropTo = curLv > 1 ? (1 + Math.floor(Math.random() * (curLv - 1))) : 1;
+            user.charLevels[id] = dropTo;
+            if (dropTo < curLv) {
+                recordActivity({
+                    icon: '💥',
+                    text: `Đập xịt ${cName}: Rớt Lv.${curLv} → Lv.${dropTo}`,
+                    xp: 4,
+                    coins: 0,
+                    rp: 0
+                });
+            }
             saveLocal(); pushCloud(); notify();
-            return { ok: true, success: false, fromLv: curLv, toLv: curLv, rate: finalRate, cost: spec.cost, nextPity, newCoins: user.coins };
+            return { ok: true, success: false, dropped: dropTo < curLv, fromLv: curLv, toLv: dropTo, rate: finalRate, cost: spec.cost, newCoins: user.coins };
         }
     }
 

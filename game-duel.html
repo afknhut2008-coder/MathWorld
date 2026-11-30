@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js?v=20261201b"></script>
-    <script src="auth.js?v=20261201b"></script>
+    <script src="skins.js?v=20261201c"></script>
+    <script src="auth.js?v=20261201c"></script>
     <script src="math-quiz.js?v=20261201"></script>
     <script src="units-render.js?v=20261201"></script>
     <style>
@@ -1171,10 +1171,12 @@
         if (matchView.style.display !== 'flex') return;
         const k = e.key.toLowerCase();
         keys[k] = true;
-        // During Math Clash, 1-4 answer the duel question!
+        // During Math Clash, 1-4 (top row & numpad) answer the duel question!
         if (clashOv.classList.contains('show')) {
-            if (['1', '2', '3', '4'].includes(k)) {
-                const btn = clashOpts.querySelector(`.clash-opt[data-idx="${k}"]`);
+            const num = ['1', '2', '3', '4'].includes(e.key) ? e.key : (e.code && e.code.startsWith('Numpad') ? e.code.slice(6) : '');
+            if (['1', '2', '3', '4'].includes(num)) {
+                e.preventDefault();
+                const btn = clashOpts.querySelector(`.clash-opt[data-idx="${num}"]`);
                 if (btn && !btn.disabled) btn.click();
             }
             return;
