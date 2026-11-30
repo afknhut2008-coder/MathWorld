@@ -2325,22 +2325,20 @@
                 ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = 2.5; ctx.setLineDash([6, 4]);
                 ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
             }
-            ctx.save(); ctx.rotate(h.spin);
-            ctx.fillStyle = '#0f172a'; ctx.strokeStyle = h.color;
-            if (glow) { ctx.shadowColor = h.color; ctx.shadowBlur = 14; }
-            ctx.lineWidth = 4;
-            ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.shadowBlur = 0;
-            ctx.strokeStyle = h.furyBuff > 0 || h.bossBuff > 0 ? '#ffe500' : 'rgba(255,255,255,0.45)';
-            ctx.lineWidth = 2;
-            for (let k = 0; k < 6; k++) {
-                ctx.rotate(Math.PI / 3);
-                ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(19, 0); ctx.stroke();
+            if (window.MWSkins) {
+                const heroSkin = (idx === myIdx && window.MWAuth) ? MWAuth.get().skin : (h.skin || { set: ['doremon', 'pika', 'ninja', 'cyber'][idx % 4] });
+                const heroRk = (idx === myIdx && window.MWAuth && MWAuth.getRank) ? MWAuth.getRank().id : (h.rankId || 'silver');
+                MWSkins.drawCharacter(ctx, 0, 0, 22, heroSkin, { time: sim.time, moving: Math.hypot(h.vx || 0, h.vy || 0) > 15, rankId: heroRk });
+            } else {
+                ctx.save(); ctx.rotate(h.spin);
+                ctx.fillStyle = '#0f172a'; ctx.strokeStyle = h.color;
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(0, 0, 23, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.restore();
             }
-            ctx.restore();
-            ctx.fillStyle = '#fff'; ctx.font = '800 12px Chakra Petch, sans-serif';
+            ctx.fillStyle = '#fff'; ctx.font = '800 10px Chakra Petch, sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(c.sym, 0, 1);
+            ctx.fillText(c.sym, 0, 28);
 
             ctx.font = '700 12px Be Vietnam Pro, sans-serif';
             ctx.fillStyle = idx === myIdx ? '#ffe500' : '#fff';

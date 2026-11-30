@@ -477,7 +477,7 @@ nav .l-short{display:none}
                     <h2>🎮 Khu Giải Trí</h2>
                     <p>Chơi game, nghe đồ thị hàm số, tạo hình nền nghệ thuật từ phương trình — toán học chưa bao giờ vui đến thế!</p>
                     <div class="hub-actions">
-                        <button class="rnd-btn" id="rndFun" type="button">🎲 Chơi ngẫu nhiên</button>
+                        <a class="rnd-btn" href="character.html#gacha" style="border-color:rgba(255,45,120,.6);background:rgba(255,45,120,.14);color:#ff8fb8;text-decoration:none">🎰 Hộp May Mắn</a>
                         <a class="rnd-btn" href="character.html" style="border-color:rgba(0,255,157,.55);background:rgba(0,255,157,.12);color:#00ff9d;text-decoration:none">🎨 Nhân Vật &amp; Code</a>
                         <button class="rnd-btn" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="border-color:rgba(0,242,255,.55);background:rgba(0,242,255,.12);color:#00f2ff">👥 Bạn bè</button>
                         <button class="rnd-btn" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="border-color:rgba(255,229,0,.55);background:rgba(255,229,0,.12);color:#ffe500">🏆 Bảng Xếp Hạng</button>
@@ -615,7 +615,7 @@ nav .l-short{display:none}
             var init='math';try{init=localStorage.getItem('mwMode')||'math'}catch(e){}
             if(location.hash==='#giai-tri')init='fun';else if(location.hash==='#toan-hoc')init='math';
             setMode(init,false);
-            document.getElementById('rndFun').addEventListener('click',function(){var L=['game.html','game-online.html','game-duel.html','synth.html','art.html'];burst(this);var t=L[Math.floor(Math.random()*L.length)];setTimeout(function(){location.href=t},350)});
+            var rndEl=document.getElementById('rndFun');if(rndEl)rndEl.addEventListener('click',function(){var L=['game.html','game-online.html','game-duel.html','synth.html','art.html'];burst(this);var t=L[Math.floor(Math.random()*L.length)];setTimeout(function(){location.href=t},350)});
             document.querySelectorAll('.fun-card').forEach(function(c){c.addEventListener('pointermove',function(e){var r=c.getBoundingClientRect();c.style.setProperty('--mx',(e.clientX-r.left)+'px');c.style.setProperty('--my',(e.clientY-r.top)+'px')})});
             // ===== Xem trước động trên thẻ giải trí =====
             var cvs=[].slice.call(document.querySelectorAll('.fun-cv')),running=false,t0=performance.now(),vis=new Map();

@@ -105,8 +105,9 @@
         },
         {
             id: 'j97', name: 'Đom Đóm J97', ico: '✨', price: 520,
-            desc: 'Tóc vàng nâu vuốt dựng, kính râm đen, áo hoodie J97 & micro vàng',
+            desc: 'Tóc vàng nâu vuốt dựng, kính râm đen, áo hoodie J97 & micro đom đóm',
             aura: '#ffe500',
+            spriteUrl: 'j97-chibi.png',
             weapon: { id: 'sig_j97', name: 'Mic Đom Đóm', ico: '🎤', kind: 'sin', tag: 'trig', dmg: 19, cd: 0.78, range: 270, pierce: 2, cost: 20, desc: 'Vũ khí độc quyền: Bắn sóng âm hình sin(x) lấp lánh!' },
             skill: { type: 'fire_ring', name: '✨ Bùng Nổ Đom Đóm', desc: 'Tỏa vòng sáng vàng đom đóm đốt cháy quái ở gần', color: '#ffe500' }
         },
@@ -114,6 +115,7 @@
             id: 'sontung', name: 'Sếp Tùng M-TP', ico: '🕶️', price: 650,
             desc: 'Tóc bạch kim rẽ ngôi, vest hồng-đỏ cực cháy, kính ngôi sao & micro',
             aura: '#ff2d78',
+            spriteUrl: 'sontung-chibi.png',
             weapon: { id: 'sig_sontung', name: 'Guitar Sân Khấu', ico: '🎸', kind: 'ranged', tag: 'trig', dmg: 22, cd: 0.72, range: 290, pierce: 3, cost: 20, desc: 'Vũ khí độc quyền: Phóng sóng nhạc xuyên thủng 3 quái!' },
             skill: { type: 'star_nova', name: '🌟 Hào Quang Sân Khấu', desc: 'Bắn 6 ngôi sao hồng rực xuyên qua quái vật', color: '#ff2d78' }
         },
@@ -844,11 +846,26 @@
             ctx.globalAlpha = 0.65;
         }
 
-        // Dispatch to Dedicated Iconic Character or Photo-Sprite or Standard Chibi
-        if (setObj && setObj.spriteDataUrl) {
-            const img = getCachedImage(setObj.spriteDataUrl);
+        // Dispatch to Dedicated Iconic Character or Photo-Sprite or Built-in Chibi PNG Sprite
+        if (setObj && (setObj.spriteDataUrl || setObj.spriteUrl)) {
+            const img = getCachedImage(setObj.spriteDataUrl || setObj.spriteUrl);
             if (img) {
-                drawPhotoSpriteSkin(ctx, r, img, walk, setObj);
+                const tilt = moving ? Math.sin(t * 14) * 0.08 : Math.sin(t * 3) * 0.025;
+                ctx.save();
+                ctx.rotate(tilt);
+                const sz = r * 2.45;
+                ctx.drawImage(img, -sz / 2, -sz / 2 - r * 0.14, sz, sz);
+                ctx.restore();
+            } else if (s.set === 'j97') {
+                drawIdolChibi(ctx, r, walk, wave, {
+                    skinCol: '#fde0b6', hairCol: '#d97706', shirtCol: '#111827', innerCol: '#1f2937',
+                    accentCol: '#ffe500', pantsCol: '#0f172a', glassCol: '#0f172a', glassRim: '#ffe500', badge: 'J97'
+                });
+            } else if (s.set === 'sontung') {
+                drawIdolChibi(ctx, r, walk, wave, {
+                    skinCol: '#ffe4d0', hairCol: '#e2e8f0', shirtCol: '#e11d48', innerCol: '#0f172a',
+                    accentCol: '#fbcfe8', pantsCol: '#111827', glassCol: '#be123c', glassRim: '#ffe500', badge: 'M-TP'
+                });
             } else {
                 drawStandardChibi(ctx, r, walk, wave, {
                     skinCol: setObj.skinCol, shirtCol: setObj.shirtCol, accentCol: setObj.accentCol,

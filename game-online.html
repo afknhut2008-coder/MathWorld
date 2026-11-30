@@ -1857,11 +1857,17 @@
             ctx.stroke();
             ctx.restore();
 
-            // Base icon + level
-            drawSprite(PLAYER_BADGES[b.slot], 24, 0, -2);
+            // Base Commander Chibi Skin + Level!
+            if (window.MWSkins) {
+                const bSkin = (b.slot === mySlot && window.MWAuth) ? MWAuth.get().skin : { set: ['doremon', 'pika', 'ninja', 'minion'][b.slot % 4] };
+                const bRk = (b.slot === mySlot && window.MWAuth && MWAuth.getRank) ? MWAuth.getRank().id : 'silver';
+                MWSkins.drawCharacter(ctx, 0, -4, 18, bSkin, { time: sim.time, moving: false, rankId: bRk });
+            } else {
+                drawSprite(PLAYER_BADGES[b.slot], 24, 0, -2);
+            }
             ctx.font = '700 10px JetBrains Mono, monospace';
             ctx.fillStyle = '#fff';
-            ctx.fillText('Lv.' + b.lv, 0, 20);
+            ctx.fillText('Lv.' + b.lv, 0, 26);
 
             // Name & HP bar
             ctx.font = '700 13px Be Vietnam Pro, sans-serif';

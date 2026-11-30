@@ -3,136 +3,268 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>MathWorld — Tủ Đồ Nhân Vật &amp; Giftcode</title>
+    <title>🎨 MathWorld — Tủ Nhân Vật Chibi, Hộp May Mắn &amp; Giftcode</title>
     <link rel="icon" type="image/png" href="logo.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@600;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <script src="skins.js"></script>
     <script src="auth.js"></script>
     <style>
-        :root { --bg:#040814; --card:rgba(10,16,34,.94); --cyan:#00f2ff; --pink:#ff2d78; --green:#00ff9d; --gold:#ffe500; --purple:#bf5fff; }
-        * { box-sizing:border-box; }
-        html,body { margin:0; padding:0; min-height:100vh; background:radial-gradient(circle at 20% 15%,rgba(0,242,255,.09),transparent 42%),radial-gradient(circle at 80% 85%,rgba(255,45,120,.09),transparent 42%),#040814; color:#e2e8f0; font-family:'Be Vietnam Pro',sans-serif; }
-        .topbar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 16px; background:rgba(4,9,22,.94); border-bottom:1px solid rgba(0,242,255,.22); position:sticky; top:0; z-index:20; }
-        .brand { font:900 1rem 'Chakra Petch',monospace; color:#fff; text-decoration:none; letter-spacing:1.5px; }
-        .brand span { color:var(--cyan); }
-        .top-btns { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
-        .pill { padding:6px 12px; border-radius:999px; border:1px solid rgba(0,242,255,.32); background:rgba(0,242,255,.09); color:var(--cyan); text-decoration:none; font:700 .72rem 'Chakra Petch',monospace; cursor:pointer; }
-        .pill.gold { border-color:rgba(255,229,0,.45); background:rgba(255,229,0,.14); color:var(--gold); }
+        :root {
+            --bg: #040814; --card: rgba(10,16,32,0.92); --border: rgba(0,242,255,0.28);
+            --cyan: #00f2ff; --green: #00ff9d; --pink: #ff2d78; --gold: #ffe500; --purple: #bf5fff;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background: radial-gradient(circle at top, #121c3a 0%, #040814 60%);
+            color: #f8fafc; font-family: 'Be Vietnam Pro', sans-serif; min-height: 100dvh;
+            padding-bottom: 40px;
+        }
+        .topbar {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 10px 14px; background: rgba(4,8,20,0.94); border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px);
+        }
+        .brand { font: 700 .92rem 'Chakra Petch', sans-serif; color: var(--cyan); text-decoration: none; white-space: nowrap; }
+        .brand span { color: var(--gold); }
+        .top-btns { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+        .top-btns::-webkit-scrollbar { display: none; }
+        .pill {
+            padding: 6px 10px; border-radius: 99px; border: 1px solid rgba(0,242,255,0.35);
+            background: rgba(0,242,255,0.08); color: #e2e8f0; font: 700 .74rem 'Be Vietnam Pro', sans-serif;
+            text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+        }
+        .pill.gold { border-color: rgba(255,229,0,0.6); color: #020617; background: linear-gradient(135deg, #ffe500, #ff8c00); }
+        .pill.gacha { border-color: rgba(255,45,120,0.65); color: #fff; background: linear-gradient(135deg, #ff2d78, #bf5fff); }
 
-        .wrap { max-width:1060px; margin:18px auto 40px; padding:0 14px; display:grid; grid-template-columns:340px 1fr; gap:16px; }
-        @media(max-width:840px){ .wrap{ grid-template-columns:1fr; } }
+        .wrap { max-width: 1120px; margin: 16px auto; padding: 0 14px; display: grid; grid-template-columns: 350px 1fr; gap: 16px; align-items: start; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); }
 
-        .card { background:var(--card); border:1px solid rgba(0,242,255,.24); border-radius:22px; padding:18px; box-shadow:0 18px 50px rgba(0,0,0,.55); }
-        .stage-box { background:radial-gradient(circle at 50% 60%,rgba(0,242,255,.12),#050a18 72%); border:1px solid rgba(0,242,255,.22); border-radius:18px; padding:10px; text-align:center; margin-bottom:14px; }
-        #previewCv { width:240px; height:220px; display:block; margin:0 auto; }
+        .stage-box {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 55%, rgba(0,242,255,0.12), rgba(2,6,23,0.92));
+            border: 1px solid rgba(0,242,255,0.28); border-radius: 18px; padding: 14px; margin-bottom: 12px;
+            text-align: center;
+        }
+        #previewCv { width: 210px; height: 195px; display: block; flex-shrink: 0; }
+        .stage-meta { width: 100%; }
+        .stage-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 9px; }
 
-        .coin-box { display:flex; align-items:center; justify-content:space-between; padding:10px 14px; border-radius:14px; background:rgba(255,229,0,.09); border:1px solid rgba(255,229,0,.35); margin-bottom:14px; }
-        .coin-val { font:800 1.15rem 'JetBrains Mono',monospace; color:var(--gold); }
+        .coin-box {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 10px 13px; border-radius: 14px; background: rgba(255,229,0,0.09);
+            border: 1px solid rgba(255,229,0,0.35); margin-bottom: 12px;
+        }
+        .coin-val { font: 800 1.05rem 'JetBrains Mono', monospace; color: var(--gold); }
 
-        .gift-box { padding:12px; border-radius:16px; background:rgba(191,95,255,.08); border:1px solid rgba(191,95,255,.35); margin-bottom:14px; }
-        .gift-box h3 { margin:0 0 8px; font:800 .8rem 'Chakra Petch',monospace; color:#e2b8ff; }
-        .gift-row { display:flex; gap:6px; }
-        .gift-row input { flex:1; min-width:0; padding:10px 12px; border-radius:11px; border:1px solid rgba(191,95,255,.45); background:#020617; color:#fff; font:700 16px 'JetBrains Mono',monospace; text-transform:uppercase; outline:none; }
-        .gift-row button { padding:0 16px; border-radius:11px; border:none; background:linear-gradient(135deg,var(--pink),var(--purple)); color:#fff; font:800 .78rem 'Chakra Petch',monospace; cursor:pointer; }
-        .msg { min-height:18px; font-size:.76rem; margin-top:7px; text-align:center; }
-        .msg.ok { color:var(--green); }
-        .msg.err { color:#ff6b9a; }
+        .gift-box { padding: 12px; border-radius: 16px; background: rgba(191,95,255,0.08); border: 1px solid rgba(191,95,255,0.35); margin-bottom: 12px; }
+        .gift-box h3 { font: 700 .8rem 'Chakra Petch', sans-serif; color: #e2b8ff; margin-bottom: 8px; }
+        .gift-row { display: flex; gap: 6px; }
+        .gift-row input {
+            flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px;
+            border: 1px solid rgba(191,95,255,0.45); background: #020617; color: #fff;
+            font: 700 .86rem 'JetBrains Mono', monospace; text-transform: uppercase;
+        }
+        .gift-row button {
+            padding: 9px 14px; border-radius: 10px; border: none;
+            background: linear-gradient(135deg, #bf5fff, #ff2d78); color: #fff;
+            font: 800 .76rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+        }
+        .msg { min-height: 18px; font-size: .74rem; margin-top: 6px; font-weight: 700; }
+        .msg.ok { color: var(--green); }
+        .msg.err { color: #ff6b9a; }
 
-        .cats { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:14px; }
-        @media(max-width:520px){ .cats{ grid-template-columns:repeat(3,1fr); } }
-        .cat-btn { padding:9px 6px; border-radius:12px; border:1px solid rgba(255,255,255,.12); background:rgba(255,255,255,.04); color:#94a3b8; font:700 .75rem 'Be Vietnam Pro',sans-serif; cursor:pointer; transition:.15s; }
-        .cat-btn.on { background:rgba(0,242,255,.18); border-color:var(--cyan); color:#fff; }
+        .cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+        .cat-btn { padding: 9px 4px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #94a3b8; font: 700 .74rem 'Be Vietnam Pro', sans-serif; cursor: pointer; transition: .15s; }
+        .cat-btn.on { background: rgba(0,242,255,0.18); border-color: var(--cyan); color: #fff; }
 
-        .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(175px,1fr)); gap:10px; }
-        .item { display:flex; flex-direction:column; justify-content:space-between; gap:6px; padding:11px; border-radius:14px; border:2px solid rgba(255,255,255,.1); background:rgba(255,255,255,.03); color:#e2e8f0; cursor:pointer; text-align:left; transition:.16s; }
-        .item:hover { background:rgba(255,255,255,.07); transform:translateY(-2px); }
-        .item.eq { border-color:var(--green); background:rgba(0,255,157,.11); }
-        .item.vip { border-color:rgba(255,229,0,.5); background:rgba(255,229,0,.07); }
-        .item-top { display:flex; justify-content:space-between; align-items:flex-start; gap:6px; }
-        .item-name { font-weight:800; font-size:.82rem; color:#fff; line-height:1.3; }
-        .item-desc { font-size:.69rem; color:#94a3b8; line-height:1.4; }
-        .badge { font:800 .69rem 'JetBrains Mono',monospace; padding:3px 7px; border-radius:8px; white-space:nowrap; flex-shrink:0; }
-        .badge.on { background:rgba(0,255,157,.2); color:var(--green); }
-        .badge.own { background:rgba(56,189,248,.2); color:#38bdf8; }
-        .badge.buy { background:rgba(255,229,0,.18); color:var(--gold); }
-        .badge.gift { background:rgba(191,95,255,.22); color:#e2b8ff; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+        .item { display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 11px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: #e2e8f0; cursor: pointer; text-align: left; transition: .16s; }
+        .item:hover { background: rgba(255,255,255,0.07); transform: translateY(-2px); }
+        .item.eq { border-color: var(--green); background: rgba(0,255,157,0.11); }
+        .item.vip { border-color: rgba(255,229,0,0.5); background: rgba(255,229,0,0.07); }
+        .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+        .item-name { font-weight: 800; font-size: .82rem; color: #fff; line-height: 1.3; }
+        .item-desc { font-size: .69rem; color: #94a3b8; line-height: 1.38; }
+        .badge { font: 800 .69rem 'JetBrains Mono', monospace; padding: 3px 7px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+        .badge.on { background: rgba(0,255,157,0.2); color: var(--green); }
+        .badge.own { background: rgba(56,189,248,0.2); color: #38bdf8; }
+        .badge.buy { background: rgba(255,229,0,0.18); color: var(--gold); }
+        .badge.gift { background: rgba(191,95,255,0.22); color: #e2b8ff; }
 
-        .play-cta { display:block; width:100%; padding:13px; border-radius:14px; text-align:center; text-decoration:none; background:linear-gradient(135deg,var(--gold),#ff8c00); color:#020617; font:900 .88rem 'Chakra Petch',monospace; letter-spacing:1px; }
+        .play-cta { display: block; width: 100%; padding: 12px; border-radius: 14px; text-align: center; text-decoration: none; background: linear-gradient(135deg, var(--gold), #ff8c00); color: #020617; font: 700 .88rem 'Chakra Petch', sans-serif; letter-spacing: 1px; }
+
+        /* ===== MOBILE STICKY PREVIEW (NO SCROLLING UP & DOWN!) ===== */
+        @media (max-width: 860px) {
+            .wrap { grid-template-columns: 1fr; gap: 10px; padding: 0 10px; margin-top: 10px; }
+            .left-col { position: sticky; top: 50px; z-index: 35; padding: 10px; border-radius: 16px; background: rgba(6,11,26,0.97); backdrop-filter: blur(12px); }
+            .stage-box { flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 8px 10px; margin-bottom: 0; }
+            #previewCv { width: 106px; height: 106px; }
+            .stage-meta { flex: 1; min-width: 0; }
+            .stage-actions { justify-content: flex-start; margin-top: 6px; gap: 6px; }
+            .mobile-hide-top { display: none; }
+            .mobile-bottom-extras { display: block !important; margin-top: 12px; }
+            .cats { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+            .cat-btn { font-size: .68rem; padding: 8px 2px; }
+            .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        }
+        .mobile-bottom-extras { display: none; }
+
+        /* ===== CINEMATIC GACHA MODAL ===== */
+        .gacha-bg {
+            position: fixed; inset: 0; z-index: 9999; background: rgba(2,6,23,0.92);
+            display: none; align-items: center; justify-content: center; padding: 16px;
+            backdrop-filter: blur(8px);
+        }
+        .gacha-bg.open { display: flex; }
+        .gacha-box {
+            width: min(420px, 100%); background: radial-gradient(circle at top, #1f1242, #070d1f 70%);
+            border: 2px solid rgba(255,229,0,0.55); border-radius: 26px; padding: 22px 18px;
+            text-align: center; position: relative; overflow: hidden;
+            box-shadow: 0 24px 70px rgba(0,0,0,0.85), 0 0 40px rgba(191,95,255,0.28);
+        }
+        .gacha-stage {
+            position: relative; height: 185px; display: flex; align-items: center; justify-content: center;
+            margin: 10px 0 14px; border-radius: 18px; background: rgba(2,6,23,0.65);
+            border: 1px solid rgba(255,255,255,0.1); overflow: hidden;
+        }
+        .gacha-rays {
+            position: absolute; width: 260px; height: 260px; border-radius: 50%;
+            background: conic-gradient(from 0deg, transparent 0deg, rgba(255,229,0,0.26) 20deg, transparent 40deg, rgba(0,242,255,0.22) 80deg, transparent 100deg, rgba(255,45,120,0.24) 140deg, transparent 160deg, rgba(255,229,0,0.26) 200deg, transparent 220deg, rgba(0,242,255,0.22) 260deg, transparent 280deg, rgba(255,45,120,0.24) 320deg, transparent 360deg);
+            animation: spinRays 6s linear infinite; opacity: 0.45; pointer-events: none;
+        }
+        @keyframes spinRays { to { transform: rotate(360deg); } }
+        .gacha-chest { font-size: 5rem; position: relative; z-index: 2; transition: transform 0.2s; filter: drop-shadow(0 0 18px rgba(255,229,0,0.55)); }
+        .gacha-chest.shaking { animation: chestShake 0.14s ease-in-out infinite; }
+        @keyframes chestShake {
+            0% { transform: rotate(-10deg) scale(1.08); }
+            50% { transform: rotate(10deg) scale(1.16); }
+            100% { transform: rotate(-10deg) scale(1.08); }
+        }
+        .gacha-flash {
+            position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5;
+            transition: opacity 0.15s;
+        }
+        .gacha-flash.boom { opacity: 0.9; }
+        .gacha-reward {
+            position: relative; z-index: 3; display: none; flex-direction: column; align-items: center; gap: 6px;
+            animation: popReward 0.35s cubic-bezier(.2,1.3,.4,1);
+        }
+        @keyframes popReward { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
     </style>
 </head>
 <body>
+
 <header class="topbar">
     <a class="brand" href="index.html#giai-tri">🎨 MATHWORLD <span>NHÂN VẬT</span></a>
     <div class="top-btns">
-        <button class="pill" type="button" onclick="window.MWAuth && MWAuth.openModal()">👤 Tài khoản</button>
-        <a class="pill gold" href="game.html">🥔 Chơi MathTato</a>
+        <button class="pill gacha" id="openGachaTopBtn" type="button">🎰 Hộp May Mắn</button>
+        <a class="pill gold" href="game.html">🥔 Chơi Ngay</a>
         <a class="pill" href="index.html#giai-tri">🏠 Trang chủ</a>
     </div>
 </header>
 
 <div class="wrap">
-    <!-- LEFT: LIVE CHIBI PREVIEW & GIFTCODE -->
-    <aside class="card">
+    <!-- LEFT (STICKY COMPACT ON MOBILE!): LIVE CHIBI PREVIEW -->
+    <aside class="card left-col">
         <div class="stage-box">
-            <canvas id="previewCv" width="240" height="220"></canvas>
-            <div style="font-weight:800;font-size:.98rem;color:#fff" id="charTitle">Nhân vật của bạn</div>
-            <div style="font-size:.73rem;color:#00ff9d;margin-top:4px;font-weight:700" id="charWeaponTxt"></div>
-            <div style="font-size:.73rem;color:#94a3b8;margin-top:3px;line-height:1.45" id="charSkillTxt">Bấm vào từng nhân vật bên phải để xem trước tạo hình, vũ khí &amp; hiệu ứng chiêu!</div>
-            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px">
-                <button id="demoSkillBtn" type="button" style="padding:7px 12px;border-radius:10px;border:1px solid rgba(255,229,0,0.55);background:rgba(255,229,0,0.14);color:#ffe500;font:700 0.74rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">⚡ Xem hiệu ứng chiêu</button>
-                <button id="buyEquipBtn" type="button" style="padding:7px 14px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#04131c;font:800 0.76rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">🛒 MUA NGAY</button>
+            <canvas id="previewCv" width="220" height="205"></canvas>
+            <div class="stage-meta">
+                <div style="font-weight:800;font-size:.9rem;color:#fff;line-height:1.25" id="charTitle">Nhân vật của bạn</div>
+                <div style="font-size:.7rem;color:#00ff9d;margin-top:3px;font-weight:700" id="charWeaponTxt"></div>
+                <div style="font-size:.68rem;color:#94a3b8;margin-top:2px;line-height:1.35" id="charSkillTxt">Chạm nhân vật bên dưới để xem trước tạo hình &amp; hiệu ứng chiêu!</div>
+                <div class="stage-actions">
+                    <button id="demoSkillBtn" type="button" style="padding:6px 10px;border-radius:9px;border:1px solid rgba(255,229,0,0.55);background:rgba(255,229,0,0.14);color:#ffe500;font:700 0.72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">⚡ Xem chiêu</button>
+                    <button id="buyEquipBtn" type="button" style="padding:6px 12px;border-radius:9px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 0.74rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">🛒 MUA NGAY</button>
+                </div>
             </div>
         </div>
 
-        <div class="coin-box">
-            <div>
-                <div style="font-size:.8rem;font-weight:700;color:#cbd5e1">Số dư Xu hiện có</div>
-                <div style="font-size:.7rem;color:#00f2ff;font-weight:700" id="rankBadgeTxt">🥉 Hạng Đồng · Bóng chân riêng</div>
+        <div class="mobile-hide-top">
+            <div class="coin-box">
+                <div>
+                    <div style="font-size:.78rem;font-weight:700;color:#cbd5e1">Số dư Xu hiện có</div>
+                    <div style="font-size:.69rem;color:#00f2ff;font-weight:700" id="rankBadgeTxt">🥉 Hạng Đồng</div>
+                </div>
+                <span class="coin-val">🪙 <span id="coinDisp">150</span></span>
             </div>
-            <span class="coin-val">🪙 <span id="coinDisp">150</span></span>
-        </div>
 
-        <!-- MATH GACHA MYSTERY BOX -->
-        <div class="gift-box" style="border-color:rgba(255,229,0,.45);background:linear-gradient(135deg,rgba(255,229,0,.1),rgba(255,45,120,.08))">
-            <h3 style="color:#ffe500">🎰 MỞ HỘP MAY MẮN (MATH GACHA)</h3>
-            <div style="font-size:.72rem;color:#cbd5e1;margin-bottom:8px;line-height:1.4">Thử vận may <b>150🪙/lượt</b>: Trúng <b>x2–x3.3 Xu</b>, <b>+100 XP leo Rank</b> hoặc <b>mở thẳng 1 Bộ Skin xịn!</b></div>
-            <button id="gachaBtn" type="button" style="width:100%;padding:10px;border-radius:11px;border:none;background:linear-gradient(135deg,#ffe500,#ff2d78);color:#020617;font:900 .8rem 'Chakra Petch','Be Vietnam Pro',sans-serif;cursor:pointer">🎲 QUAY NGAY (150🪙)</button>
-            <div class="msg" id="gachaMsg" style="text-align:center"></div>
-        </div>
-
-        <div class="gift-box">
-            <h3>🎁 NHẬP GIFTCODE NHẬN QUÀ</h3>
-            <div class="gift-row">
-                <input id="codeInp" maxlength="24" placeholder="VD: LOP12B2">
-                <button id="redeemBtn" type="button">NHẬN</button>
+            <div class="gift-box">
+                <h3>🎁 NHẬP GIFTCODE NHẬN QUÀ</h3>
+                <div class="gift-row">
+                    <input id="codeInp" maxlength="24" placeholder="VD: LOP12B2">
+                    <button id="redeemBtn" type="button">NHẬN</button>
+                </div>
+                <div class="msg" id="giftMsg"></div>
             </div>
-            <div class="msg" id="giftMsg"></div>
-        </div>
 
-        <a class="play-cta" href="game.html">▶ VÀO GAME MATHTATO NGAY</a>
+            <a class="play-cta" href="game.html">▶ VÀO GAME MATHTATO NGAY</a>
+        </div>
     </aside>
 
     <!-- RIGHT: WARDROBE & SKIN SHOP -->
     <main class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
-            <h2 style="margin:0;font:900 1.05rem 'Chakra Petch',monospace;color:var(--cyan)">🛍️ TỦ ĐỒ &amp; CỬA HÀNG SKIN</h2>
-            <span style="font-size:.74rem;color:#94a3b8">Chơi game để tích Xu 🪙 mở khóa tất cả!</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
+            <h2 style="margin:0;font:700 1rem 'Chakra Petch',sans-serif;color:var(--cyan)">🛍️ TỦ ĐỒ &amp; CỬA HÀNG SKIN</h2>
+            <span style="font-size:.76rem;font-weight:800;color:var(--gold);font-family:'JetBrains Mono',monospace">🪙 <span id="coinDispMob">150</span> Xu</span>
         </div>
 
         <div class="cats">
             <button class="cat-btn on" data-cat="set" type="button">🎁 Cả Bộ</button>
-            <button class="cat-btn" data-cat="body" type="button">🥔 Màu Da</button>
-            <button class="cat-btn" data-cat="hair" type="button">💇 Đầu &amp; Tóc</button>
+            <button class="cat-btn" data-cat="body" type="button">🥔 Da</button>
+            <button class="cat-btn" data-cat="hair" type="button">💇 Tóc</button>
             <button class="cat-btn" data-cat="shirt" type="button">👕 Áo</button>
             <button class="cat-btn" data-cat="pants" type="button">👖 Quần</button>
         </div>
 
         <div class="grid" id="skinGrid"></div>
         <div class="msg" id="shopMsg"></div>
+
+        <!-- Mobile-only bottom Giftcode & Play CTA so top preview stays compact! -->
+        <div class="mobile-bottom-extras">
+            <div class="gift-box">
+                <h3>🎁 NHẬP GIFTCODE NHẬN QUÀ</h3>
+                <div class="gift-row">
+                    <input id="codeInpMob" maxlength="24" placeholder="VD: LOP12B2">
+                    <button id="redeemBtnMob" type="button">NHẬN</button>
+                </div>
+                <div class="msg" id="giftMsgMob"></div>
+            </div>
+            <a class="play-cta" href="game.html">▶ VÀO GAME MATHTATO NGAY</a>
+        </div>
     </main>
+</div>
+
+<!-- ===== DEDICATED CINEMATIC MATH GACHA MODAL ===== -->
+<div class="gacha-bg" id="gachaModal">
+    <div class="gacha-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <h2 style="font:700 1.05rem 'Chakra Petch',sans-serif;color:#ffe500">🎰 HỘP MAY MẮN MATH GACHA</h2>
+            <button id="closeGachaBtn" type="button" style="background:rgba(255,255,255,0.1);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:800">✕</button>
+        </div>
+        <div style="font-size:.74rem;color:#cbd5e1">Số dư: <b style="color:#ffe500;font-family:'JetBrains Mono',monospace">🪙 <span id="gachaCoins">150</span> Xu</b> · Giá: <b>150🪙 / lượt</b></div>
+
+        <div class="gacha-stage">
+            <div class="gacha-rays"></div>
+            <div class="gacha-flash" id="gachaFlash"></div>
+            <div class="gacha-chest" id="gachaChest">🎁</div>
+            <div class="gacha-reward" id="gachaReward">
+                <div id="grTag" style="font:700 .7rem 'Chakra Petch',sans-serif;padding:3px 10px;border-radius:99px;background:#ffe500;color:#020617">SIÊU HIẾM</div>
+                <div id="grIco" style="font-size:3.2rem;line-height:1">👑</div>
+                <div id="grTitle" style="font:800 1rem 'Be Vietnam Pro',sans-serif;color:#fff">JACKPOT +450🪙</div>
+                <div id="grSub" style="font-size:.74rem;color:#94a3b8">+100 XP leo Rank!</div>
+            </div>
+        </div>
+
+        <div style="display:flex;gap:8px;justify-content:center;font-size:.68rem;color:#94a3b8;margin-bottom:12px;flex-wrap:wrap">
+            <span>🔵 Thường: 100–175🪙</span>
+            <span>💎 Hiếm: 240–330🪙</span>
+            <span>🟣 Jackpot: 450🪙</span>
+            <span style="color:#ffe500">👑 Nổ Hũ: Trúng thẳng Skin!</span>
+        </div>
+
+        <button id="gachaSpinBtn" type="button" style="width:100%;padding:13px;border-radius:14px;border:none;background:linear-gradient(135deg,#ffe500,#ff2d78);color:#020617;font:700 .95rem 'Chakra Petch',sans-serif;cursor:pointer;letter-spacing:1px">✨ MỞ HỘP NGAY (150🪙)</button>
+        <div class="msg" id="gachaErr" style="text-align:center"></div>
+    </div>
 </div>
 
 <script>
@@ -140,12 +272,25 @@
     'use strict';
     const $ = id => document.getElementById(id);
     let curCat = 'set';
-    let previewPick = null; // { cat, item } when user clicks an item to inspect before buying!
+    let previewPick = null;
     let skillDemoProg = 0;
     const cv = $('previewCv'), ctx = cv.getContext('2d');
     const defaultDemoWeapons = ['🗡️', '📈', '🪄', '⚡'];
 
-    $('demoSkillBtn').addEventListener('click', () => { skillDemoProg = 0.01; });
+    let audioCtx = null;
+    function sfx(freq, dur, type='triangle', vol=0.08) {
+        try {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.value = freq;
+            g.gain.setValueAtTime(vol, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+        } catch(e) {}
+    }
+
+    $('demoSkillBtn').addEventListener('click', () => { skillDemoProg = 0.01; sfx(640, 0.08, 'triangle', 0.06); });
 
     function getPreviewSkinObj(acc) {
         const base = { ...(acc.skin || MWSkins.DEFAULT_SKIN) };
@@ -158,26 +303,26 @@
         const t = performance.now() / 1000;
         ctx.clearRect(0, 0, cv.width, cv.height);
         const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_SKIN };
+        const rk = window.MWAuth && MWAuth.getRank ? MWAuth.getRank(acc.rp || 0).id : 'bronze';
         const pvSkin = getPreviewSkinObj(acc);
         const sk = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(pvSkin) : null;
         const wp = MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(pvSkin) : null;
         if (sk && skillDemoProg > 0) {
-            MWSkins.drawSkillPreview(ctx, 120, 122, 36, sk, skillDemoProg);
+            MWSkins.drawSkillPreview(ctx, 110, 112, 34, sk, skillDemoProg);
             skillDemoProg += 0.022;
             if (skillDemoProg >= 1) skillDemoProg = 0;
         }
-        // Show the character's Exclusive Weapon orbiting prominently (no circles!)
         const orbList = wp ? [wp.ico, wp.ico, '✨', '⚡'] : defaultDemoWeapons;
         orbList.forEach((ico, i) => {
             const a = t * 1.15 + i * (Math.PI / 2);
-            const wx = 120 + Math.cos(a) * 68, wy = 115 + Math.sin(a) * 48;
+            const wx = 110 + Math.cos(a) * 64, wy = 106 + Math.sin(a) * 44;
             ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.sin(t * 3 + i) * 0.25);
-            ctx.font = (i < 2 && wp) ? '26px sans-serif' : '20px sans-serif';
+            ctx.font = (i < 2 && wp) ? '24px sans-serif' : '18px sans-serif';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(ico, 0, 0);
             ctx.restore();
         });
-        MWSkins.drawCharacter(ctx, 120, 122, 34, pvSkin, { time: t, moving: true });
+        MWSkins.drawCharacter(ctx, 110, 112, 32, pvSkin, { time: t, moving: true, rankId: rk });
         requestAnimationFrame(renderPreview);
     }
 
@@ -187,28 +332,21 @@
         const activeWeapon = MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(pvSkin) : null;
 
         if (previewPick) {
-            $('charTitle').textContent = `${previewPick.item.ico || '🎭'} ${previewPick.item.name} (Đang xem trước)`;
+            $('charTitle').textContent = `${previewPick.item.ico || '🎭'} ${previewPick.item.name}`;
         } else {
             $('charTitle').textContent = acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn';
         }
-
-        $('charWeaponTxt').textContent = activeWeapon
-            ? `🗡️ Vũ khí độc quyền: ${activeWeapon.ico} ${activeWeapon.name}`
-            : '';
-
+        $('charWeaponTxt').textContent = activeWeapon ? `🗡️ Vũ khí riêng: ${activeWeapon.ico} ${activeWeapon.name}` : '';
         if (activeSkill) {
             $('charSkillTxt').innerHTML = `<span style="color:#ffe500;font-weight:700">${activeSkill.name}</span> — ${activeSkill.desc}`;
             $('demoSkillBtn').style.display = 'inline-block';
         } else {
-            $('charSkillTxt').textContent = 'Bấm vào từng nhân vật bên phải để xem trước tạo hình, vũ khí & hiệu ứng chiêu!';
+            $('charSkillTxt').textContent = 'Chạm nhân vật bên dưới để xem trước tạo hình & hiệu ứng chiêu!';
             $('demoSkillBtn').style.display = 'none';
         }
 
         const btn = $('buyEquipBtn');
-        if (!previewPick) {
-            btn.style.display = 'none';
-            return;
-        }
+        if (!previewPick) { btn.style.display = 'none'; return; }
         const { cat, item } = previewPick;
         const key = `${cat}:${item.id}`;
         const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
@@ -218,21 +356,16 @@
         btn.style.display = 'inline-block';
         if (equipped) {
             btn.textContent = '✓ ĐANG MẶC';
-            btn.style.background = 'rgba(0,255,157,0.18)'; btn.style.color = '#00ff9d';
-            btn.disabled = true;
+            btn.style.background = 'rgba(0,255,157,0.18)'; btn.style.color = '#00ff9d'; btn.disabled = true;
         } else if (owned) {
-            btn.textContent = '✅ TRANG BỊ NGAY';
-            btn.style.background = 'linear-gradient(135deg,#00f2ff,#00ff9d)'; btn.style.color = '#04131c';
-            btn.disabled = false;
+            btn.textContent = '✅ TRANG BỊ';
+            btn.style.background = 'linear-gradient(135deg,#00f2ff,#00ff9d)'; btn.style.color = '#020617'; btn.disabled = false;
         } else if (isGiftOnly) {
-            btn.textContent = '🎁 CHỈ NHẬN QUA GIFTCODE';
-            btn.style.background = 'rgba(191,95,255,0.22)'; btn.style.color = '#e9d5ff';
-            btn.disabled = true;
+            btn.textContent = '🎁 QUA GIFTCODE';
+            btn.style.background = 'rgba(191,95,255,0.22)'; btn.style.color = '#e9d5ff'; btn.disabled = true;
         } else {
-            btn.textContent = `🛒 MUA NGAY (🪙${item.price} Xu)`;
-            btn.style.background = 'linear-gradient(135deg,#ffe500,#f59e0b)'; btn.style.color = '#020617';
-            btn.style.fontWeight = '900';
-            btn.disabled = false;
+            btn.textContent = `🛒 MUA (🪙${item.price})`;
+            btn.style.background = 'linear-gradient(135deg,#ffe500,#f59e0b)'; btn.style.color = '#020617'; btn.disabled = false;
         }
     }
 
@@ -243,16 +376,18 @@
         const r = MWAuth.buyOrEquipSkin(cat, item.id, item.price || 0);
         msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
         msg.textContent = r.ok ? `✅ Đã sở hữu & trang bị ${item.name}!` : ('❌ ' + r.error);
-        if (r.ok) skillDemoProg = 0.01;
+        if (r.ok) { skillDemoProg = 0.01; sfx(880, 0.1, 'triangle', 0.08); }
         renderWardrobe();
     });
 
     function renderWardrobe() {
         const acc = window.MWAuth ? MWAuth.get() : { coins: 150, skin: MWSkins.DEFAULT_SKIN, ownedSkins: [] };
         $('coinDisp').textContent = acc.coins || 0;
+        $('coinDispMob').textContent = acc.coins || 0;
+        $('gachaCoins').textContent = acc.coins || 0;
         if (window.MWAuth && MWAuth.getRank && $('rankBadgeTxt')) {
-            const rk = MWAuth.getRank(acc.xp || 0);
-            $('rankBadgeTxt').innerHTML = `${rk.ico} Hạng <b style="color:${rk.col}">${rk.name}</b> · Danh hiệu: ${rk.title}`;
+            const rk = MWAuth.getRank(acc.rp || 0);
+            $('rankBadgeTxt').innerHTML = `${rk.ico} <b style="color:${rk.col}">${rk.fullName}</b> (${rk.rp} RP)`;
         }
         updatePreviewCard(acc);
 
@@ -270,19 +405,18 @@
             el.type = 'button';
             el.className = 'item' + (equipped ? ' eq' : '') + (item.exclusive ? ' vip' : '');
             if (isSelected) el.style.boxShadow = '0 0 0 2px #ffe500';
-            const badgeHtml = equipped ? '<span class="badge on">✓ Đang mặc</span>'
+            const badgeHtml = equipped ? '<span class="badge on">✓ Mặc</span>'
                 : owned ? '<span class="badge own">Đã có</span>'
-                : isGiftOnly ? '<span class="badge gift">🎁 Giftcode</span>'
-                : `<span class="badge buy">🪙 ${item.price}</span>`;
-            const wpHtml = item.weapon ? `<div style="margin-top:4px;font-size:.69rem;color:#00ff9d;font-weight:700">🗡️ ${item.weapon.ico} ${item.weapon.name}</div>` : '';
-            const skillHtml = item.skill ? `<div style="margin-top:2px;font-size:.69rem;color:#00f2ff;font-weight:700">${item.skill.name}</div>` : '';
+                : isGiftOnly ? '<span class="badge gift">🎁 Code</span>'
+                : `<span class="badge buy">🪙${item.price}</span>`;
+            const wpHtml = item.weapon ? `<div style="margin-top:3px;font-size:.67rem;color:#00ff9d;font-weight:700">🗡️ ${item.weapon.ico} ${item.weapon.name}</div>` : '';
+            const skillHtml = item.skill ? `<div style="margin-top:2px;font-size:.67rem;color:#00f2ff;font-weight:700">${item.skill.name}</div>` : '';
             el.innerHTML = `
                 <div class="item-top"><span class="item-name">${item.ico ? item.ico + ' ' : ''}${item.name}</span>${badgeHtml}</div>
-                <div class="item-desc">${item.desc || 'Trang bị phối tự do cho nhân vật Chibi.'}</div>
+                <div class="item-desc">${item.desc || 'Trang bị phối tự do cho Chibi.'}</div>
                 ${wpHtml}${skillHtml}
             `;
             el.addEventListener('click', () => {
-                // Click to PREVIEW character, weapon & live skill effect before buying!
                 previewPick = { cat: curCat, item };
                 if (item.skill) skillDemoProg = 0.01;
                 $('shopMsg').textContent = '';
@@ -300,69 +434,112 @@
         });
     });
 
-    $('gachaBtn').addEventListener('click', () => {
-        if (!window.MWAuth) return;
+    async function doRedeem(inpEl, msgEl) {
+        msgEl.className = 'msg'; msgEl.textContent = '⏳ Đang kiểm tra Giftcode...';
+        const r = await MWAuth.redeemCode(inpEl.value);
+        msgEl.className = 'msg ' + (r.ok ? 'ok' : 'err');
+        msgEl.textContent = r.ok ? r.msg : ('❌ ' + r.error);
+        if (r.ok) { inpEl.value = ''; renderWardrobe(); }
+    }
+    $('redeemBtn').addEventListener('click', () => doRedeem($('codeInp'), $('giftMsg')));
+    $('redeemBtnMob').addEventListener('click', () => doRedeem($('codeInpMob'), $('giftMsgMob')));
+
+    // ===== CINEMATIC GACHA CHEST MODAL =====
+    const gModal = $('gachaModal');
+    function openGacha() {
+        $('gachaChest').style.display = 'block';
+        $('gachaChest').classList.remove('shaking');
+        $('gachaReward').style.display = 'none';
+        $('gachaErr').textContent = '';
+        renderWardrobe();
+        gModal.classList.add('open');
+    }
+    $('openGachaTopBtn').addEventListener('click', openGacha);
+    $('closeGachaBtn').addEventListener('click', () => gModal.classList.remove('open'));
+    gModal.addEventListener('click', e => { if (e.target === gModal) gModal.classList.remove('open'); });
+    if (location.hash === '#gacha') setTimeout(openGacha, 250);
+
+    let spinning = false;
+    $('gachaSpinBtn').addEventListener('click', () => {
+        if (spinning || !window.MWAuth) return;
         const acc = MWAuth.get();
-        const msg = $('gachaMsg');
         if ((acc.coins || 0) < 150) {
-            msg.className = 'msg err'; msg.textContent = '❌ Cần tối thiểu 150🪙 để mở Hộp May Mắn!';
+            $('gachaErr').className = 'msg err';
+            $('gachaErr').textContent = '❌ Cần tối thiểu 150🪙 để mở Hộp May Mắn!';
             return;
         }
-        const btn = $('gachaBtn');
-        btn.disabled = true;
+        spinning = true;
+        $('gachaErr').textContent = '';
         acc.coins -= 150;
-        $('coinDisp').textContent = acc.coins;
-        const icons = ['🪙', '💎', '🐱', '⚡', '👑', '🔥', '✨'];
-        let step = 0;
-        const spin = setInterval(() => {
-            btn.textContent = `🎰 Đang quay... ${icons[step % icons.length]}`;
-            step++;
-            if (step >= 12) {
-                clearInterval(spin);
-                btn.disabled = false;
-                btn.textContent = '🎲 QUAY NGAY (150🪙)';
-                const r = Math.random();
-                const unownedSets = MWSkins.SETS.filter(s => !s.exclusive && !(acc.ownedSkins || []).includes('set:' + s.id));
-                if (r < 0.12 && unownedSets.length) {
-                    const win = unownedSets[Math.floor(Math.random() * unownedSets.length)];
-                    acc.ownedSkins.push('set:' + win.id);
-                    acc.skin.set = win.id;
-                    MWAuth.recordActivity('🎰', `Trúng Skin ${win.name}`, 80, 0);
-                    msg.className = 'msg ok';
-                    msg.textContent = `🎉 SIÊU NỔ HŨ! Mở trúng thẳng Bộ Skin ${win.ico} ${win.name}!`;
-                    previewPick = { cat: 'set', item: win };
-                    skillDemoProg = 0.01;
-                } else if (r < 0.28) {
-                    acc.coins += 450;
-                    MWAuth.recordActivity('🎰', 'Jackpot Math Gacha +450 Xu', 100, 0);
-                    msg.className = 'msg ok';
-                    msg.textContent = '🔥 JACKPOT x3! Trúng +450🪙 & +100 XP leo Rank!';
-                } else if (r < 0.60) {
-                    const gain = 240 + Math.floor(Math.random() * 90);
-                    acc.coins += gain;
-                    MWAuth.recordActivity('🎰', `Mở Hộp trúng +${gain} Xu`, 45, 0);
-                    msg.className = 'msg ok';
-                    msg.textContent = `✨ Tuyệt vời! Trúng +${gain}🪙 & +45 XP!`;
-                } else {
-                    const gain = 100 + Math.floor(Math.random() * 75);
-                    acc.coins += gain;
-                    MWAuth.recordActivity('🎰', `Mở Hộp nhận +${gain} Xu`, 35, 0);
-                    msg.className = 'msg ok';
-                    msg.textContent = `🎁 Nhận +${gain}🪙 & +35 XP leo Rank!`;
-                }
-                renderWardrobe();
-            }
-        }, 90);
-    });
+        renderWardrobe();
+        $('gachaReward').style.display = 'none';
+        $('gachaChest').style.display = 'block';
+        $('gachaChest').classList.add('shaking');
+        $('gachaSpinBtn').disabled = true;
+        $('gachaSpinBtn').textContent = '⏳ ĐANG MỞ RƯƠNG...';
 
-    $('redeemBtn').addEventListener('click', async () => {
-        const msg = $('giftMsg');
-        const code = $('codeInp').value;
-        msg.className = 'msg'; msg.textContent = '⏳ Đang kiểm tra Giftcode...';
-        const r = await MWAuth.redeemCode(code);
-        msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
-        msg.textContent = r.ok ? r.msg : ('❌ ' + r.error);
-        if (r.ok) { $('codeInp').value = ''; renderWardrobe(); }
+        // Rising drumroll synth!
+        let tick = 0;
+        const drum = setInterval(() => {
+            sfx(260 + tick * 65, 0.06, 'sawtooth', 0.05);
+            tick++;
+            if (tick >= 10) clearInterval(drum);
+        }, 110);
+
+        setTimeout(() => {
+            // BOOM FLASH!
+            $('gachaFlash').classList.add('boom');
+            sfx(980, 0.16, 'triangle', 0.1);
+            setTimeout(() => sfx(1320, 0.22, 'sine', 0.09), 90);
+            setTimeout(() => $('gachaFlash').classList.remove('boom'), 180);
+
+            $('gachaChest').classList.remove('shaking');
+            $('gachaChest').style.display = 'none';
+            $('gachaReward').style.display = 'flex';
+
+            const r = Math.random();
+            const unowned = MWSkins.SETS.filter(s => !s.exclusive && !(acc.ownedSkins || []).includes('set:' + s.id));
+            if (r < 0.14 && unowned.length) {
+                const win = unowned[Math.floor(Math.random() * unowned.length)];
+                acc.ownedSkins.push('set:' + win.id);
+                acc.skin.set = win.id;
+                MWAuth.recordActivity({ icon: '🎰', text: `Nổ hũ Skin ${win.name}`, xp: 80, rp: 20, coins: 0 });
+                $('grTag').textContent = '👑 NỔ HŨ HUYỀN THOẠI'; $('grTag').style.background = '#ffe500'; $('grTag').style.color = '#020617';
+                $('grIco').textContent = win.ico;
+                $('grTitle').textContent = `Mở trúng ${win.name}!`;
+                $('grSub').textContent = 'Đã tự động trang bị +20 RP!';
+                previewPick = { cat: 'set', item: win };
+                skillDemoProg = 0.01;
+            } else if (r < 0.30) {
+                acc.coins += 450;
+                MWAuth.recordActivity({ icon: '🎰', text: 'Jackpot Math Gacha +450 Xu', xp: 90, rp: 25, coins: 0 });
+                $('grTag').textContent = '🟣 JACKPOT x3'; $('grTag').style.background = '#bf5fff'; $('grTag').style.color = '#fff';
+                $('grIco').textContent = '💎';
+                $('grTitle').textContent = '+450 🪙 XU!';
+                $('grSub').textContent = 'Cực phẩm! +90 XP & +25 RP!';
+            } else if (r < 0.62) {
+                const gain = 240 + Math.floor(Math.random() * 90);
+                acc.coins += gain;
+                MWAuth.recordActivity({ icon: '🎰', text: `Hộp May Mắn +${gain} Xu`, xp: 45, rp: 10, coins: 0 });
+                $('grTag').textContent = '💎 HIẾM'; $('grTag').style.background = '#00f2ff'; $('grTag').style.color = '#020617';
+                $('grIco').textContent = '🪙';
+                $('grTitle').textContent = `+${gain} 🪙 XU!`;
+                $('grSub').textContent = 'Lời to! +45 XP & +10 RP!';
+            } else {
+                const gain = 100 + Math.floor(Math.random() * 75);
+                acc.coins += gain;
+                MWAuth.recordActivity({ icon: '🎰', text: `Hộp May Mắn +${gain} Xu`, xp: 30, rp: 5, coins: 0 });
+                $('grTag').textContent = '🔵 THƯỜNG'; $('grTag').style.background = '#38bdf8'; $('grTag').style.color = '#020617';
+                $('grIco').textContent = '🎁';
+                $('grTitle').textContent = `+${gain} 🪙 XU`;
+                $('grSub').textContent = 'Tặng thêm +30 XP & +5 RP!';
+            }
+
+            spinning = false;
+            $('gachaSpinBtn').disabled = false;
+            $('gachaSpinBtn').textContent = '✨ MỞ TIẾP (150🪙)';
+            renderWardrobe();
+        }, 1250);
     });
 
     if (window.MWAuth) {
