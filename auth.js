@@ -318,6 +318,21 @@
         return 1 + Math.floor((user.xp || 0) / 100);
     }
 
+    const RANKS = [
+        { id: 'bronze',  minXp: 0,    name: 'Đồng',      ico: '🥉', col: '#cd7f32', title: 'Tân Binh' },
+        { id: 'silver',  minXp: 150,  name: 'Bạc',       ico: '🥈', col: '#cbd5e1', title: 'Học Giả' },
+        { id: 'gold',    minXp: 450,  name: 'Vàng',      ico: '🥇', col: '#ffe500', title: 'Chiến Binh' },
+        { id: 'diamond', minXp: 1000, name: 'Kim Cương', ico: '💎', col: '#00f2ff', title: 'Bậc Thầy' },
+        { id: 'master',  minXp: 2000, name: 'Cao Thủ',   ico: '🔥', col: '#ff2d78', title: 'Cao Thủ Toán' },
+        { id: 'god',     minXp: 3800, name: 'Thần Toán', ico: '👑', col: '#c084fc', title: 'Thần Toán' }
+    ];
+    function getRank(xp) {
+        const val = typeof xp === 'number' ? xp : (user.xp || 0);
+        let cur = RANKS[0];
+        for (const r of RANKS) if (val >= r.minXp) cur = r;
+        return cur;
+    }
+
     // ================== CLEAN MODAL UI ==================
     let modalEl = null;
     let authMode = 'login'; // 'login' | 'register'
@@ -886,7 +901,8 @@
 
         modalEl.querySelector('#mwaAv').textContent = (user.name || 'M')[0].toUpperCase();
         modalEl.querySelector('#mwaName').textContent = `${user.name} (@${user.username})`;
-        modalEl.querySelector('#mwaLv').textContent = `⭐ Cấp ${getLevel()} · ${user.xp || 0} XP · ☁️ Đã đồng bộ`;
+        const rk = getRank(user.xp || 0);
+        modalEl.querySelector('#mwaLv').textContent = `${rk.ico} Hạng ${rk.name} · Cấp ${getLevel()} · ${user.xp || 0} XP`;
         modalEl.querySelector('#mwaDuelW').textContent = user.stats.duelWins || 0;
         modalEl.querySelector('#mwaClashW').textContent = user.stats.duelClashes || 0;
         modalEl.querySelector('#mwaArenaW').textContent = user.stats.arenaWins || 0;
@@ -996,6 +1012,8 @@
     window.MWAuth = {
         get: () => user,
         getLevel,
+        getRank,
+        RANKS,
         getDb,
         login,
         register,

@@ -788,9 +788,46 @@
         ctx.save();
         ctx.translate(x, y);
 
-        // Soft Ground Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.34)';
-        ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.72, r * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+        // Rank Foot-Aura Shadow FX (6 Tiers: Bronze -> Silver -> Gold -> Diamond -> Master -> Thần Toán!)
+        const rk = opts.rankId || (window.MWAuth && MWAuth.getRank ? MWAuth.getRank().id : 'bronze');
+        if (rk === 'god') {
+            // Royal Purple-Gold Dual Pulsing Shadow Pool + Orbiting Foot Sparks
+            ctx.fillStyle = 'rgba(192,132,252,0.34)';
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 1.15, r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffe500'; ctx.lineWidth = Math.max(1.8, r * 0.08);
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * (1.02 + Math.sin(t * 5) * 0.08), r * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+            for (let k = 0; k < 3; k++) {
+                const a = t * 3.5 + k * 2.094;
+                ctx.fillStyle = k % 2 ? '#ffe500' : '#00f2ff';
+                ctx.beginPath(); ctx.arc(Math.cos(a) * r * 1.05, r * 0.98 + Math.sin(a) * r * 0.34, Math.max(2, r * 0.1), 0, Math.PI * 2); ctx.fill();
+            }
+        } else if (rk === 'master') {
+            ctx.fillStyle = 'rgba(255,45,120,0.32)';
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 1.05, r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ff8c00'; ctx.lineWidth = Math.max(1.6, r * 0.07);
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * (0.95 + Math.sin(t * 6) * 0.07), r * 0.33, 0, 0, Math.PI * 2); ctx.stroke();
+        } else if (rk === 'diamond') {
+            ctx.fillStyle = 'rgba(0,242,255,0.28)';
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.98, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = Math.max(1.5, r * 0.065);
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.92, r * 0.30, 0, 0, Math.PI * 2); ctx.stroke();
+            const da = t * 3;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(Math.cos(da) * r * 0.92, r * 0.98 + Math.sin(da) * r * 0.30, Math.max(1.8, r * 0.08), 0, Math.PI * 2); ctx.fill();
+        } else if (rk === 'gold') {
+            ctx.fillStyle = 'rgba(255,229,0,0.24)';
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.90, r * 0.30, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffe500'; ctx.lineWidth = Math.max(1.3, r * 0.06);
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.86, r * 0.28, 0, 0, Math.PI * 2); ctx.stroke();
+        } else if (rk === 'silver') {
+            ctx.fillStyle = 'rgba(203,213,225,0.22)';
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.82, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(226,232,240,0.65)'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.78, r * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
+        } else {
+            ctx.fillStyle = 'rgba(205,127,50,0.25)';
+            ctx.beginPath(); ctx.ellipse(0, r * 0.98, r * 0.76, r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+        }
 
         // Aura Ring (for Full Sets & Custom Exclusive Skins)
         if (setObj && setObj.aura) {

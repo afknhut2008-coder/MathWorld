@@ -306,6 +306,19 @@
             <div style="font:700 0.74rem 'Chakra Petch',monospace;color:var(--gold);margin-bottom:6px">🎭 CHỌN NHÂN VẬT KHỞI ĐẦU</div>
             <div class="char-grid" id="charGrid"></div>
 
+            <div style="margin-bottom:10px">
+                <div style="font:700 0.72rem 'Chakra Petch',monospace;color:#ff6b9a;margin-bottom:5px;text-align:center">☠️ ĐỘ KHÓ BROTATO (CÀNG CAO CÀNG NHIỀU XU &amp; QUÁI TINH ANH)</div>
+                <div id="dangerRow" style="display:grid;grid-template-columns:repeat(6,1fr);gap:5px">
+                    <button type="button" class="icon-btn d-btn" data-d="0" style="padding:6px 2px;font-size:0.7rem;border-color:#00ff9d;background:rgba(0,255,157,0.2);color:#00ff9d">D0</button>
+                    <button type="button" class="icon-btn d-btn" data-d="1" style="padding:6px 2px;font-size:0.7rem">D1</button>
+                    <button type="button" class="icon-btn d-btn" data-d="2" style="padding:6px 2px;font-size:0.7rem">D2</button>
+                    <button type="button" class="icon-btn d-btn" data-d="3" style="padding:6px 2px;font-size:0.7rem">D3</button>
+                    <button type="button" class="icon-btn d-btn" data-d="4" style="padding:6px 2px;font-size:0.7rem">D4</button>
+                    <button type="button" class="icon-btn d-btn" data-d="5" style="padding:6px 2px;font-size:0.7rem;color:#ff6b9a">D5☠️</button>
+                </div>
+                <div id="dangerDesc" style="font-size:0.7rem;color:#94a3b8;text-align:center;margin-top:4px">D0 Cơ bản · Chuẩn Brotato · Thưởng Xu ×1.0</div>
+            </div>
+
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
                 <a class="btn btn-cyan" href="character.html" style="padding:8px 14px;font-size:0.76rem;text-decoration:none">🎨 Nhân Vật &amp; Giftcode</a>
                 <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="padding:8px 14px;font-size:0.76rem;color:#00ff9d">👥 Bạn bè</button>
@@ -403,8 +416,9 @@
             <h2 id="endTitle" style="font-size:1.5rem;color:var(--pink)">💀 THẤT BẠI!</h2>
             <div class="sub" id="endSub"></div>
             <div class="stats-strip" id="endStats"></div>
+            <button class="btn btn-cyan" id="sharePngBtn" type="button" style="width:100%;margin-bottom:8px;color:#020617">📸 TẢI ẢNH THÀNH TÍCH KHOE BẠN BÈ (PNG)</button>
             <div style="display:flex;gap:8px">
-                <button class="btn btn-gold" id="retryBtn" type="button" style="flex:1">🔄 CHƠI LẠI</button>
+                <button class="btn btn-gold" id="retryBtn" type="button" style="flex:1;color:#020617">🔄 CHƠI LẠI</button>
                 <a class="btn btn-ghost" href="index.html#giai-tri" style="flex:1;text-decoration:none">🏠 TRANG CHỦ</a>
             </div>
         </div>
@@ -885,6 +899,28 @@
         else if (h.length >= 4) { setTimeout(() => coopConnect(h, true), 300); }
     })();
 
+    // ================== BROTATO DANGER LEVELS (D0 -> D5) ==================
+    const DANGERS = [
+        { d: 0, name: 'D0 Cơ bản',          hpMul: 1.0,  spdMul: 1.0,  dmgMul: 1.0,  coinMul: 1.0, desc: 'D0 Cơ bản · Chuẩn Brotato · Thưởng Xu ×1.0' },
+        { d: 1, name: 'D1 Thử thách',       hpMul: 1.25, spdMul: 1.08, dmgMul: 1.15, coinMul: 1.25, desc: 'D1 Thử thách · +25% máu quái & Đột kích Δ · Thưởng Xu ×1.25' },
+        { d: 2, name: 'D2 Gay cấn',         hpMul: 1.50, spdMul: 1.15, dmgMul: 1.30, coinMul: 1.5, desc: 'D2 Gay cấn · +50% máu quái & Triệu hồi ∑ · Thưởng Xu ×1.5' },
+        { d: 3, name: 'D3 Khắc nghiệt',     hpMul: 1.80, spdMul: 1.22, dmgMul: 1.45, coinMul: 1.8, desc: 'D3 Khắc nghiệt · Đàn quái dày + Boss bắn nhanh · Thưởng Xu ×1.8' },
+        { d: 4, name: 'D4 Ác mộng',         hpMul: 2.15, spdMul: 1.28, dmgMul: 1.65, coinMul: 2.2, desc: 'D4 Ác mộng · Chỉ dành cho cao thủ build đồ · Thưởng Xu ×2.2' },
+        { d: 5, name: 'D5 ☠️ ĐỊA NGỤC',     hpMul: 2.55, spdMul: 1.35, dmgMul: 1.90, coinMul: 2.8, desc: 'D5 ☠️ ĐỊA NGỤC BROTATO · Cực khó, Boss siêu hung · Thưởng Xu ×2.8!' }
+    ];
+    let selDanger = 0;
+    document.querySelectorAll('#dangerRow .d-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            selDanger = Number(btn.dataset.d) || 0;
+            document.querySelectorAll('#dangerRow .d-btn').forEach(b => {
+                const on = Number(b.dataset.d) === selDanger;
+                b.style.borderColor = on ? (selDanger >= 4 ? '#ff2d78' : '#00ff9d') : 'rgba(0,242,255,0.28)';
+                b.style.background = on ? (selDanger >= 4 ? 'rgba(255,45,120,0.25)' : 'rgba(0,255,157,0.2)') : 'rgba(0,242,255,0.08)';
+            });
+            $('dangerDesc').textContent = DANGERS[selDanger].desc;
+        });
+    });
+
     // ================== GAME STATE ==================
     let state = { phase: 'start', paused: false };
     let rafId = null, lastTick = 0, hudAcc = 0;
@@ -978,18 +1014,27 @@
         state.p.invuln = 0.8;
 
         if (w % 5 === 0 && (!coop.active || coop.isHost)) {
-            const bSym = w === 5 ? 'Ω' : w === 10 ? 'Σ' : w === 15 ? '∫' : '∞';
-            const mult = coop.active ? (1 + coop.mates.size * 0.65) : 1;
+            const dg = DANGERS[selDanger] || DANGERS[0];
+            const bossDefs = {
+                5:  { sym: 'Ω', bKind: 'sin_boss',    name: 'BOSS SÓNG SIN(x)',  col: '#00f2ff' },
+                10: { sym: 'Σ', bKind: 'matrix_boss', name: 'BOSS MA TRẬN Σ',    col: '#ff8c00' },
+                15: { sym: '∫', bKind: 'integ_boss',  name: 'BOSS TÍCH PHÂN ∫',  col: '#c084fc' },
+                20: { sym: '∞', bKind: 'inf_boss',    name: 'TRÙM CUỐI VÔ CỰC ∞',col: '#ffe500' }
+            };
+            const bd = bossDefs[w] || bossDefs[20];
+            const mult = (coop.active ? (1 + coop.mates.size * 0.65) : 1) * dg.hpMul;
             state.enemies.push({
-                eid: coop.nextEid++, boss: true, sym: bSym, color: '#ffe500',
-                x: WORLD_W / 2, y: 120, r: 38,
-                hp: Math.round((360 + w * 140) * mult), maxHp: Math.round((360 + w * 140) * mult),
-                spd: 78 + w * 2, dmg: 14 + w, cd: 1.8, vx: 0, vy: 0
+                eid: coop.nextEid++, boss: true, bKind: bd.bKind, bName: bd.name,
+                sym: bd.sym, color: bd.col,
+                x: WORLD_W / 2, y: 120, r: 40,
+                hp: Math.round((440 + w * 170) * mult), maxHp: Math.round((440 + w * 170) * mult),
+                spd: Math.round((86 + w * 2.5) * dg.spdMul), dmg: Math.round((15 + w * 1.2) * dg.dmgMul),
+                cd: 1.5, phaseAng: 0, vx: 0, vy: 0
             });
-            showToast(`⚠️ BOSS ${bSym} XUẤT HIỆN Ở ĐỢT ${w}!`);
+            showToast(`⚠️ ${bd.name} XUẤT HIỆN Ở ĐỢT ${w}!`);
             state.shake = 6;
         } else {
-            showToast(coop.active ? `🤝 CO-OP ĐỢT ${w} BẮT ĐẦU!` : `⚔️ ĐỢT ${w} BẮT ĐẦU!`);
+            showToast(coop.active ? `🤝 CO-OP ĐỢT ${w} (${DANGERS[selDanger].name})!` : `⚔️ ĐỢT ${w} · ${DANGERS[selDanger].name}`);
         }
         updateHUD();
     }
@@ -1005,23 +1050,33 @@
 
         const r = Math.random();
         let kind = 'sub';
-        if (w >= 3 && r < 0.22) kind = 'div';
-        else if (w >= 4 && r < 0.40) kind = 'sqrt';
-        else if (w >= 2 && r < 0.65) kind = 'mul';
-        state.spawns.push({ x, y, kind, t: 0.9 });
+        if ((w >= 5 || selDanger >= 2) && r < 0.14) kind = 'sum';          // Summoner ∑
+        else if ((w >= 3 || selDanger >= 1) && r < 0.30) kind = 'delta';   // Charger Δ
+        else if (w >= 2 && r < 0.48) kind = 'div';                         // Shooter ÷
+        else if (w >= 4 && r < 0.62) kind = 'sqrt';                        // Tank √
+        else if (w >= 2 && r < 0.80) kind = 'mul';                         // Bruiser ×
+        state.spawns.push({ x, y, kind, t: Math.max(0.55, 0.9 - selDanger * 0.05) });
     }
 
     function materializeEnemy(s) {
         const w = state.wave;
+        const dg = DANGERS[selDanger] || DANGERS[0];
         const defs = {
-            sub:  { sym: '−', color: '#ff2d78', r: 15, hp: 20 + w * 9,  spd: 112 + w * 2.5, dmg: 6 + Math.floor(w * 0.9) },
-            mul:  { sym: '×', color: '#ff8c00', r: 17, hp: 32 + w * 12, spd: 86 + w * 2,    dmg: 8 + Math.floor(w * 1.1) },
-            div:  { sym: '÷', color: '#bf5fff', r: 16, hp: 24 + w * 9,  spd: 72 + w * 1.5,  dmg: 7 + w, shooter: true, cd: 1.8 },
-            sqrt: { sym: '√', color: '#38bdf8', r: 23, hp: 62 + w * 22, spd: 62 + w * 1.5,  dmg: 11 + Math.floor(w * 1.3) }
+            sub:   { sym: '−', color: '#ff2d78', r: 15, hp: 22 + w * 10, spd: 118 + w * 3.0, dmg: 7 + Math.floor(w * 1.0) },
+            mul:   { sym: '×', color: '#ff8c00', r: 17, hp: 36 + w * 14, spd: 92 + w * 2.4,  dmg: 9 + Math.floor(w * 1.2) },
+            div:   { sym: '÷', color: '#bf5fff', r: 16, hp: 28 + w * 10, spd: 76 + w * 1.8,  dmg: 8 + w, shooter: true, cd: 1.7 },
+            sqrt:  { sym: '√', color: '#38bdf8', r: 23, hp: 72 + w * 26, spd: 66 + w * 1.8,  dmg: 12 + Math.floor(w * 1.4) },
+            delta: { sym: 'Δ', color: '#ffe500', r: 16, hp: 30 + w * 12, spd: 108 + w * 2.5, dmg: 11 + Math.floor(w * 1.3), charger: true, dashCd: 2.2 },
+            sum:   { sym: '∑', color: '#00ff9d', r: 20, hp: 56 + w * 18, spd: 58 + w * 1.2,  dmg: 10 + w, summoner: true, shooter: true, cd: 2.8 }
         };
         const d = defs[s.kind] || defs.sub;
-        const mult = coop.active ? (1 + coop.mates.size * 0.45) : 1;
-        state.enemies.push({ ...d, eid: coop.nextEid++, hp: Math.round(d.hp * mult), maxHp: Math.round(d.hp * mult), x: s.x, y: s.y, vx: 0, vy: 0, flash: 0 });
+        const mult = (coop.active ? (1 + coop.mates.size * 0.45) : 1) * dg.hpMul;
+        state.enemies.push({
+            ...d, eid: coop.nextEid++,
+            hp: Math.round(d.hp * mult), maxHp: Math.round(d.hp * mult),
+            spd: Math.round(d.spd * dg.spdMul), dmg: Math.round(d.dmg * dg.dmgMul),
+            x: s.x, y: s.y, vx: 0, vy: 0, flash: 0
+        });
     }
 
     // ================== SIMULATION ==================
@@ -1417,15 +1472,57 @@
             e.x = Math.max(20, Math.min(WORLD_W - 20, e.x));
             e.y = Math.max(20, Math.min(WORLD_H - 20, e.y));
 
+            // Charger Δ dash attack!
+            if (e.charger && e.dashCd !== undefined) {
+                e.dashCd -= dt;
+                if (e.dashCd <= 0) {
+                    e.dashCd = Math.max(1.5, 2.6 - selDanger * 0.15);
+                    e.vx += (dx / d) * 440;
+                    e.vy += (dy / d) * 440;
+                    e.flash = 0.15;
+                }
+            }
             if ((e.shooter || e.boss) && e.cd !== undefined) {
                 e.cd -= dt;
                 if (e.cd <= 0) {
-                    e.cd = e.boss ? 1.5 : 2.2;
                     const baseA = Math.atan2(dy, dx);
-                    const shots = e.boss ? 6 : 1;
-                    for (let k = 0; k < shots; k++) {
-                        const a = e.boss ? (baseA + (k / shots) * Math.PI * 2) : baseA;
-                        state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 210, vy: Math.sin(a) * 210, dmg: e.dmg, t: 0 });
+                    if (e.boss) {
+                        e.cd = Math.max(0.85, 1.45 - selDanger * 0.08);
+                        e.phaseAng = (e.phaseAng || 0) + 0.42;
+                        if (e.bKind === 'sin_boss') {
+                            // BOSS Ω: Sine-wave triple spread!
+                            for (let k = -2; k <= 2; k++) {
+                                const a = baseA + k * 0.22;
+                                state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 235, vy: Math.sin(a) * 235, dmg: e.dmg, t: 0 });
+                            }
+                        } else if (e.bKind === 'matrix_boss') {
+                            // BOSS Σ: 8-way Matrix Cross Grid + Summon!
+                            for (let k = 0; k < 8; k++) {
+                                const a = (k * Math.PI) / 4 + (e.phaseAng % 0.8);
+                                state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 220, vy: Math.sin(a) * 220, dmg: e.dmg, t: 0 });
+                            }
+                            if (state.enemies.length < 24) state.spawns.push({ x: e.x + ri(-60, 60), y: e.y + ri(-60, 60), kind: 'delta', t: 0.7 });
+                        } else if (e.bKind === 'integ_boss') {
+                            // BOSS ∫: Rotating Integral Spiral + Dash!
+                            for (let k = 0; k < 6; k++) {
+                                const a = e.phaseAng + (k / 6) * Math.PI * 2;
+                                state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 240, vy: Math.sin(a) * 240, dmg: e.dmg, t: 0 });
+                            }
+                            e.vx += (dx / d) * 260; e.vy += (dy / d) * 260;
+                        } else {
+                            // TRÙM CUỐI ∞: 10-way Infinity Nova!
+                            for (let k = 0; k < 10; k++) {
+                                const a = e.phaseAng + (k / 10) * Math.PI * 2;
+                                state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, dmg: e.dmg, t: 0 });
+                            }
+                        }
+                    } else if (e.summoner) {
+                        e.cd = Math.max(2.2, 3.2 - selDanger * 0.15);
+                        state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(baseA) * 215, vy: Math.sin(baseA) * 215, dmg: e.dmg, t: 0 });
+                        if (state.enemies.length < 26) state.spawns.push({ x: e.x + ri(-45, 45), y: e.y + ri(-45, 45), kind: 'sub', t: 0.7 });
+                    } else {
+                        e.cd = Math.max(1.4, 2.2 - selDanger * 0.12);
+                        state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(baseA) * 220, vy: Math.sin(baseA) * 220, dmg: e.dmg, t: 0 });
                     }
                 }
             }
@@ -1940,17 +2037,86 @@
             <span class="st-chip">🧠 Giải ${state.solved} câu</span>
         `;
         if (window.MWAuth) {
-            const coins = state.wave * 12 + state.solved * 8 + (victory ? 100 : 0);
+            const dg = DANGERS[selDanger] || DANGERS[0];
+            const coins = Math.round((state.wave * 12 + state.solved * 8 + (victory ? 120 : 0)) * dg.coinMul);
             MWAuth.recordActivity({
                 icon: victory ? '🏆' : (coop.active ? '🤝' : '🥔'),
-                text: `${coop.active ? 'Co-op ' : ''}MathTato: Đợt ${state.wave} (${state.kills} quái)`,
-                xp: state.wave * 12 + state.solved * 6,
+                text: `${coop.active ? 'Co-op ' : ''}MathTato ${dg.name}: Đợt ${state.wave} (${state.kills} quái)`,
+                xp: Math.round((state.wave * 14 + state.solved * 7) * dg.coinMul),
                 coins,
                 statsDelta: { arenaSolved: state.solved }
             });
         }
         $('endOv').classList.add('show');
     }
+
+    // 📸 GENERATE SHAREABLE ACHIEVEMENT POSTER PNG (720x440)!
+    $('sharePngBtn').addEventListener('click', () => {
+        const cv = document.createElement('canvas');
+        cv.width = 720; cv.height = 440;
+        const c = cv.getContext('2d');
+        const dg = DANGERS[selDanger] || DANGERS[0];
+        const rk = window.MWAuth && MWAuth.getRank ? MWAuth.getRank() : { ico: '🥉', name: 'Đồng', col: '#cd7f32', id: 'bronze' };
+
+        const bg = c.createLinearGradient(0, 0, 720, 440);
+        bg.addColorStop(0, '#04091b'); bg.addColorStop(0.55, '#0f172a'); bg.addColorStop(1, '#1e1038');
+        c.fillStyle = bg; c.fillRect(0, 0, 720, 440);
+        c.strokeStyle = 'rgba(0,242,255,0.08)'; c.lineWidth = 1;
+        for (let x = 0; x < 720; x += 36) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 440); c.stroke(); }
+        for (let y = 0; y < 440; y += 36) { c.beginPath(); c.moveTo(0, y); c.lineTo(720, y); c.stroke(); }
+        c.strokeStyle = '#00f2ff'; c.lineWidth = 4; c.strokeRect(12, 12, 696, 416);
+
+        c.fillStyle = '#ffe500'; c.font = '700 28px "Chakra Petch", sans-serif'; c.textAlign = 'left';
+        c.fillText('🥔 MATHTATO — BẢNG THÀNH TÍCH', 34, 58);
+        c.fillStyle = '#cbd5e1'; c.font = '600 14px "Be Vietnam Pro", sans-serif';
+        c.fillText(`${getMyDisplayName()} · ${rk.ico} Hạng ${rk.name} · Độ khó: ${dg.name}`, 34, 84);
+
+        c.fillStyle = 'rgba(2,6,23,0.78)'; c.strokeStyle = 'rgba(0,242,255,0.35)'; c.lineWidth = 2;
+        c.beginPath(); c.roundRect(34, 108, 210, 240, 20); c.fill(); c.stroke();
+        if (window.MWSkins) {
+            MWSkins.drawCharacter(c, 139, 224, 52, getMySkin(), { time: 0.4, moving: false, rankId: rk.id });
+        }
+        c.fillStyle = rk.col; c.font = '700 15px "Chakra Petch", sans-serif'; c.textAlign = 'center';
+        c.fillText(`${rk.ico} ${rk.name.toUpperCase()}`, 139, 330);
+
+        const stats = [
+            { lbl: '🌊 ĐỢT ĐẠT ĐƯỢC', val: `${state.wave || 1} / 20`, col: '#00f2ff' },
+            { lbl: '💀 QUÁI ĐÃ HẠ',    val: `${state.kills || 0}`,     col: '#ff2d78' },
+            { lbl: '🧠 CÂU TOÁN ĐÚNG', val: `${state.solved || 0}`,    col: '#00ff9d' },
+            { lbl: '⭐ CẤP NHÂN VẬT',  val: `Lv.${state.p ? state.p.lv : 1}`, col: '#ffe500' }
+        ];
+        stats.forEach((st, idx) => {
+            const bx = 268 + (idx % 2) * 212, by = 108 + Math.floor(idx / 2) * 90;
+            c.fillStyle = 'rgba(255,255,255,0.05)'; c.strokeStyle = 'rgba(255,255,255,0.12)'; c.lineWidth = 1.5;
+            c.beginPath(); c.roundRect(bx, by, 198, 76, 14); c.fill(); c.stroke();
+            c.fillStyle = '#94a3b8'; c.font = '700 12px "Be Vietnam Pro", sans-serif'; c.textAlign = 'left';
+            c.fillText(st.lbl, bx + 14, by + 26);
+            c.fillStyle = st.col; c.font = '700 28px "JetBrains Mono", monospace';
+            c.fillText(st.val, bx + 14, by + 60);
+        });
+
+        c.fillStyle = '#cbd5e1'; c.font = '700 13px "Be Vietnam Pro", sans-serif'; c.textAlign = 'left';
+        c.fillText('⚔️ KHO VŨ KHÍ ĐÃ DÙNG:', 268, 312);
+        const wList = (state.p && state.p.weapons) ? state.p.weapons : [];
+        wList.slice(0, 6).forEach((w, i) => {
+            const def = WEAPONS[w.id] || { ico: '🗡️' };
+            const wx = 268 + i * 68;
+            c.fillStyle = 'rgba(2,6,23,0.85)'; c.strokeStyle = TIER_COLORS[w.tier - 1] || '#fff'; c.lineWidth = 2;
+            c.beginPath(); c.roundRect(wx, 324, 58, 52, 10); c.fill(); c.stroke();
+            c.font = '24px sans-serif'; c.textAlign = 'center'; c.fillText(def.ico, wx + 29, 353);
+            c.fillStyle = TIER_COLORS[w.tier - 1] || '#fff'; c.font = '700 10px monospace';
+            c.fillText('C' + w.tier, wx + 29, 370);
+        });
+
+        c.fillStyle = '#00f2ff'; c.font = '700 14px "Chakra Petch", sans-serif'; c.textAlign = 'center';
+        c.fillText('🌐 THỬ PHÁ KỶ LỤC TẠI: afknhut2008-coder.github.io/MathWorld', 360, 412);
+
+        const a = document.createElement('a');
+        a.download = `MathTato-Dot${state.wave || 1}.png`;
+        a.href = cv.toDataURL('image/png');
+        a.click();
+        showToast('📸 Đã tải ảnh thành tích PNG — gửi ngay cho bạn bè!');
+    });
 
     function togglePause() {
         if (state.phase !== 'wave') return;
