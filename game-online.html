@@ -835,7 +835,7 @@
             const cid = 'mwa_' + Math.random().toString(36).slice(2, 10);
             let c;
             try {
-                c = mqtt.connect(url, { clientId: cid, connectTimeout: 5500, reconnectPeriod: 2000, clean: true });
+                c = mqtt.connect(url, { clientId: cid, connectTimeout: 5500, reconnectPeriod: 1800, keepalive: 25, clean: true });
             } catch (e) { tryNext(); return; }
             const guard = setTimeout(() => {
                 if (!done) { try { c.end(true); } catch(e) {} tryNext(); }
@@ -843,11 +843,15 @@
             c.on('connect', () => {
                 if (done) {
                     if (subTopic) c.subscribe(subTopic);
+                    if (sim && !sim.ended) showToast('✅ Đã kết nối lại máy chủ!');
                     return;
                 }
                 done = true; clearTimeout(guard);
                 mq = c;
                 onReady(c, url);
+            });
+            c.on('offline', () => {
+                if (done && sim && !sim.ended) showToast('🔄 Mạng chập chờn, đang tự kết nối lại...');
             });
             c.on('error', () => {
                 if (!done) { clearTimeout(guard); try { c.end(true); } catch(e) {} tryNext(); }
@@ -1226,9 +1230,9 @@
             } else if (msg.action === 'spawn') {
                 const u = UNIT_MAP[msg.unitType];
                 if (!u || b.gold < u.cost) return;
-                // Cap active units per player to keep battle clean
+                // Cap active units per player at 16 for rock-solid 60fps & tiny MQTT packets on phones!
                 const myCount = sim.units.filter(x => x.owner === b.slot).length;
-                if (myCount >= 22) return;
+                if (myCount >= 16) return;
                 b.gold -= u.cost;
                 b.spawned += 1;
                 spawnUnit(b, u);
@@ -1409,19 +1413,24 @@
             }
         });
 
-        // 2. Units AI, movement & combat
+        // 2. Units AI, movement & combat (fast squared-distance math for 60fps mobile!)
+        const AGGRO_SQ = 185 * 185;
+        const SEP_SQ = 22 * 22;
         for (const u of sim.units) {
             if (u.hp <= 0) continue;
             const def = UNIT_MAP[u.type];
+            if (!def) continue;
             if (u.cd > 0) u.cd -= dt;
             if (u.hitFlash > 0) u.hitFlash -= dt;
 
             // Find closest enemy unit within aggro range (185) or enemy base
-            let targetUnit = null, bestUD = 185;
-            for (const o of sim.units) {
+            let targetUnit = null, bestUDSq = AGGRO_SQ;
+            for (let oi = 0; oi < sim.units.length; oi++) {
+                const o = sim.units[oi];
                 if (o.team === u.team || o.hp <= 0) continue;
-                const d = Math.hypot(o.x - u.x, o.y - u.y);
-                if (d < bestUD) { bestUD = d; targetUnit = o; }
+                const ddx = o.x - u.x, ddy = o.y - u.y;
+                const dSq = ddx * ddx + ddy * ddy;
+                if (dSq < bestUDSq) { bestUDSq = dSq; targetUnit = o; }
             }
 
             const ownerBase = sim.bases.find(x => x.slot === u.owner);
@@ -1438,17 +1447,20 @@
 
             const dx = target.x - u.x, dy = target.y - u.y;
             const dist = Math.hypot(dx, dy) || 1;
-            const stopDist = targetUnit ? (def.range + UNIT_MAP[targetUnit.type].r) : (def.range + 34);
+            const tDef = targetUnit ? UNIT_MAP[targetUnit.type] : null;
+            const stopDist = tDef ? (def.range + tDef.r) : (def.range + 34);
 
             if (dist > stopDist) {
                 // Move + gentle separation from allies
                 let vx = (dx / dist) * effSpd;
                 let vy = (dy / dist) * effSpd;
-                for (const a of sim.units) {
+                for (let ai = 0; ai < sim.units.length; ai++) {
+                    const a = sim.units[ai];
                     if (a === u || a.hp <= 0) continue;
                     const sx = u.x - a.x, sy = u.y - a.y;
-                    const sd = Math.hypot(sx, sy);
-                    if (sd > 0 && sd < 22) {
+                    const sdSq = sx * sx + sy * sy;
+                    if (sdSq > 0.01 && sdSq < SEP_SQ) {
+                        const sd = Math.sqrt(sdSq);
                         vx += (sx / sd) * 35;
                         vy += (sy / sd) * 35;
                     }
@@ -1457,13 +1469,16 @@
                 u.y = Math.max(18, Math.min(WORLD_H - 18, u.y + vy * dt));
             } else if (u.cd <= 0) {
                 u.cd = effCd;
-                if (def.ranged) {
-                    sim.projectiles.push({
-                        x: u.x, y: u.y, tx: target.x, ty: target.y,
-                        targetId: targetUnit ? targetUnit.id : ('base:' + targetBase.slot),
-                        team: u.team, owner: u.owner,
-                        dmg: def.dmg, aoe: def.aoe, speed: 340, color: u.color
-                    });
+                if (def.ranged && sim.projectiles.length < 48) {
+                    const tid = targetUnit ? targetUnit.id : (targetBase ? ('base:' + targetBase.slot) : '');
+                    if (tid !== '') {
+                        sim.projectiles.push({
+                            x: u.x, y: u.y, tx: target.x, ty: target.y, t: 0,
+                            targetId: tid,
+                            team: u.team, owner: u.owner,
+                            dmg: def.dmg, aoe: def.aoe, speed: 340, color: u.color
+                        });
+                    }
                 } else {
                     const dmg = targetUnit ? def.dmg : Math.round(def.dmg * def.baseMul);
                     applyDamage(u.owner, u.team, targetUnit, targetBase, dmg, def.aoe, target.x, target.y, u.color);
@@ -1471,9 +1486,11 @@
             }
         }
 
-        // 3. Projectiles
+        // 3. Projectiles (with 3.5s TTL safety cleanup so none ever leak!)
         for (let i = sim.projectiles.length - 1; i >= 0; i--) {
             const p = sim.projectiles[i];
+            p.t = (p.t || 0) + dt;
+            if (p.t > 3.5 || isNaN(p.x) || isNaN(p.y)) { sim.projectiles.splice(i, 1); continue; }
             let tUnit = null, tBase = null;
             if (typeof p.targetId === 'string' && p.targetId.startsWith('base:')) {
                 const sl = Number(p.targetId.split(':')[1]);
@@ -1500,12 +1517,15 @@
         for (let i = sim.units.length - 1; i >= 0; i--) {
             if (sim.units[i].hp <= 0) {
                 const dead = sim.units[i];
-                sim.effects.push({ kind: 'ring', x: dead.x, y: dead.y, r: 24, color: dead.color, life: 0.3, max: 0.3 });
+                if (sim.effects.length < 24) {
+                    sim.effects.push({ kind: 'ring', x: dead.x, y: dead.y, r: 24, color: dead.color, life: 0.3, max: 0.3 });
+                }
                 sim.units.splice(i, 1);
             }
         }
 
-        // 4. Effects
+        // 4. Effects (capped at 24 for mobile 60fps & tiny MQTT packets!)
+        if (sim.effects.length > 24) sim.effects.splice(0, sim.effects.length - 24);
         for (let i = sim.effects.length - 1; i >= 0; i--) {
             sim.effects[i].life -= dt;
             if (sim.effects[i].life <= 0) sim.effects.splice(i, 1);
@@ -1647,41 +1667,46 @@
     }
 
     function gameLoop(now) {
-        const dt = Math.min(0.05, (now - lastTick) / 1000);
-        lastTick = now;
-
-        if (sim) {
-            if (isHost && !sim.ended) {
-                stepSimulation(dt);
-                netAcc += dt;
-                if (!isOffline && netAcc >= 0.066) {
-                    netAcc = 0;
-                    broadcast({ type: 'state', s: serializeState() });
-                }
-            } else if (!isHost) {
-                // 60fps velocity dead-reckoning for troops, projectiles & effects
-                sim.units.forEach(u => {
-                    if (u.tx !== undefined) {
-                        if ((u.snapAge || 0) < 0.18) {
-                            u.snapAge = (u.snapAge || 0) + dt;
-                            u.tx += (u.vx || 0) * dt;
-                            u.ty += (u.vy || 0) * dt;
-                        }
-                        u.x += (u.tx - u.x) * Math.min(1, dt * 12);
-                        u.y += (u.ty - u.y) * Math.min(1, dt * 12);
-                    }
-                });
-                sim.projectiles.forEach(p => {
-                    p.x += (p.vx || 0) * dt;
-                    p.y += (p.vy || 0) * dt;
-                });
-                sim.effects.forEach(e => { e.life = Math.max(0, e.life - dt); });
-            }
-            hudAcc += dt;
-            if (hudAcc >= 0.1) { hudAcc = 0; updateMatchHUD(); }
-            renderArena();
-        }
         rafId = requestAnimationFrame(gameLoop);
+        try {
+            const dt = Math.min(0.05, Math.max(0, (now - lastTick) / 1000));
+            lastTick = now;
+
+            if (sim) {
+                if (isHost && !sim.ended) {
+                    stepSimulation(dt);
+                    netAcc += dt;
+                    // Rock-solid 10Hz MQTT broadcast (prevents EMQX/HiveMQ 2-min rate-limit kick!)
+                    if (!isOffline && netAcc >= 0.10) {
+                        netAcc = 0;
+                        broadcast({ type: 'state', s: serializeState() });
+                    }
+                } else if (!isHost) {
+                    // 60fps velocity dead-reckoning for troops, projectiles & effects
+                    sim.units.forEach(u => {
+                        if (u.tx !== undefined) {
+                            if ((u.snapAge || 0) < 0.22) {
+                                u.snapAge = (u.snapAge || 0) + dt;
+                                u.tx += (u.vx || 0) * dt;
+                                u.ty += (u.vy || 0) * dt;
+                            }
+                            u.x += (u.tx - u.x) * Math.min(1, dt * 12);
+                            u.y += (u.ty - u.y) * Math.min(1, dt * 12);
+                        }
+                    });
+                    sim.projectiles.forEach(p => {
+                        p.x += (p.vx || 0) * dt;
+                        p.y += (p.vy || 0) * dt;
+                    });
+                    sim.effects.forEach(e => { e.life = Math.max(0, e.life - dt); });
+                }
+                hudAcc += dt;
+                if (hudAcc >= 0.1) { hudAcc = 0; updateMatchHUD(); }
+                renderArena();
+            }
+        } catch (err) {
+            console.error('[Arena loop guard]', err);
+        }
     }
 
     // ================== HUD & CONTROLS ==================

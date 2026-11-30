@@ -757,7 +757,7 @@ nav .l-short{display:none}
       return '<div style="padding:7px 6px;border-radius:12px;background:'+(isMe?'rgba(0,242,255,0.14)':'rgba(255,255,255,0.035)')+';border:1px solid '+(isMe?'rgba(0,242,255,0.5)':'rgba(255,255,255,0.08)')+';text-align:center;min-width:0">'
         + '<div style="font-size:0.95rem">'+medals[i]+'</div>'
         + '<div style="font:800 0.72rem var(--font-viet);color:'+cols[i]+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.name)+'</div>'
-        + '<div style="font:700 0.64rem var(--font-mono);color:#94a3b8;margin-top:2px">'+(r.rank?r.rank.icon:'')+' '+r.rp+' RP</div>'
+        + '<div style="font:700 0.64rem var(--font-mono);color:#94a3b8;margin-top:2px">'+(r.rank?(r.rank.ico||r.rank.icon||''):'')+' '+r.rp+' RP</div>'
         + '</div>';
     }).join('') || '<div style="font-size:0.74rem;color:#64748b;grid-column:1/-1;text-align:center">Chưa có dữ liệu xếp hạng</div>';
 
@@ -766,7 +766,7 @@ nav .l-short{display:none}
       var isMe = meUser && r.username === meUser;
       return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:'+(isMe?'rgba(0,242,255,0.12)':'rgba(255,255,255,0.025)')+';border:1px solid '+(isMe?'rgba(0,242,255,0.4)':'rgba(255,255,255,0.06)')+';font-size:0.74rem">'
         + '<div style="display:flex;align-items:center;gap:8px;min-width:0"><b style="color:#94a3b8;width:20px">#'+pos+'</b><span style="font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.name)+'</span></div>'
-        + '<div style="font-family:var(--font-mono);color:#ffe500;font-weight:700;flex-shrink:0">'+(r.rank?r.rank.icon:'')+' '+r.rp+' RP</div>'
+        + '<div style="font-family:var(--font-mono);color:#ffe500;font-weight:700;flex-shrink:0">'+(r.rank?(r.rank.ico||r.rank.icon||''):'')+' '+r.rp+' RP</div>'
         + '</div>';
     }).join('') || '<div style="font-size:0.72rem;color:#64748b;text-align:center">Chơi ngay để lên Top 10!</div>';
   }

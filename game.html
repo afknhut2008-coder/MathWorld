@@ -701,7 +701,7 @@
             if (done) return;
             if (idx >= brokers.length) { $('coopStatus').textContent = '❌ Không kết nối được máy chủ Co-op! Kiểm tra mạng rồi thử lại.'; return; }
             const url = brokers[idx++];
-            const c = mqtt.connect(url, { clientId: myPeerId + '_' + idx + '_' + ri(10, 99), connectTimeout: 5500, reconnectPeriod: 2000, clean: true });
+            const c = mqtt.connect(url, { clientId: myPeerId + '_' + idx + '_' + ri(10, 99), connectTimeout: 5500, reconnectPeriod: 1800, keepalive: 25, clean: true });
             const g = setTimeout(() => { if (!done) { try { c.end(true); } catch(e) {} tryB(); } }, 6000);
             c.on('connect', () => {
                 if (done) { if (coop.topic) c.subscribe(coop.topic); return; }
@@ -1116,7 +1116,7 @@
             const nowMs = performance.now();
             const udpOn = hasAnyUdp();
             coop.netAcc += dt;
-            if (coop.netAcc >= (udpOn ? 0.033 : 0.055)) {
+            if (coop.netAcc >= (udpOn ? 0.033 : 0.085)) {
                 coop.netAcc = 0;
                 const ws = p.weapons.map(w => {
                     const def = WEAPONS[w.id] || {};
@@ -2715,13 +2715,17 @@
     renderDailyQuests();
 
     function loop(now) {
-        const dt = Math.min(0.05, (now - lastTick) / 1000);
-        lastTick = now;
-        step(dt);
-        hudAcc += dt;
-        if (hudAcc >= 0.1) { hudAcc = 0; updateHUD(); }
-        render();
         rafId = requestAnimationFrame(loop);
+        try {
+            const dt = Math.min(0.05, Math.max(0, (now - lastTick) / 1000));
+            lastTick = now;
+            step(dt);
+            hudAcc += dt;
+            if (hudAcc >= 0.1) { hudAcc = 0; updateHUD(); }
+            render();
+        } catch (err) {
+            console.error('[MathTato loop guard]', err);
+        }
     }
 })();
 </script>

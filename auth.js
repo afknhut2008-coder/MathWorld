@@ -1188,4 +1188,28 @@
 
         window.MWBgm = { start: (m) => { if (m) mood = m; ensureStart(); }, stop, setMood, toggle, isOn: () => on, mountButton };
     })();
+
+    // ================== IFRAME / ITCH.IO SCROLL FIX (PC + MOBILE + FULLSCREEN) ==================
+    try {
+        if (window.self !== window.top) {
+            const p = (location.pathname || '').toLowerCase();
+            const isCanvasGame = /game(-duel|-online)?\.html$/.test(p);
+            if (!isCanvasGame) {
+                document.documentElement.style.height = '100%';
+                document.documentElement.style.overflow = 'hidden';
+                document.addEventListener('DOMContentLoaded', () => {
+                    document.body.style.height = '100%';
+                    document.body.style.overflowY = 'auto';
+                    document.body.style.overflowX = 'hidden';
+                    document.body.style.webkitOverflowScrolling = 'touch';
+                });
+                if (document.body) {
+                    document.body.style.height = '100%';
+                    document.body.style.overflowY = 'auto';
+                    document.body.style.overflowX = 'hidden';
+                    document.body.style.webkitOverflowScrolling = 'touch';
+                }
+            }
+        }
+    } catch (e) {}
 })();
