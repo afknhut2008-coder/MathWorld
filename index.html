@@ -563,6 +563,14 @@ nav .l-short{display:none}
                         <ul class="fun-tags"><li>🤝 Co-op 2–4P</li><li>🎨 Skin Chibi</li><li>📏 Thước Hình Học</li></ul>
                         <span class="fun-cta">CHƠI NGAY →</span>
                     </a>
+                                        <a class="fun-card" href="game-royale.html" style="--ac:#ff2d78;--ac2:#00f2ff">
+                        <span class="fun-glow"></span><span class="badge-new">2–6P MỚI</span>
+                        <div class="fun-top"><canvas class="fun-cv" data-kind="royale"></canvas></div>
+                        <h3>👑 MATHTATO ROYALE — VÒNG BO 2–6P</h3>
+                        <p>Hỗn chiến sinh tồn 1 mạng ~5 phút với 2–6 bạn bè (hoặc Bot)! Mang Vũ khí Độc quyền &amp; Chiêu riêng của Skin, núp bụi cỏ, tranh Thính Vô Cực ∞ trong vòng bo!</p>
+                        <ul class="fun-tags"><li>👑 Vòng Bo 2–6P</li><li>🌿 Bụi Cỏ Tàng Hình</li><li>✨ Chiêu Riêng Skin</li></ul>
+                        <span class="fun-cta">VÀO VÒNG BO →</span>
+                    </a>
                     <a class="fun-card" href="game-online.html" style="--ac:#00ff9d;--ac2:#00f2ff">
                         <span class="fun-glow"></span><span class="badge-new">ONLINE</span>
                         <div class="fun-top"><canvas class="fun-cv" data-kind="arena"></canvas></div>
@@ -707,7 +715,7 @@ nav .l-short{display:none}
                 duel:function(x,w,h,t){var p=Math.abs(Math.sin(t*1.6)),x1=w*.22+p*w*.2,x2=w*.78-p*w*.2,cy=h*.52;
                     x.strokeStyle='rgba(255,229,0,.22)';x.setLineDash([5,5]);x.beginPath();x.arc(w/2,cy,32,0,7);x.stroke();x.setLineDash([]);
                     [[x1,'#00f2ff','π'],[x2,'#ff2d78','Σ']].forEach(function(o){x.save();x.translate(o[0],cy);x.rotate(t*4);x.fillStyle='#0f172a';x.strokeStyle=o[1];x.lineWidth=3;x.shadowColor=o[1];x.shadowBlur=12;x.beginPath();x.arc(0,0,17,0,7);x.fill();x.stroke();x.shadowBlur=0;x.restore();x.fillStyle='#fff';x.font='800 12px sans-serif';x.textAlign='center';x.fillText(o[2],o[0],cy+4)});
-                    if(p>.75){x.fillStyle='#ffe500';x.font='900 18px sans-serif';x.fillText('⚡',w/2,cy-22)}}
+                    if(p>.75){x.fillStyle='#ffe500';x.font='900 18px sans-serif';x.fillText('⚡',w/2,cy-22)}},royale:function(x,w,h,t){var r=Math.min(w,h)*(0.44-0.14*Math.abs(Math.sin(t*0.7)));x.strokeStyle='#ff2d78';x.lineWidth=2.5;x.beginPath();x.arc(w/2,h/2,r,0,7);x.stroke();var cols=['#00f2ff','#ffe500','#00ff9d','#bf5fff','#ff8c00','#ff2d78'];for(var i=0;i<6;i++){var a=i*1.047+t*0.8,px=w/2+Math.cos(a)*r*0.62,py=h/2+Math.sin(a)*r*0.62;x.fillStyle=cols[i];x.beginPath();x.arc(px,py,5,0,7);x.fill();}x.fillStyle='#ffe500';x.font='800 15px sans-serif';x.textAlign='center';x.fillText('👑',w/2,h/2+5)}
             };
             function frame(now){if(!running)return;var t=(now-t0)/1000,any=false;cvs.forEach(function(c){if(!vis.get(c)||!c.offsetParent)return;any=true;if(!fit(c))return;var x=c.getContext('2d');x.clearRect(0,0,c.clientWidth,c.clientHeight);DRAW[c.dataset.kind](x,c.clientWidth,c.clientHeight,t)});if(any&&!reduce)requestAnimationFrame(frame);else running=false}
             var io=new IntersectionObserver(function(es){es.forEach(function(e){vis.set(e.target,e.isIntersecting)});startPreviews()},{threshold:.05});cvs.forEach(function(c){io.observe(c);vis.set(c,false)});

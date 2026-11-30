@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MathTato Royale — Sinh Tồn Vòng Bo 2–6 Người</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#040814">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script src="mathtato-data.js"></script>
+    <script src="skins.js"></script>
+    <script src="math-quiz.js?v=20261130b"></script>
+    <script src="auth.js"></script>
+    <style>
+        :root {
+            --bg: #040814;
+            --card: rgba(10, 18, 38, 0.9);
+            --border: rgba(0, 242, 255, 0.28);
+            --cyan: #00f2ff;
+            --green: #00ff9d;
+            --gold: #ffe500;
+            --pink: #ff2d78;
+            --purple: #bf5fff;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text);
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+            user-select: none; -webkit-user-select: none;
+        }
+        /* LOBBY VIEW */
+        #lobbyView {
+            width: 100%; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 14px 12px 32px;
+            background: radial-gradient(circle at 20% 10%, rgba(255, 45, 120, 0.16), transparent 42%),
+                        radial-gradient(circle at 80% 90%, rgba(0, 242, 255, 0.14), transparent 45%), var(--bg);
+        }
+        .lobby-wrap { max-width: 760px; margin: 0 auto; }
+        .top-nav {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            margin-bottom: 14px;
+        }
+        .pill-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 12px; border-radius: 10px; text-decoration: none;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+            color: #e2e8f0; font: 700 0.78rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+        }
+        .hero-box {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 22px; padding: 18px 16px; text-align: center; margin-bottom: 14px;
+        }
+        .hero-box h1 {
+            font: 800 clamp(1.3rem, 4.5vw, 1.95rem) 'Chakra Petch', sans-serif;
+            background: linear-gradient(90deg, var(--gold), var(--pink), var(--cyan));
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+        .hero-box p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; max-width: 580px; margin: 0 auto 12px; }
+        .skin-banner {
+            display: flex; align-items: center; gap: 12px; text-align: left;
+            padding: 10px 12px; border-radius: 16px;
+            background: rgba(0, 242, 255, 0.06); border: 1px solid rgba(0, 242, 255, 0.28);
+            margin-bottom: 14px;
+        }
+        .skin-banner canvas {
+            width: 56px; height: 56px; border-radius: 12px;
+            background: radial-gradient(circle, rgba(255,229,0,0.14), #020617); flex-shrink: 0;
+        }
+        .card {
+            background: var(--card); border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 20px; padding: 16px; margin-bottom: 12px;
+        }
+        .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+        .inp {
+            flex: 1; min-width: 140px; padding: 11px 13px; border-radius: 12px;
+            background: rgba(2, 6, 23, 0.9); border: 1px solid rgba(255,255,255,0.18);
+            color: #fff; font: 700 0.88rem 'Be Vietnam Pro', sans-serif; outline: none;
+        }
+        .inp:focus { border-color: var(--cyan); }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 11px 16px; border-radius: 12px; border: none; cursor: pointer;
+            font: 800 0.84rem 'Chakra Petch', sans-serif; transition: transform 0.14s, filter 0.14s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-gold { background: linear-gradient(135deg, var(--gold), #ff8c00); color: #020617; }
+        .btn-cyan { background: linear-gradient(135deg, var(--cyan), var(--green)); color: #020617; }
+        .btn-pink { background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; }
+        .btn-ghost { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); color: #e2e8f0; }
+        .status-txt { margin-top: 8px; font-size: 0.78rem; color: var(--cyan); min-height: 18px; }
+        .status-txt.err { color: #ff6b9a; }
+        .status-txt.ok { color: var(--green); }
+
+        #roomPanel { display: none; }
+        .room-code-big {
+            font: 900 1.8rem 'JetBrains Mono', monospace; color: var(--gold); letter-spacing: 4px;
+        }
+        .slots-grid {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0;
+        }
+        .slot-card {
+            padding: 10px 8px; border-radius: 14px; text-align: center;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.76rem;
+        }
+        .slot-card.filled { border-color: var(--sc, var(--cyan)); background: rgba(0,242,255,0.07); }
+        .rules-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; text-align: left;
+        }
+        .rule-chip {
+            padding: 8px 10px; border-radius: 12px; font-size: 0.74rem; line-height: 1.4;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08); color: #cbd5e1;
+        }
+
+        /* MATCH VIEW */
+        #matchView {
+            display: none; position: fixed; inset: 0; width: 100%; height: 100%;
+            background: #020617; touch-action: none;
+        }
+        #gameCanvas { display: block; width: 100%; height: 100%; }
+
+        .hud-top {
+            position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 6px;
+            pointer-events: none;
+        }
+        .hud-group { display: flex; flex-wrap: wrap; gap: 5px; pointer-events: auto; }
+        .hpill {
+            padding: 5px 10px; border-radius: 99px;
+            background: rgba(4, 10, 26, 0.84); border: 1px solid rgba(255,255,255,0.16);
+            font: 700 0.76rem 'JetBrains Mono', monospace; color: #fff;
+            backdrop-filter: blur(8px);
+        }
+        .hpill.gold { border-color: rgba(255,229,0,0.5); color: var(--gold); }
+        .hpill.pink { border-color: rgba(255,45,120,0.5); color: #ff6b9a; }
+        .hpill.cyan { border-color: rgba(0,242,255,0.5); color: var(--cyan); }
+        .hpill.green { border-color: rgba(0,255,157,0.5); color: var(--green); }
+
+        .toast {
+            position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+            z-index: 35; padding: 7px 14px; border-radius: 99px;
+            background: rgba(6, 12, 30, 0.94); border: 1px solid var(--gold);
+            color: var(--gold); font: 700 0.8rem 'Be Vietnam Pro', sans-serif;
+            opacity: 0; pointer-events: none; transition: opacity 0.22s;
+            max-width: 90vw; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .toast.show { opacity: 1; }
+
+        /* QUICK UPGRADE & SKILL BAR (BOTTOM RIGHT - THUMB FRIENDLY) */
+        .act-pad {
+            position: fixed; bottom: 14px; right: 14px; z-index: 25;
+            display: grid; grid-template-columns: repeat(2, auto); gap: 8px;
+            align-items: end;
+        }
+        .abtn {
+            min-width: 72px; height: 56px; padding: 6px 10px; border-radius: 16px;
+            border: 2px solid rgba(255,255,255,0.22); background: rgba(6, 12, 30, 0.86);
+            color: #fff; font: 800 0.72rem 'Chakra Petch', sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            cursor: pointer; backdrop-filter: blur(8px); transition: transform 0.1s;
+        }
+        .abtn:active { transform: scale(0.92); }
+        .abtn:disabled { opacity: 0.45; }
+        .abtn.dash { border-color: var(--cyan); color: var(--cyan); }
+        .abtn.skill { border-color: var(--pink); color: #ff85b3; }
+        .abtn.upg { border-color: var(--gold); color: var(--gold); }
+        .abtn.buy { border-color: var(--green); color: var(--green); }
+        .abtn small { font: 700 0.62rem 'JetBrains Mono', monospace; color: #cbd5e1; }
+
+        /* VIRTUAL JOYSTICK (BOTTOM LEFT) */
+        .joy-zone {
+            position: fixed; bottom: 16px; left: 16px; z-index: 24;
+            width: 124px; height: 124px; border-radius: 50%;
+            background: rgba(0, 242, 255, 0.08); border: 2px solid rgba(0, 242, 255, 0.3);
+            touch-action: none; display: flex; align-items: center; justify-content: center;
+        }
+        .joy-knob {
+            width: 48px; height: 48px; border-radius: 50%;
+            background: radial-gradient(circle, var(--cyan), rgba(0,242,255,0.35));
+            border: 2px solid #fff; pointer-events: none;
+        }
+        @media (pointer: fine) and (min-width: 900px) {
+            .joy-zone { opacity: 0.35; width: 96px; height: 96px; }
+        }
+
+        /* MATH CHEST QUIZ POPUP */
+        .ov {
+            position: fixed; inset: 0; z-index: 60; display: none;
+            background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
+            align-items: center; justify-content: center; padding: 14px;
+        }
+        .ov.show { display: flex; }
+        .modal {
+            width: 100%; max-width: 440px; border-radius: 22px; padding: 18px 16px;
+            background: rgba(10, 18, 38, 0.96); border: 1.5px solid var(--cyan);
+            text-align: center;
+        }
+        .q-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+        .q-opt {
+            padding: 11px 8px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.06); color: #fff;
+            font: 800 0.9rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+        }
+        .q-opt:hover { border-color: var(--cyan); background: rgba(0,242,255,0.14); }
+        .spect-banner {
+            display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+            z-index: 30; padding: 8px 16px; border-radius: 99px;
+            background: rgba(255, 45, 120, 0.2); border: 1px solid var(--pink);
+            color: #fff; font: 700 0.78rem 'Be Vietnam Pro', sans-serif;
+        }
+        @media (max-width: 640px) {
+            .slots-grid { grid-template-columns: repeat(2, 1fr); }
+            .rules-grid { grid-template-columns: 1fr; }
+            .hpill { font-size: 0.68rem; padding: 4px 8px; }
+            .abtn { min-width: 64px; height: 50px; font-size: 0.66rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- LOBBY -->
+    <div id="lobbyView">
+        <div class="lobby-wrap">
+            <div class="top-nav">
+                <a class="pill-link" href="index.html">← Trang chủ</a>
+                <a class="pill-link" href="character.html" style="border-color:rgba(0,255,157,0.45);color:#00ff9d">🎨 Đổi Skin &amp; Chiêu</a>
+            </div>
+
+            <div class="hero-box">
+                <h1>👑 MATHTATO ROYALE (2–6 NGƯỜI)</h1>
+                <p>Sinh tồn Vòng Bo 1 mạng kéo dài ~5 phút! Mang chính <b>Nhân vật, Vũ khí Độc quyền &amp; Chiêu thức riêng</b> của bạn vào hỗn chiến với bạn bè — ẩn nấp bụi cỏ, ăn Rương Toán, tranh Thính Vô Cực ∞ và trở thành người sống sót cuối cùng!</p>
+                <div class="skin-banner">
+                    <canvas id="skinPrevCv" width="96" height="96"></canvas>
+                    <div style="flex:1;min-width:0">
+                        <div id="skinPrevName" style="font:800 0.9rem 'Chakra Petch',sans-serif;color:#ffe500">Nhân vật của bạn</div>
+                        <div id="skinPrevWp" style="font-size:0.75rem;color:#00f2ff;margin-top:2px">Vũ khí mặc định: ...</div>
+                        <div id="skinPrevSkill" style="font-size:0.73rem;color:#cbd5e1;margin-top:2px">Chiêu riêng (E): ...</div>
+                    </div>
+                </div>
+                <div class="rules-grid">
+                    <div class="rule-chip">🌀 <b>Vòng Bo 5 Phút</b>: 15s đầu có Khiên Hòa Bình để farm quái &amp; lên đồ, sau đó Bo thu nhỏ dần về tâm!</div>
+                    <div class="rule-chip">🌿 <b>Bụi Cỏ Tàng Hình</b>: Núp vào bụi cỏ để ẩn thân phục kích địch kiểu Brawl Stars!</div>
+                    <div class="rule-chip">👑 <b>Hòm Thính Vô Cực ∞</b>: Rơi mỗi 55s giữa bo — nâng thẳng +1 bậc Vũ khí Độc quyền + Khiên!</div>
+                    <div class="rule-chip">⬆️ <b>Nâng Đồ 1 Chạm</b>: Vừa chạy vừa nâng Vũ Khí Độc Quyền (Bậc 1→4) &amp; mua thêm 6 vũ khí Toán!</div>
+                </div>
+            </div>
+
+            <div class="card" id="entryPanel">
+                <div class="row" style="margin-bottom:10px">
+                    <input class="inp" id="nameInp" maxlength="16" placeholder="Tên hiển thị của bạn...">
+                    <button class="btn btn-gold" id="createRoomBtn" type="button">🔥 TẠO PHÒNG (2–6P)</button>
+                </div>
+                <div class="row" style="margin-bottom:10px">
+                    <input class="inp" id="codeInp" maxlength="4" inputmode="numeric" placeholder="Nhập mã phòng 4 số...">
+                    <button class="btn btn-cyan" id="joinRoomBtn" type="button">🚪 VÀO PHÒNG</button>
+                    <button class="btn btn-pink" id="soloBotBtn" type="button">🤖 CHƠI NGAY VỚI 5 BOT</button>
+                </div>
+                <div class="status-txt" id="entryStatus"></div>
+            </div>
+
+            <div class="card" id="roomPanel">
+                <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                    <div>
+                        <div style="font-size:0.7rem;color:var(--muted);font-weight:700">MÃ PHÒNG ROYALE</div>
+                        <div class="room-code-big" id="roomCodeDisp">----</div>
+                    </div>
+                    <div class="row" style="gap:6px">
+                        <button class="pill-link" id="copyCodeBtn" type="button">📋 Copy mã</button>
+                        <button class="pill-link" id="copyLinkBtn" type="button">🔗 Link mời</button>
+                        <button class="pill-link" id="leaveRoomBtn" type="button" style="border-color:rgba(255,45,120,0.45);color:#ff6b9a">🚪 Rời</button>
+                    </div>
+                </div>
+                <div class="slots-grid" id="slotsGrid"></div>
+                <div class="row" id="hostControls">
+                    <button class="btn btn-ghost" id="addBotBtn" type="button" style="flex:1">🤖 + Thêm Bot (cho đủ 6)</button>
+                    <button class="btn btn-gold" id="startMatchBtn" type="button" style="flex:2">🚀 BẮT ĐẦU SINH TỒN!</button>
+                </div>
+                <div class="status-txt" id="roomStatus"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MATCH VIEW -->
+    <div id="matchView">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="hud-top">
+            <div class="hud-group">
+                <span class="hpill pink">❤️ <b id="hudHp">150</b>/<span id="hudMaxHp">150</span></span>
+                <span class="hpill gold">🪙 <b id="hudGold">20</b></span>
+                <span class="hpill cyan">⚔️ <b id="hudKills">0</b></span>
+            </div>
+            <div class="hud-group">
+                <span class="hpill green">👤 Còn <b id="hudAlive">6</b>/6</span>
+                <span class="hpill" id="hudTimer">⏱️ 05:00</span>
+                <button class="hpill" id="leaveMatchBtn" type="button" style="cursor:pointer;border-color:rgba(255,45,120,0.5);color:#ff85b3">✕</button>
+            </div>
+        </div>
+
+        <div class="toast" id="toastEl"></div>
+
+        <div class="joy-zone" id="joyZone"><div class="joy-knob" id="joyKnob"></div></div>
+
+        <div class="act-pad" id="actPad">
+            <button class="abtn upg" id="upgSigBtn" type="button"><span>⬆️ NÂNG VK</span><small id="upgCostLbl">40🪙 · T1</small></button>
+            <button class="abtn buy" id="buyWpBtn" type="button"><span>🎲 +VŨ KHÍ</span><small id="buyCostLbl">35🪙 · 2/6</small></button>
+            <button class="abtn dash" id="dashBtn" type="button"><span>⚡ LƯỚT</span><small id="dashCdLbl">SPACE</small></button>
+            <button class="abtn skill" id="skillBtn" type="button"><span>✨ CHIÊU</span><small id="skillCdLbl">PHÍM E</small></button>
+        </div>
+
+        <div class="spect-banner" id="spectBanner">👁️ Bạn đã bị loại — Đang quan sát trận chiến...</div>
+
+        <!-- MATH CHEST QUIZ OVERLAY -->
+        <div class="ov" id="quizOv">
+            <div class="modal">
+                <div style="font:800 0.82rem 'Chakra Petch',sans-serif;color:var(--gold);margin-bottom:6px">📦 RƯƠNG TOÁN PHẢN XẠ (+45🪙 &amp; +35% HP)</div>
+                <div id="quizSvg" style="display:flex;justify-content:center;margin-bottom:8px"></div>
+                <div id="quizQ" style="font-size:1rem;font-weight:700;color:#fff;line-height:1.45"></div>
+                <div class="q-opts" id="quizOpts"></div>
+            </div>
+        </div>
+
+        <!-- RESULT OVERLAY -->
+        <div class="ov" id="resOv">
+            <div class="modal" style="border-color:var(--gold)">
+                <div style="font-size:2.4rem" id="resEmoji">🏆</div>
+                <h2 id="resTitle" style="font:800 1.35rem 'Chakra Petch',sans-serif;color:var(--gold);margin:4px 0">TOP 1 CHIẾN THẮNG!</h2>
+                <div id="resSub" style="font-size:0.82rem;color:var(--muted);margin-bottom:12px"></div>
+                <div id="resRankList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;text-align:left"></div>
+                <div class="row" style="justify-content:center">
+                    <button class="btn btn-gold" id="rematchBtn" type="button">🔄 VỀ PHÒNG CHỜ</button>
+                    <button class="btn btn-ghost" id="exitResBtn" type="button">🏠 SẢNH CHÍNH</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+(function () {
+    'use strict';
+
+    const $ = id => document.getElementById(id);
+    const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // ================== CONSTANTS ==================
+    const WORLD_W = 1680, WORLD_H = 1260;
+    const MATCH_LIMIT = 300; // 5 minutes max!
+    const PLAYER_COLS = ['#00f2ff', '#ff2d78', '#00ff9d', '#ffe500', '#bf5fff', '#ff8c00'];
+    const TIER_COLORS = ['#94a3b8', '#38bdf8', '#c084fc', '#ffe500'];
+    const BOT_SKINS = ['j97', 'sontung', 'doremon', 'pika', 'ninja', 'tungtung', 'cyber', 'goku'];
+    const BOT_NAMES = ['Bot Jack', 'Bot Tùng', 'Bot Nobita', 'Bot Euler', 'Bot Gauss', 'Bot Ninja'];
+
+    // Shared weapon pool from mathtato-data.js
+    const WEAPONS = {};
+    if (window.MT_WEAPONS) {
+        Object.keys(window.MT_WEAPONS).forEach(k => { WEAPONS[k] = window.MT_WEAPONS[k]; });
+    }
+    const SECONDARY_POOL = Object.keys(WEAPONS).length
+        ? Object.keys(WEAPONS).slice(0, 24)
+        : ['plus_blade', 'sin_wave', 'pi_ring', 'sqrt_shot'];
+    if (!Object.keys(WEAPONS).length) {
+        WEAPONS.plus_blade = { id: 'plus_blade', name: 'Kiếm Cộng +', ico: '➕', kind: 'melee', dmg: 18, cd: 0.7, range: 95 };
+        WEAPONS.sin_wave   = { id: 'sin_wave',   name: 'Sóng Sin',    ico: '〰️', kind: 'sin',   dmg: 16, cd: 0.85, range: 260 };
+        WEAPONS.pi_ring    = { id: 'pi_ring',    name: 'Vòng Pi',     ico: '⭕', kind: 'ranged', dmg: 15, cd: 0.78, range: 250 };
+        WEAPONS.sqrt_shot  = { id: 'sqrt_shot',  name: 'Tia Căn √',   ico: '√',  kind: 'sniper', dmg: 22, cd: 1.05, range: 320 };
+    }
+
+    // 8 Stealth Bushes (Brawl Stars style!)
+    const BUSHES = [
+        { x: 340, y: 280, r: 78 }, { x: 1340, y: 280, r: 78 },
+        { x: 340, y: 980, r: 78 }, { x: 1340, y: 980, r: 78 },
+        { x: 840, y: 260, r: 72 }, { x: 840, y: 1000, r: 72 },
+        { x: 480, y: 630, r: 74 }, { x: 1200, y: 630, r: 74 }
+    ];
+
+    // ================== AUDIO (WebAudio SFX) ==================
+    let actx = null;
+    function beep(freq, dur, type = 'sine', vol = 0.06) {
+        try {
+            if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+            if (actx.state === 'suspended') actx.resume();
+            const o = actx.createOscillator(), g = actx.createGain();
+            o.type = type; o.frequency.value = freq;
+            g.gain.setValueAtTime(vol, actx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+            o.connect(g); g.connect(actx.destination);
+            o.start(); o.stop(actx.currentTime + dur);
+        } catch (e) {}
+    }
+
+    // ================== SKIN HELPERS ==================
+    function getMySkin() {
+        return (window.MWAuth && MWAuth.get().skin) ? MWAuth.get().skin : { set: 'doremon' };
+    }
+    function getMyName() {
+        const inp = ($('nameInp').value || '').trim();
+        if (inp) return inp.slice(0, 16);
+        if (window.MWAuth && MWAuth.get().name) return MWAuth.get().name.slice(0, 16);
+        return 'Chiến Binh ' + ri(10, 99);
+    }
+    function getSigWeaponForSkin(skin) {
+        const w = (window.MWSkins && MWSkins.getSkinWeapon) ? MWSkins.getSkinWeapon(skin) : null;
+        if (w) { WEAPONS[w.id] = w; return w; }
+        const fallback = WEAPONS[SECONDARY_POOL[0]];
+        return { ...fallback, exclusive: true };
+    }
+    function getSkillForSkin(skin) {
+        if (window.MWSkins && MWSkins.getSkinSkill) {
+            const sk = MWSkins.getSkinSkill(skin);
+            if (sk) return sk;
+        }
+        return { type: 'shockwave', name: '⚡ Xung Kích Toán', desc: 'Đẩy lùi & gây sát thương địch quanh thân', color: '#00f2ff' };
+    }
+
+    // Render skin preview in lobby
+    function renderLobbySkin() {
+        const sk = getMySkin();
+        const wp = getSigWeaponForSkin(sk);
+        const skl = getSkillForSkin(sk);
+        if (window.MWAuth && MWAuth.get().name && !$('nameInp').value) $('nameInp').value = MWAuth.get().name;
+        const setObj = (window.MWSkins && MWSkins.SETS) ? MWSkins.SETS.find(s => s.id === sk.set) : null;
+        $('skinPrevName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🧮 Chiến Binh Toán'}`;
+        $('skinPrevWp').textContent = `Vũ khí độc quyền: ${wp.ico || '⚔️'} ${wp.name} (${wp.kind === 'firefly' ? 'Bắn đàn đom đóm truy đuổi!' : wp.desc || 'Tự động tấn công'})`;
+        $('skinPrevSkill').textContent = `Chiêu riêng (E): ${skl.name} — ${skl.desc}`;
+        const cv = $('skinPrevCv');
+        if (cv && window.MWSkins && MWSkins.drawCharacter) {
+            const c = cv.getContext('2d');
+            c.clearRect(0, 0, cv.width, cv.height);
+            MWSkins.drawCharacter(c, 48, 52, 24, sk, performance.now() / 1000, true, 0);
+        }
+    }
+    setTimeout(renderLobbySkin, 120);
+
+    // ================== TOAST & STATUS ==================
+    let toastT = null;
+    function showToast(msg) {
+        const el = $('toastEl');
+        el.textContent = msg; el.classList.add('show');
+        clearTimeout(toastT);
+        toastT = setTimeout(() => el.classList.remove('show'), 2600);
+    }
+    function setStatus(el, msg, cls = '') {
+        el.textContent = msg;
+        el.className = 'status-txt ' + cls;
+    }
+
+    // ================== MQTT NETWORKING (2-6P, 10Hz + keepalive: 25) ==================
+    const BROKERS = [
+        'wss://broker.emqx.io:8084/mqtt',
+        'wss://broker.hivemq.com:8884/mqtt',
+        'wss://test.mosquitto.org:8081/mqtt'
+    ];
+    const TOPIC_PREFIX = 'mw/royale2026/';
+    const myClientId = 'r_' + Math.random().toString(36).slice(2, 10);
+
+    let mq = null, isHost = true, isOffline = true, roomCode = '', mySlot = 0;
+    let pubTopic = '', subTopic = '', joinRetry = null, joinTimeout = null;
+    let room = null, sim = null, rafId = null, lastTick = 0, netAcc = 0, hudAcc = 0;
+
+    function cleanupNet() {
+        clearInterval(joinRetry); clearTimeout(joinTimeout);
+        if (mq) {
+            try { if (isHost && pubTopic) mq.publish(pubTopic, JSON.stringify({ type: 'host_left' })); } catch (e) {}
+            try { mq.end(true); } catch (e) {}
+            mq = null;
+        }
+        pubTopic = ''; subTopic = '';
+    }
+    function broadcast(msg) {
+        if (isOffline || !isHost || !mq || !mq.connected || !pubTopic) return;
+        try { mq.publish(pubTopic, JSON.stringify(msg), { qos: 0 }); } catch (e) {}
+    }
+    function sendToHost(msg) {
+        if (isHost) handleClientMsg(mySlot, msg);
+        else if (mq && mq.connected && pubTopic) {
+            try { mq.publish(pubTopic, JSON.stringify({ ...msg, from: myClientId }), { qos: 0 }); } catch (e) {}
+        }
+    }
+    async function saveBroker(code, url) {
+        try {
+            if (!window.MWAuth || !MWAuth.getDb) return;
+            const { fs, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(fs, 'rooms', 'royale_' + code), { brokerUrl: url, updatedAt: Date.now() });
+        } catch (e) {}
+    }
+    async function readBroker(code) {
+        try {
+            if (!window.MWAuth || !MWAuth.getDb) return '';
+            return await Promise.race([
+                (async () => {
+                    const { fs, doc, getDoc } = await MWAuth.getDb();
+                    const s = await getDoc(doc(fs, 'rooms', 'royale_' + code));
+                    return s.exists() ? (s.data().brokerUrl || '') : '';
+                })(),
+                new Promise(r => setTimeout(() => r(''), 1800))
+            ]) || '';
+        } catch (e) { return ''; }
+    }
+    function connectBroker(onReady, onFail, pref) {
+        if (typeof mqtt === 'undefined') { onFail('Không tải được thư viện mạng.'); return; }
+        const list = pref ? [pref, ...BROKERS.filter(b => b !== pref)] : [...BROKERS];
+        let i = 0, done = false;
+        function tryNext() {
+            if (done) return;
+            if (i >= list.length) { onFail('Không kết nối được máy chủ. Thử chơi với 5 Bot!'); return; }
+            const url = list[i++];
+            let c;
+            try { c = mqtt.connect(url, { clientId: 'mwr_' + Math.random().toString(36).slice(2, 10), connectTimeout: 5500, reconnectPeriod: 1800, keepalive: 25, clean: true }); }
+            catch (e) { tryNext(); return; }
+            const gd = setTimeout(() => { if (!done) { try { c.end(true); } catch (e) {} tryNext(); } }, 6000);
+            c.on('connect', () => {
+                if (done) {
+                    if (subTopic) c.subscribe(subTopic);
+                    if (sim && !sim.ended) showToast('✅ Đã kết nối lại!');
+                    return;
+                }
+                done = true; clearTimeout(gd); mq = c; onReady(c, url);
+            });
+            c.on('offline', () => { if (done && sim && !sim.ended) showToast('🔄 Mạng chập chờn, đang tự nối lại...'); });
+            c.on('error', () => { if (!done) { clearTimeout(gd); try { c.end(true); } catch (e) {} tryNext(); } });
+        }
+        tryNext();
+    }
+
+    // ================== LOBBY ACTIONS ==================
+    function openRoomUI() {
+        $('entryPanel').style.display = 'none';
+        $('roomPanel').style.display = 'block';
+        renderRoomUI();
+    }
+    function renderRoomUI() {
+        if (!room) return;
+        $('roomCodeDisp').textContent = isOffline ? 'BOT' : room.code;
+        $('hostControls').style.display = isHost ? 'flex' : 'none';
+        const g = $('slotsGrid'); g.innerHTML = '';
+        for (let s = 0; s < 6; s++) {
+            const p = room.players.find(x => x.slot === s);
+            const d = document.createElement('div');
+            d.className = 'slot-card' + (p ? ' filled' : '');
+            d.style.setProperty('--sc', PLAYER_COLS[s]);
+            if (p) {
+                const skObj = (window.MWSkins && MWSkins.SETS) ? MWSkins.SETS.find(k => k.id === (p.skin && p.skin.set)) : null;
+                d.innerHTML = `<div style="font-size:1.1rem">${skObj ? skObj.ico : '⚔️'}</div><b style="color:${PLAYER_COLS[s]}">${p.name}</b><div style="font-size:0.65rem;color:#94a3b8">${p.isBot ? '🤖 Bot' : (s === 0 ? '👑 Chủ phòng' : '👤 Đã vào')}</div>`;
+            } else {
+                d.innerHTML = `<div style="opacity:0.35;font-size:1rem">➕</div><div style="color:#64748b">Trống #${s + 1}</div>`;
+            }
+            g.appendChild(d);
+        }
+        $('addBotBtn').disabled = room.players.length >= 6;
+        $('startMatchBtn').disabled = room.players.length < 2;
+    }
+
+    $('createRoomBtn').addEventListener('click', () => {
+        cleanupNet(); isHost = true; isOffline = false;
+        roomCode = String(ri(1000, 9999));
+        setStatus($('entryStatus'), '⏳ Đang tạo phòng Royale 2–6P...');
+        connectBroker((c, url) => {
+            saveBroker(roomCode, url);
+            subTopic = TOPIC_PREFIX + roomCode + '/c2h';
+            pubTopic = TOPIC_PREFIX + roomCode + '/h2c';
+            c.subscribe(subTopic, () => {
+                mySlot = 0;
+                room = { code: roomCode, status: 'lobby', players: [{ slot: 0, id: myClientId, name: getMyName(), skin: getMySkin(), isBot: false }] };
+                openRoomUI();
+                setStatus($('roomStatus'), '✅ Phòng đã mở! Gửi mã phòng cho tối đa 5 bạn bè hoặc thêm Bot.', 'ok');
+            });
+            c.on('message', (t, buf) => {
+                if (t !== subTopic) return;
+                let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+                if (d.type === 'join') {
+                    const ex = room.players.find(x => x.id === d.id);
+                    if (ex) { broadcast({ type: 'welcome', to: d.id, slot: ex.slot, room }); return; }
+                    if (room.status !== 'lobby') { broadcast({ type: 'err', to: d.id, msg: 'Trận đã bắt đầu!' }); return; }
+                    if (room.players.length >= 6) { broadcast({ type: 'err', to: d.id, msg: 'Phòng đã đủ 6 người!' }); return; }
+                    const used = new Set(room.players.map(x => x.slot));
+                    let sl = 0; while (used.has(sl)) sl++;
+                    room.players.push({ slot: sl, id: d.id, name: (d.name || 'Người chơi').slice(0, 16), skin: d.skin || { set: 'doremon' }, isBot: false });
+                    room.players.sort((a, b) => a.slot - b.slot);
+                    broadcast({ type: 'welcome', to: d.id, slot: sl, room });
+                    broadcast({ type: 'lobby', room });
+                    renderRoomUI();
+                } else if (d.type === 'act') {
+                    const pl = room.players.find(x => x.id === d.from);
+                    if (pl) handleClientMsg(pl.slot, d);
+                }
+            });
+        }, err => setStatus($('entryStatus'), '❌ ' + err, 'err'));
+    });
+
+    async function joinByCode(code) {
+        if (code.length < 4) { setStatus($('entryStatus'), 'Nhập mã phòng 4 số!', 'err'); return; }
+        cleanupNet(); isHost = false; isOffline = false; roomCode = code;
+        let joined = false;
+        setStatus($('entryStatus'), `⏳ Đang kết nối phòng ${code}...`);
+        const pref = await readBroker(code);
+        connectBroker(c => {
+            subTopic = TOPIC_PREFIX + code + '/h2c';
+            pubTopic = TOPIC_PREFIX + code + '/c2h';
+            c.subscribe(subTopic, () => {
+                const sendJ = () => { try { c.publish(pubTopic, JSON.stringify({ type: 'join', id: myClientId, name: getMyName(), skin: getMySkin() })); } catch (e) {} };
+                sendJ();
+                joinRetry = setInterval(() => { if (!joined) sendJ(); }, 1200);
+                joinTimeout = setTimeout(() => { if (!joined) { cleanupNet(); setStatus($('entryStatus'), `❌ Không tìm thấy phòng ${code}!`, 'err'); } }, 10000);
+            });
+            c.on('message', (t, buf) => {
+                if (t !== subTopic) return;
+                let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+                if (d.to && d.to !== myClientId) return;
+                if (d.type === 'err') { setStatus($('entryStatus'), '❌ ' + d.msg, 'err'); cleanupNet(); }
+                else if (d.type === 'host_left') { exitToLobby('Chủ phòng đã đóng phòng.'); }
+                else if (d.type === 'welcome') { joined = true; clearInterval(joinRetry); clearTimeout(joinTimeout); mySlot = d.slot; room = d.room; openRoomUI(); setStatus($('roomStatus'), '✅ Đã vào phòng! Đang chờ chủ phòng bắt đầu...', 'ok'); }
+                else if (d.type === 'lobby') { room = d.room; if (room.status === 'lobby' && $('matchView').style.display === 'block') backToRoom(); renderRoomUI(); }
+                else if (d.type === 'start') { room = d.room; startMatchUI(); }
+                else if (d.type === 'state') { applyRemoteState(d.s); }
+                else if (d.type === 'toast') { showToast(d.msg); }
+                else if (d.type === 'end') { showResult(d.res); }
+            });
+        }, err => setStatus($('entryStatus'), '❌ ' + err, 'err'), pref);
+    }
+
+    $('joinRoomBtn').addEventListener('click', () => joinByCode(($('codeInp').value || '').replace(/\D/g, '').trim()));
+    $('soloBotBtn').addEventListener('click', () => {
+        cleanupNet(); isHost = true; isOffline = true; roomCode = 'BOT'; mySlot = 0;
+        const players = [{ slot: 0, id: 'local', name: getMyName(), skin: getMySkin(), isBot: false }];
+        for (let i = 1; i < 6; i++) {
+            players.push({ slot: i, id: 'bot_' + i, name: BOT_NAMES[i % BOT_NAMES.length], skin: { set: BOT_SKINS[(i + ri(0, 4)) % BOT_SKINS.length] }, isBot: true });
+        }
+        room = { code: 'BOT', status: 'playing', players };
+        initSim();
+        startMatchUI();
+    });
+    $('addBotBtn').addEventListener('click', () => {
+        if (!isHost || !room || room.players.length >= 6) return;
+        const used = new Set(room.players.map(x => x.slot));
+        let sl = 0; while (used.has(sl)) sl++;
+        room.players.push({ slot: sl, id: 'bot_' + sl, name: BOT_NAMES[sl % BOT_NAMES.length], skin: { set: BOT_SKINS[(sl + ri(0, 5)) % BOT_SKINS.length] }, isBot: true });
+        room.players.sort((a, b) => a.slot - b.slot);
+        broadcast({ type: 'lobby', room });
+        renderRoomUI();
+    });
+    $('copyCodeBtn').addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(roomCode); showToast('📋 Đã copy mã phòng: ' + roomCode); });
+    $('copyLinkBtn').addEventListener('click', () => {
+        const u = `${location.origin}${location.pathname}?join=${roomCode}`;
+        navigator.clipboard && navigator.clipboard.writeText(u);
+        showToast('🔗 Đã copy link mời bạn bè!');
+    });
+    $('leaveRoomBtn').addEventListener('click', () => exitToLobby(''));
+    $('leaveMatchBtn').addEventListener('click', () => { if (confirm('Rời khỏi trận sinh tồn?')) exitToLobby(''); });
+
+    function backToRoom() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (window.MWBgm) MWBgm.stop();
+        $('matchView').style.display = 'none';
+        $('resOv').classList.remove('show');
+        $('quizOv').classList.remove('show');
+        $('lobbyView').style.display = 'block';
+        openRoomUI();
+    }
+    function exitToLobby(msg) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (window.MWBgm) MWBgm.stop();
+        cleanupNet(); sim = null; room = null;
+        $('matchView').style.display = 'none';
+        $('resOv').classList.remove('show');
+        $('quizOv').classList.remove('show');
+        $('lobbyView').style.display = 'block';
+        $('roomPanel').style.display = 'none';
+        $('entryPanel').style.display = 'block';
+        if (msg) setStatus($('entryStatus'), msg, 'err');
+    }
+
+    // ================== INPUT (WASD + VIRTUAL JOYSTICK) ==================
+    const keys = {};
+    let joyVec = { dx: 0, dy: 0 }, joyId = null;
+    window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase();
+        keys[k] = true;
+        if (!sim || sim.ended || $('quizOv').classList.contains('show')) return;
+        if (e.code === 'Space') { e.preventDefault(); sendToHost({ type: 'act', action: 'dash' }); }
+        else if (k === 'e') sendToHost({ type: 'act', action: 'skill' });
+        else if (k === 'q') sendToHost({ type: 'act', action: 'upg' });
+        else if (k === 'r') sendToHost({ type: 'act', action: 'buy' });
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    const joyZone = $('joyZone'), joyKnob = $('joyKnob');
+    function updateJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+        const maxR = r.width * 0.36;
+        let dx = cx - mx, dy = cy - my;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyVec = { dx: dx / maxR, dy: dy / maxR };
+    }
+    joyZone.addEventListener('pointerdown', e => { joyId = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+    joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyId) updateJoy(e.clientX, e.clientY); });
+    const resetJoy = e => { if (e.pointerId === joyId) { joyId = null; joyKnob.style.transform = ''; joyVec = { dx: 0, dy: 0 }; } };
+    joyZone.addEventListener('pointerup', resetJoy);
+    joyZone.addEventListener('pointercancel', resetJoy);
+
+    function getMoveInput() {
+        let dx = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+        let dy = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+        if (Math.hypot(joyVec.dx, joyVec.dy) > 0.08) { dx = joyVec.dx; dy = joyVec.dy; }
+        const l = Math.hypot(dx, dy);
+        return l > 1 ? { dx: dx / l, dy: dy / l } : { dx, dy };
+    }
+
+    $('dashBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'dash' }));
+    $('skillBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'skill' }));
+    $('upgSigBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'upg' }));
+    $('buyWpBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'buy' }));
+
+    // ================== SIMULATION (HOST AUTHORITATIVE) ==================
+    const SPAWN_PTS = [
+        [240, 220], [1440, 220], [240, 1040], [1440, 1040], [840, 190], [840, 1070]
+    ];
+
+    function initSim() {
+        const fighters = room.players.map((pl, idx) => {
+            const sp = SPAWN_PTS[pl.slot % SPAWN_PTS.length];
+            const sig = getSigWeaponForSkin(pl.skin);
+            const secId = SECONDARY_POOL[ri(0, SECONDARY_POOL.length - 1)];
+            return {
+                slot: pl.slot, name: pl.name, color: PLAYER_COLS[pl.slot], skin: pl.skin || { set: 'doremon' },
+                isBot: !!pl.isBot, alive: true, elimOrder: 0,
+                x: sp[0], y: sp[1], vx: 0, vy: 0, ang: 0, mv: 0,
+                hp: 165, maxHp: 165, shield: 0, gold: 25, kills: 0, dmgDealt: 0,
+                dashCd: 0, invuln: 0, skillCd: 0, furyT: 0, slowT: 0, inBush: false,
+                inp: { dx: 0, dy: 0 }, botAiT: 0,
+                weapons: [
+                    { id: sig.id, tier: 1, cd: 0, ang: 0, sig: true },
+                    { id: secId, tier: 1, cd: 0, ang: Math.PI, sig: false }
+                ]
+            };
+        });
+        sim = {
+            time: 0, peaceT: 15, stormR: 1060, targetStormR: 1060,
+            airdropT: 48, airdrop: null, mobT: 1.5, chestT: 6,
+            elimCount: 0, ended: false, nextId: 1,
+            fighters, mobs: [], chests: [], projs: [], effects: []
+        };
+        // Seed initial neutral Math Mobs & Chests
+        for (let i = 0; i < 10; i++) spawnMob();
+        for (let i = 0; i < 4; i++) spawnChest();
+    }
+
+    function spawnMob() {
+        if (!sim || sim.mobs.length >= 16) return;
+        const kinds = [
+            { sym: '−', col: '#ff2d78', hp: 45, r: 15, val: 14 },
+            { sym: '×', col: '#ff8c00', hp: 65, r: 17, val: 18 },
+            { sym: '√', col: '#38bdf8', hp: 95, r: 20, val: 26 }
+        ];
+        const k = kinds[ri(0, kinds.length - 1)];
+        const a = Math.random() * Math.PI * 2;
+        const d = ri(120, Math.max(160, Math.floor(sim.stormR * 0.72)));
+        sim.mobs.push({
+            id: sim.nextId++, sym: k.sym, col: k.col, r: k.r, val: k.val,
+            x: clamp(WORLD_W / 2 + Math.cos(a) * d, 90, WORLD_W - 90),
+            y: clamp(WORLD_H / 2 + Math.sin(a) * d, 90, WORLD_H - 90),
+            hp: k.hp, maxHp: k.hp, vx: ri(-25, 25), vy: ri(-25, 25), t: 0
+        });
+    }
+
+    function spawnChest() {
+        if (!sim || sim.chests.length >= 5) return;
+        const a = Math.random() * Math.PI * 2;
+        const d = ri(140, Math.max(180, Math.floor(sim.stormR * 0.68)));
+        sim.chests.push({
+            id: sim.nextId++,
+            x: clamp(WORLD_W / 2 + Math.cos(a) * d, 100, WORLD_W - 100),
+            y: clamp(WORLD_H / 2 + Math.sin(a) * d, 100, WORLD_H - 100)
+        });
+    }
+
+    function handleClientMsg(slot, msg) {
+        if (!sim || sim.ended) return;
+        const f = sim.fighters.find(x => x.slot === slot);
+        if (!f || !f.alive) return;
+        if (msg.action === 'move') {
+            f.inp = { dx: clamp(Number(msg.dx) || 0, -1, 1), dy: clamp(Number(msg.dy) || 0, -1, 1) };
+        } else if (msg.action === 'dash' && f.dashCd <= 0) {
+            f.dashCd = 3.2; f.invuln = 0.32;
+            const a = (Math.hypot(f.inp.dx, f.inp.dy) > 0.1) ? Math.atan2(f.inp.dy, f.inp.dx) : f.ang;
+            f.vx += Math.cos(a) * 560; f.vy += Math.sin(a) * 560;
+            sim.effects.push({ kind: 'ring', x: f.x, y: f.y, r: 42, col: f.color, life: 0.25, max: 0.25 });
+            if (slot === mySlot) beep(460, 0.08, 'sine', 0.06);
+        } else if (msg.action === 'skill' && f.skillCd <= 0) {
+            castSkinSkill(f);
+        } else if (msg.action === 'upg') {
+            const sig = f.weapons[0];
+            if (!sig || sig.tier >= 4) return;
+            const cost = sig.tier === 1 ? 40 : (sig.tier === 2 ? 75 : 120);
+            if (f.gold < cost) return;
+            f.gold -= cost; sig.tier++;
+            sim.effects.push({ kind: 'ring', x: f.x, y: f.y, r: 72, col: TIER_COLORS[sig.tier - 1], life: 0.45, max: 0.45 });
+            if (slot === mySlot) { beep(820, 0.1, 'triangle', 0.08); showToast(`⬆️ Vũ khí Độc quyền lên Bậc ${sig.tier}!`); }
+        } else if (msg.action === 'buy') {
+            if (f.weapons.length >= 6) return;
+            const cost = 35 + (f.weapons.length - 2) * 15;
+            if (f.gold < cost) return;
+            f.gold -= cost;
+            const wid = SECONDARY_POOL[ri(0, SECONDARY_POOL.length - 1)];
+            f.weapons.push({ id: wid, tier: sim.time > 120 ? 2 : 1, cd: 0, ang: 0, sig: false });
+            sim.effects.push({ kind: 'ring', x: f.x, y: f.y, r: 54, col: '#00ff9d', life: 0.35, max: 0.35 });
+            if (slot === mySlot) { beep(720, 0.08, 'sine', 0.07); showToast(`🎲 Nhận thêm vũ khí: ${WEAPONS[wid]?.name || wid}!`); }
+        } else if (msg.action === 'quiz_ok') {
+            f.gold += 45;
+            f.hp = Math.min(f.maxHp, f.hp + Math.round(f.maxHp * 0.35));
+            sim.effects.push({ kind: 'ring', x: f.x, y: f.y, r: 65, col: '#ffe500', life: 0.45, max: 0.45 });
+        }
+    }
+
+    function castSkinSkill(f) {
+        const sk = getSkillForSkin(f.skin);
+        f.skillCd = 11.0;
+        const col = sk.color || f.color;
+        sim.effects.push({ kind: 'ring', x: f.x, y: f.y, r: 170, col, life: 0.5, max: 0.5 });
+        if (sk.type === 'fire_ring' || sk.type === 'star_nova') {
+            // Burst 8 fireflies / stars around character!
+            const pKind = (f.skin && f.skin.set === 'j97') ? 'firefly' : 'star';
+            for (let k = 0; k < 8; k++) {
+                if (sim.projs.length >= 65) break;
+                const a = (k / 8) * Math.PI * 2;
+                sim.projs.push({ owner: f.slot, kind: pKind, x: f.x, y: f.y, ang: a, spd: 370, dmg: 26, col, t: 0, maxT: 1.35, phase: k });
+            }
+        } else if (sk.type === 'shield_heal') {
+            f.shield = Math.min(100, f.shield + 65);
+            f.hp = Math.min(f.maxHp, f.hp + 40);
+        } else if (sk.type === 'frost_nova') {
+            sim.fighters.forEach(o => {
+                if (o !== f && o.alive && Math.hypot(o.x - f.x, o.y - f.y) < 220) {
+                    o.slowT = Math.max(o.slowT, 3.8);
+                    damageFighter(f, o, 24);
+                }
+            });
+        } else {
+            // Shockwave / Lightning / Dash strike
+            f.furyT = Math.max(f.furyT, 4.5);
+            sim.fighters.forEach(o => {
+                if (o !== f && o.alive && Math.hypot(o.x - f.x, o.y - f.y) < 190) {
+                    damageFighter(f, o, 32);
+                    const a = Math.atan2(o.y - f.y, o.x - f.x);
+                    o.vx += Math.cos(a) * 420; o.vy += Math.sin(a) * 420;
+                }
+            });
+        }
+        const m = `✨ ${f.name} tung chiêu ${sk.name}!`;
+        if (f.slot === mySlot) beep(580, 0.14, 'triangle', 0.09);
+        showToast(m); broadcast({ type: 'toast', msg: m });
+    }
+
+    function damageFighter(attacker, target, dmg) {
+        if (!target || !target.alive || target.invuln > 0) return;
+        if (attacker && sim.peaceT > 0) return; // 15s Peace Shield!
+        const suddenMul = sim.time > 260 ? 1.3 : 1;
+        let finalD = Math.round(dmg * suddenMul);
+        if (target.shield > 0) {
+            const abs = Math.min(target.shield, finalD);
+            target.shield -= abs; finalD -= abs;
+        }
+        target.hp -= finalD;
+        if (attacker) attacker.dmgDealt += finalD;
+        if (target.hp <= 0) {
+            target.hp = 0; target.alive = false;
+            sim.elimCount++; target.elimOrder = sim.elimCount;
+            sim.effects.push({ kind: 'ring', x: target.x, y: target.y, r: 95, col: '#ff2d78', life: 0.65, max: 0.65 });
+            // Check bounty king bonus
+            if (attacker && attacker.alive) {
+                attacker.kills++;
+                attacker.gold += 45;
+                attacker.hp = Math.min(attacker.maxHp, attacker.hp + Math.round(attacker.maxHp * 0.35));
+                const m = `💀 ${attacker.name} hạ gục ${target.name} (+45🪙 & Hồi máu)!`;
+                showToast(m); broadcast({ type: 'toast', msg: m });
+            } else {
+                const m = `🌀 ${target.name} bị Vòng Bo Toán Học nuốt chửng!`;
+                showToast(m); broadcast({ type: 'toast', msg: m });
+            }
+        }
+    }
+
+    function stepSim(dt) {
+        sim.time += dt;
+        if (sim.peaceT > 0) {
+            const prev = sim.peaceT;
+            sim.peaceT = Math.max(0, sim.peaceT - dt);
+            if (prev > 0 && sim.peaceT === 0) {
+                const m = '⚔️ HẾT KHIÊN HÒA BÌNH! Hỗn chiến & Vòng Bo bắt đầu!';
+                showToast(m); broadcast({ type: 'toast', msg: m });
+            }
+        }
+        // Smooth 5-minute Showdown Storm shrink (from 1060 -> 115 over 35s..275s)
+        if (sim.time > 30) {
+            const prog = clamp((sim.time - 30) / 245, 0, 1);
+            sim.stormR = 1060 - prog * 945;
+            if (sim.time > 210 && window.MWBgm) MWBgm.setMood('intense');
+        }
+
+        // Airdrop ∞ every 55s inside storm
+        if (!sim.airdrop) {
+            sim.airdropT -= dt;
+            if (sim.airdropT <= 0) {
+                const a = Math.random() * Math.PI * 2;
+                const d = ri(0, Math.max(40, Math.floor(sim.stormR * 0.42)));
+                sim.airdrop = { x: WORLD_W / 2 + Math.cos(a) * d, y: WORLD_H / 2 + Math.sin(a) * d, dropT: 3.5 };
+                const m = '👑 HÒM THÍNH VÔ CỰC ∞ sắp rơi giữa bo! Tranh ngay!';
+                showToast(m); broadcast({ type: 'toast', msg: m });
+            }
+        } else if (sim.airdrop.dropT > 0) {
+            sim.airdrop.dropT = Math.max(0, sim.airdrop.dropT - dt);
+        }
+
+        // Respawn mobs & chests while storm is still large
+        sim.mobT -= dt;
+        if (sim.mobT <= 0 && sim.stormR > 350) { sim.mobT = 4.2; spawnMob(); }
+        sim.chestT -= dt;
+        if (sim.chestT <= 0 && sim.stormR > 320) { sim.chestT = 13; spawnChest(); }
+
+        // Move neutral mobs gently
+        sim.mobs.forEach(m => {
+            m.t += dt;
+            if (m.t > 2.5) { m.t = 0; m.vx = ri(-32, 32); m.vy = ri(-32, 32); }
+            m.x = clamp(m.x + m.vx * dt, 70, WORLD_W - 70);
+            m.y = clamp(m.y + m.vy * dt, 70, WORLD_H - 70);
+        });
+
+        // Fighters movement, Bot AI, Storm damage, Pickups, Auto-Weapons
+        const aliveList = sim.fighters.filter(f => f.alive);
+        for (const f of aliveList) {
+            if (f.dashCd > 0) f.dashCd = Math.max(0, f.dashCd - dt);
+            if (f.invuln > 0) f.invuln = Math.max(0, f.invuln - dt);
+            if (f.skillCd > 0) f.skillCd = Math.max(0, f.skillCd - dt);
+            if (f.furyT > 0) f.furyT = Math.max(0, f.furyT - dt);
+            if (f.slowT > 0) f.slowT = Math.max(0, f.slowT - dt);
+
+            // Bot AI
+            if (f.isBot) {
+                f.botAiT -= dt;
+                if (f.botAiT <= 0) {
+                    f.botAiT = 0.28;
+                    const distC = Math.hypot(f.x - WORLD_W / 2, f.y - WORLD_H / 2);
+                    if (distC > sim.stormR - 95) {
+                        const a = Math.atan2(WORLD_H / 2 - f.y, WORLD_W / 2 - f.x);
+                        f.inp = { dx: Math.cos(a), dy: Math.sin(a) };
+                    } else if (sim.airdrop && sim.airdrop.dropT <= 0) {
+                        const a = Math.atan2(sim.airdrop.y - f.y, sim.airdrop.x - f.x);
+                        f.inp = { dx: Math.cos(a), dy: Math.sin(a) };
+                    } else {
+                        // Hunt nearest visible fighter or mob
+                        let tgt = null, bd = 460;
+                        if (sim.peaceT <= 0) {
+                            for (const o of aliveList) {
+                                if (o === f) continue;
+                                const d = Math.hypot(o.x - f.x, o.y - f.y);
+                                if (o.inBush && d > 130) continue;
+                                if (d < bd) { bd = d; tgt = o; }
+                            }
+                        }
+                        if (!tgt) {
+                            for (const m of sim.mobs) {
+                                const d = Math.hypot(m.x - f.x, m.y - f.y);
+                                if (d < bd) { bd = d; tgt = m; }
+                            }
+                        }
+                        if (tgt) {
+                            const a = Math.atan2(tgt.y - f.y, tgt.x - f.x);
+                            const keep = bd < 130 ? -0.6 : 1;
+                            f.inp = { dx: Math.cos(a) * keep, dy: Math.sin(a) * keep };
+                            if (bd < 185 && f.skillCd <= 0 && sim.peaceT <= 0) castSkinSkill(f);
+                        } else {
+                            const a = Math.random() * Math.PI * 2;
+                            f.inp = { dx: Math.cos(a) * 0.7, dy: Math.sin(a) * 0.7 };
+                        }
+                    }
+                    // Bot auto-upgrades
+                    if (f.gold >= 45 && f.weapons[0].tier < 4) handleClientMsg(f.slot, { action: 'upg' });
+                    else if (f.gold >= 40 && f.weapons.length < 5) handleClientMsg(f.slot, { action: 'buy' });
+                }
+            } else if (f.slot === mySlot) {
+                f.inp = getMoveInput();
+            }
+
+            const spd = (f.slowT > 0 ? 135 : 215) * (f.furyT > 0 ? 1.18 : 1);
+            f.x = clamp(f.x + (f.inp.dx * spd + f.vx) * dt, 36, WORLD_W - 36);
+            f.y = clamp(f.y + (f.inp.dy * spd + f.vy) * dt, 36, WORLD_H - 36);
+            f.vx *= Math.pow(0.05, dt); f.vy *= Math.pow(0.05, dt);
+            f.mv = Math.hypot(f.inp.dx, f.inp.dy) > 0.08 ? 1 : 0;
+            if (f.mv) f.ang = Math.atan2(f.inp.dy, f.inp.dx);
+
+            // Check stealth bush
+            f.inBush = BUSHES.some(b => Math.hypot(f.x - b.x, f.y - b.y) < b.r - 8);
+
+            // Storm damage outside safe circle
+            if (Math.hypot(f.x - WORLD_W / 2, f.y - WORLD_H / 2) > sim.stormR) {
+                damageFighter(null, f, 16 * dt);
+            }
+
+            // Pick up Airdrop ∞
+            if (sim.airdrop && sim.airdrop.dropT <= 0 && Math.hypot(f.x - sim.airdrop.x, f.y - sim.airdrop.y) < 38) {
+                sim.airdrop = null; sim.airdropT = 55;
+                if (f.weapons[0] && f.weapons[0].tier < 4) f.weapons[0].tier++;
+                f.shield = Math.min(110, f.shield + 80);
+                f.furyT = Math.max(f.furyT, 12);
+                f.gold += 35;
+                const m = `👑 ${f.name} chiếm được HÒM THÍNH VÔ CỰC ∞ (Nâng VK + Khiên + Cuồng Nộ)!`;
+                showToast(m); broadcast({ type: 'toast', msg: m });
+            }
+
+            // Pick up Math Chest 📦
+            for (let ci = sim.chests.length - 1; ci >= 0; ci--) {
+                const ch = sim.chests[ci];
+                if (Math.hypot(f.x - ch.x, f.y - ch.y) < 34) {
+                    sim.chests.splice(ci, 1);
+                    if (f.slot === mySlot && !f.isBot) {
+                        openChestQuiz();
+                    } else {
+                        f.gold += 30;
+                        f.hp = Math.min(f.maxHp, f.hp + 25);
+                    }
+                }
+            }
+
+            // Auto-firing Brotato Math Weapons!
+            const wn = f.weapons.length;
+            const nowS = sim.time;
+            for (let wi = 0; wi < wn; wi++) {
+                const w = f.weapons[wi];
+                const def = WEAPONS[w.id] || WEAPONS[SECONDARY_POOL[0]];
+                if (w.cd > 0) w.cd -= dt;
+                const oa = (wi / wn) * Math.PI * 2 + nowS * 1.4;
+                const wx = f.x + Math.cos(oa) * 38, wy = f.y + Math.sin(oa) * 38;
+                const range = (def.range || 240) + (w.tier - 1) * 18;
+                let tgt = null, bestD = range;
+                if (sim.peaceT <= 0) {
+                    for (const o of aliveList) {
+                        if (o === f) continue;
+                        const d = Math.hypot(o.x - wx, o.y - wy);
+                        if (o.inBush && d > 125) continue;
+                        if (d < bestD) { bestD = d; tgt = o; }
+                    }
+                }
+                if (!tgt) {
+                    for (const m of sim.mobs) {
+                        if (m.hp <= 0) continue;
+                        const d = Math.hypot(m.x - wx, m.y - wy);
+                        if (d < bestD) { bestD = d; tgt = m; }
+                    }
+                }
+                if (tgt) {
+                    w.ang = Math.atan2(tgt.y - wy, tgt.x - wx);
+                    if (w.cd <= 0 && sim.projs.length < 68) {
+                        w.cd = Math.max(0.28, (def.cd || 0.85) * (f.furyT > 0 ? 0.72 : 1) * (1 - (w.tier - 1) * 0.08));
+                        const dmg = Math.round((def.dmg || 16) * (1 + (w.tier - 1) * 0.34) * (f.furyT > 0 ? 1.3 : 1));
+                        const pCol = TIER_COLORS[w.tier - 1] || f.color;
+                        if (def.kind === 'firefly') {
+                            const cnt = Math.min(4, 1 + w.tier);
+                            for (let k = 0; k < cnt; k++) {
+                                if (sim.projs.length >= 68) break;
+                                const off = (k - (cnt - 1) / 2) * 0.24;
+                                sim.projs.push({ owner: f.slot, kind: 'firefly', x: wx, y: wy, ang: w.ang + off, spd: 340, dmg: Math.round(dmg * 0.72), col: '#ffe500', t: 0, maxT: 1.45, phase: Math.random() * 6 });
+                            }
+                        } else {
+                            sim.projs.push({ owner: f.slot, kind: def.kind || 'ranged', x: wx, y: wy, ang: w.ang, spd: def.kind === 'sniper' ? 560 : 410, dmg, col: pCol, t: 0, maxT: 1.15, phase: 0 });
+                        }
+                    }
+                }
+            }
+        }
+
+        // Projectiles movement & collision
+        for (let i = sim.projs.length - 1; i >= 0; i--) {
+            const p = sim.projs[i];
+            p.t += dt;
+            if (p.t > p.maxT || p.x < 0 || p.x > WORLD_W || p.y < 0 || p.y > WORLD_H) { sim.projs.splice(i, 1); continue; }
+            if (p.kind === 'firefly') {
+                // Gentle firefly homing & flutter!
+                let best = null, bd = 260;
+                for (const o of aliveList) {
+                    if (o.slot === p.owner) continue;
+                    const d = Math.hypot(o.x - p.x, o.y - p.y);
+                    if (d < bd) { bd = d; best = o; }
+                }
+                if (best) {
+                    const want = Math.atan2(best.y - p.y, best.x - p.x);
+                    let diff = want - p.ang;
+                    while (diff > Math.PI) diff -= Math.PI * 2;
+                    while (diff < -Math.PI) diff += Math.PI * 2;
+                    p.ang += clamp(diff, -4.2 * dt, 4.2 * dt);
+                }
+                const fl = Math.sin(p.t * 14 + p.phase) * 48;
+                p.x += (Math.cos(p.ang) * p.spd - Math.sin(p.ang) * fl) * dt;
+                p.y += (Math.sin(p.ang) * p.spd + Math.cos(p.ang) * fl) * dt;
+            } else {
+                p.x += Math.cos(p.ang) * p.spd * dt;
+                p.y += Math.sin(p.ang) * p.spd * dt;
+            }
+            let hit = false;
+            const atk = sim.fighters.find(x => x.slot === p.owner);
+            // Hit enemy fighters
+            if (sim.peaceT <= 0) {
+                for (const o of aliveList) {
+                    if (o.slot === p.owner) continue;
+                    if (Math.hypot(o.x - p.x, o.y - p.y) < 24) {
+                        damageFighter(atk, o, p.dmg);
+                        hit = true; break;
+                    }
+                }
+            }
+            // Hit neutral mobs
+            if (!hit) {
+                for (let mi = sim.mobs.length - 1; mi >= 0; mi--) {
+                    const m = sim.mobs[mi];
+                    if (Math.hypot(m.x - p.x, m.y - p.y) < m.r + 8) {
+                        m.hp -= p.dmg; hit = true;
+                        if (m.hp <= 0) {
+                            if (atk && atk.alive) atk.gold += m.val;
+                            sim.effects.push({ kind: 'ring', x: m.x, y: m.y, r: 28, col: m.col, life: 0.3, max: 0.3 });
+                            sim.mobs.splice(mi, 1);
+                        }
+                        break;
+                    }
+                }
+            }
+            if (hit) sim.projs.splice(i, 1);
+        }
+
+        // Effects cap at 26
+        if (sim.effects.length > 26) sim.effects.splice(0, sim.effects.length - 26);
+        for (let i = sim.effects.length - 1; i >= 0; i--) {
+            sim.effects[i].life -= dt;
+            if (sim.effects[i].life <= 0) sim.effects.splice(i, 1);
+        }
+
+        // Victory check: Last Man Standing OR 5-min time limit
+        const rem = sim.fighters.filter(f => f.alive);
+        if (rem.length <= 1 || sim.time >= MATCH_LIMIT) {
+            sim.ended = true;
+            const ranking = sim.fighters.slice().sort((a, b) => (b.alive - a.alive) || (b.elimOrder - a.elimOrder) || (b.kills - a.kills) || (b.hp - a.hp))
+                .map(f => ({ slot: f.slot, name: f.name, color: f.color, alive: f.alive, kills: f.kills, dmg: Math.round(f.dmgDealt) }));
+            const res = { duration: Math.round(sim.time), ranking };
+            broadcast({ type: 'end', res });
+            showResult(res);
+        }
+    }
+
+    // ================== SERIALIZE / REMOTE SYNC (10Hz) ==================
+    function serializeState() {
+        return {
+            t: Math.round(sim.time * 10) / 10,
+            pt: Math.round(sim.peaceT * 10) / 10,
+            sr: Math.round(sim.stormR),
+            ad: sim.airdrop ? [Math.round(sim.airdrop.x), Math.round(sim.airdrop.y), Math.round(sim.airdrop.dropT * 10) / 10] : null,
+            f: sim.fighters.map(f => [f.slot, f.name, f.color, f.skin?.set || 'doremon', f.alive ? 1 : 0, Math.round(f.x), Math.round(f.y), Math.round(f.ang * 100) / 100, f.mv, Math.round(f.hp), f.maxHp, Math.round(f.shield), Math.floor(f.gold), f.kills, Math.ceil(f.dashCd), Math.ceil(f.skillCd), f.inBush ? 1 : 0, f.weapons[0]?.tier || 1, f.weapons.length]),
+            m: sim.mobs.map(m => [m.sym, m.col, m.r, Math.round(m.x), Math.round(m.y), Math.round(m.hp), m.maxHp]),
+            c: sim.chests.map(c => [Math.round(c.x), Math.round(c.y)]),
+            p: sim.projs.map(p => [p.kind, Math.round(p.x), Math.round(p.y), Math.round(p.ang * 100) / 100, p.col]),
+            e: sim.effects.map(e => [e.kind, Math.round(e.x), Math.round(e.y), e.r, e.col, Math.round(e.life * 100) / 100, e.max])
+        };
+    }
+    function applyRemoteState(s) {
+        if (!sim) sim = { time: 0, peaceT: 0, stormR: 1060, airdrop: null, fighters: [], mobs: [], chests: [], projs: [], effects: [], ended: false };
+        sim.time = s.t; sim.peaceT = s.pt; sim.stormR = s.sr;
+        sim.airdrop = s.ad ? { x: s.ad[0], y: s.ad[1], dropT: s.ad[2] } : null;
+        const prev = new Map(sim.fighters.map(x => [x.slot, x]));
+        sim.fighters = s.f.map(a => {
+            const old = prev.get(a[0]);
+            return {
+                slot: a[0], name: a[1], color: a[2], skin: { set: a[3] }, alive: !!a[4],
+                x: old ? old.x : a[5], y: old ? old.y : a[6], tx: a[5], ty: a[6],
+                ang: a[7], mv: a[8], hp: a[9], maxHp: a[10], shield: a[11], gold: a[12], kills: a[13],
+                dashCd: a[14], skillCd: a[15], inBush: !!a[16], sigTier: a[17], wpCount: a[18]
+            };
+        });
+        sim.mobs = s.m.map(a => ({ sym: a[0], col: a[1], r: a[2], x: a[3], y: a[4], hp: a[5], maxHp: a[6] }));
+        sim.chests = s.c.map(a => ({ x: a[0], y: a[1] }));
+        sim.projs = s.p.map(a => ({ kind: a[0], x: a[1], y: a[2], ang: a[3], col: a[4] }));
+        sim.effects = s.e.map(a => ({ kind: a[0], x: a[1], y: a[2], r: a[3], col: a[4], life: a[5], max: a[6] }));
+    }
+
+    // ================== CHEST MATH QUIZ ==================
+    function openChestQuiz() {
+        if (!window.MWQuiz) { sendToHost({ type: 'act', action: 'quiz_ok' }); return; }
+        const q = MWQuiz.generate({ visual: true });
+        $('quizSvg').innerHTML = q.svg || '';
+        $('quizQ').textContent = q.q;
+        const box = $('quizOpts'); box.innerHTML = '';
+        q.opts.forEach((opt, i) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.className = 'q-opt'; b.textContent = opt;
+            b.addEventListener('click', () => {
+                $('quizOv').classList.remove('show');
+                if (i === q.ansIdx) {
+                    beep(880, 0.1, 'sine', 0.08);
+                    showToast('✅ Giải đúng! +45🪙 & Hồi 35% Máu!');
+                    sendToHost({ type: 'act', action: 'quiz_ok' });
+                } else {
+                    beep(200, 0.15, 'sawtooth', 0.07);
+                    showToast('❌ Sai mất rồi! Tiếp tục chạy bo!');
+                }
+            });
+            box.appendChild(b);
+        });
+        $('quizOv').classList.add('show');
+    }
+
+    // ================== RENDERING (60FPS LOCKED, ZERO shadowBlur, ZERO 60fps fillText!) ==================
+    const cv = $('gameCanvas'), ctx = cv.getContext('2d', { alpha: false });
+    const glyphCache = new Map();
+    function drawGlyph(ch, size, col, x, y) {
+        const key = `${ch}|${size}|${col}`;
+        let c = glyphCache.get(key);
+        if (!c) {
+            c = document.createElement('canvas');
+            const pad = Math.ceil(size * 1.6); c.width = pad; c.height = pad;
+            const g = c.getContext('2d');
+            g.font = `800 ${size}px 'Chakra Petch', sans-serif`;
+            g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillStyle = col; g.fillText(ch, pad / 2, pad / 2);
+            glyphCache.set(key, c);
+        }
+        ctx.drawImage(c, x - c.width / 2, y - c.height / 2);
+    }
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        cv.width = Math.round(window.innerWidth * dpr);
+        cv.height = Math.round(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+
+    let camX = WORLD_W / 2, camY = WORLD_H / 2;
+    function render() {
+        const W = window.innerWidth, H = window.innerHeight;
+        ctx.fillStyle = '#040814'; ctx.fillRect(0, 0, W, H);
+        if (!sim) return;
+
+        // Camera follows my fighter (or top alive fighter in Spectator Mode!)
+        const me = sim.fighters.find(f => f.slot === mySlot);
+        const focus = (me && me.alive) ? me : (sim.fighters.find(f => f.alive) || sim.fighters[0]);
+        if (focus) {
+            camX += (focus.x - camX) * 0.14;
+            camY += (focus.y - camY) * 0.14;
+        }
+        const ox = W / 2 - camX, oy = H / 2 - camY;
+        const nowSec = performance.now() / 1000;
+
+        ctx.save();
+        ctx.translate(ox, oy);
+
+        // Arena floor grid
+        ctx.fillStyle = '#070f24';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.strokeStyle = 'rgba(0, 242, 255, 0.06)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let gx = 0; gx <= WORLD_W; gx += 80) { ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); }
+        for (let gy = 0; gy <= WORLD_H; gy += 80) { ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); }
+        ctx.stroke();
+
+        // Stealth Bushes 🌿
+        BUSHES.forEach(b => {
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
+            ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = 'rgba(0, 255, 157, 0.38)'; ctx.lineWidth = 2;
+            ctx.stroke();
+            drawGlyph('🌿', 22, '#00ff9d', b.x, b.y);
+        });
+
+        // Math Chests 📦
+        sim.chests.forEach(ch => {
+            const bob = Math.sin(nowSec * 5 + ch.x) * 3;
+            ctx.fillStyle = 'rgba(255, 229, 0, 0.18)';
+            ctx.beginPath(); ctx.arc(ch.x, ch.y + bob, 20, 0, Math.PI * 2); ctx.fill();
+            drawGlyph('📦', 22, '#ffe500', ch.x, ch.y + bob);
+        });
+
+        // Airdrop ∞
+        if (sim.airdrop) {
+            const ad = sim.airdrop;
+            const pulse = 0.7 + Math.sin(nowSec * 8) * 0.3;
+            ctx.strokeStyle = `rgba(255,229,0,${pulse.toFixed(2)})`; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(ad.x, ad.y, 34, 0, Math.PI * 2); ctx.stroke();
+            drawGlyph(ad.dropT > 0 ? '🎯' : '👑', 26, '#ffe500', ad.x, ad.y);
+        }
+
+        // Neutral Math Mobs
+        sim.mobs.forEach(m => {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeStyle = m.col; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawGlyph(m.sym, 16, m.col, m.x, m.y);
+            ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(m.x - 16, m.y - m.r - 8, 32, 4);
+            ctx.fillStyle = m.col; ctx.fillRect(m.x - 16, m.y - m.r - 8, 32 * clamp(m.hp / m.maxHp, 0, 1), 4);
+        });
+
+        // Find current Bounty King (highest kills > 0)
+        let kingSlot = -1, topK = 0;
+        sim.fighters.forEach(f => { if (f.alive && f.kills > topK) { topK = f.kills; kingSlot = f.slot; } });
+
+        // Fighters (Chibi Skins!)
+        sim.fighters.forEach(f => {
+            if (!f.alive) return;
+            const isMe = f.slot === mySlot;
+            // Stealth bush hide from distant enemies!
+            if (!isMe && f.inBush && focus && Math.hypot(f.x - focus.x, f.y - focus.y) > 135) return;
+            ctx.save();
+            if (isMe && f.inBush) ctx.globalAlpha = 0.58;
+            // Ground aura
+            ctx.fillStyle = f.color; ctx.globalAlpha *= 0.18;
+            ctx.beginPath(); ctx.arc(f.x, f.y + 12, 22, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = (isMe && f.inBush) ? 0.58 : 1;
+
+            if (window.MWSkins && MWSkins.drawCharacter) {
+                MWSkins.drawCharacter(ctx, f.x, f.y, 20, f.skin, nowSec, !!f.mv, f.ang);
+            } else {
+                ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, 18, 0, Math.PI * 2); ctx.fill();
+            }
+            if (f.shield > 0) {
+                ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = 2.5;
+                ctx.beginPath(); ctx.arc(f.x, f.y, 26, 0, Math.PI * 2); ctx.stroke();
+            }
+            if (f.slot === kingSlot) drawGlyph('👑', 18, '#ffe500', f.x, f.y - 38);
+
+            // HP bar
+            ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(f.x - 24, f.y - 31, 48, 5);
+            ctx.fillStyle = isMe ? '#00ff9d' : f.color;
+            ctx.fillRect(f.x - 24, f.y - 31, 48 * clamp(f.hp / f.maxHp, 0, 1), 5);
+            ctx.restore();
+        });
+
+        // Projectiles (including Firefly swarm!)
+        sim.projs.forEach((p, idx) => {
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.ang);
+            if (p.kind === 'firefly') {
+                const pulse = 0.8 + Math.sin(nowSec * 16 + idx) * 0.2;
+                ctx.fillStyle = `rgba(255,229,0,${(0.28 * pulse).toFixed(2)})`;
+                ctx.beginPath(); ctx.arc(-2, 0, 10 * pulse, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffe500';
+                ctx.beginPath(); ctx.ellipse(-2, 0, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(-2, 0, 1.8, 0, Math.PI * 2); ctx.fill();
+            } else {
+                ctx.fillStyle = p.col || '#00f2ff';
+                ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(1.5, 0, 2.2, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+        });
+
+        // Visual Rings
+        sim.effects.forEach(e => {
+            const p = 1 - clamp(e.life / (e.max || 1), 0, 1);
+            ctx.strokeStyle = e.col || '#00f2ff';
+            ctx.globalAlpha = Math.max(0, 1 - p);
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.25 + p * 0.75), 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+        });
+
+        // Showdown Math Storm Circle (Safe Zone Boundary)
+        ctx.strokeStyle = sim.peaceT > 0 ? '#00ff9d' : '#ff2d78';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(WORLD_W / 2, WORLD_H / 2, sim.stormR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.restore();
+    }
+
+    function updateHUD() {
+        if (!sim) return;
+        const me = sim.fighters.find(f => f.slot === mySlot);
+        const aliveN = sim.fighters.filter(f => f.alive).length;
+        $('hudAlive').textContent = aliveN;
+        const remS = Math.max(0, Math.ceil(MATCH_LIMIT - sim.time));
+        const mm = String(Math.floor(remS / 60)).padStart(2, '0');
+        const ss = String(remS % 60).padStart(2, '0');
+        $('hudTimer').textContent = sim.peaceT > 0 ? `🛡️ ${Math.ceil(sim.peaceT)}s` : `⏱️ ${mm}:${ss}`;
+        if (!me) return;
+        $('hudHp').textContent = Math.max(0, Math.round(me.hp));
+        $('hudMaxHp').textContent = me.maxHp;
+        $('hudGold').textContent = Math.floor(me.gold);
+        $('hudKills').textContent = me.kills;
+
+        $('spectBanner').style.display = me.alive ? 'none' : 'block';
+        $('actPad').style.display = me.alive ? 'grid' : 'none';
+
+        const sigT = isHost ? (me.weapons[0]?.tier || 1) : (me.sigTier || 1);
+        const wpCnt = isHost ? me.weapons.length : (me.wpCount || 2);
+        const upgCost = sigT === 1 ? 40 : (sigT === 2 ? 75 : 120);
+        const buyCost = 35 + (wpCnt - 2) * 15;
+
+        $('upgSigBtn').disabled = !me.alive || sigT >= 4 || me.gold < upgCost;
+        $('upgCostLbl').textContent = sigT >= 4 ? '👑 MAX T4' : `${upgCost}🪙 · T${sigT}→${sigT + 1}`;
+        $('buyWpBtn').disabled = !me.alive || wpCnt >= 6 || me.gold < buyCost;
+        $('buyCostLbl').textContent = wpCnt >= 6 ? 'MAX 6/6' : `${buyCost}🪙 · ${wpCnt}/6`;
+        $('dashBtn').disabled = !me.alive || me.dashCd > 0;
+        $('dashCdLbl').textContent = me.dashCd > 0 ? `${Math.ceil(me.dashCd)}s` : 'SPACE';
+        $('skillBtn').disabled = !me.alive || me.skillCd > 0;
+        $('skillCdLbl').textContent = me.skillCd > 0 ? `${Math.ceil(me.skillCd)}s` : 'PHÍM E';
+    }
+
+    // ================== GAME LOOP (CRASH-PROOF 60FPS!) ==================
+    let guestMoveAcc = 0;
+    function gameLoop(now) {
+        rafId = requestAnimationFrame(gameLoop);
+        try {
+            const dt = Math.min(0.05, Math.max(0, (now - lastTick) / 1000));
+            lastTick = now;
+            if (sim) {
+                if (isHost && !sim.ended) {
+                    stepSim(dt);
+                    netAcc += dt;
+                    if (!isOffline && netAcc >= 0.10) {
+                        netAcc = 0;
+                        broadcast({ type: 'state', s: serializeState() });
+                    }
+                } else if (!isHost) {
+                    sim.fighters.forEach(f => {
+                        if (f.tx !== undefined) {
+                            f.x += (f.tx - f.x) * Math.min(1, dt * 14);
+                            f.y += (f.ty - f.y) * Math.min(1, dt * 14);
+                        }
+                    });
+                    guestMoveAcc += dt;
+                    if (guestMoveAcc >= 0.085) {
+                        guestMoveAcc = 0;
+                        const inp = getMoveInput();
+                        sendToHost({ type: 'act', action: 'move', dx: Math.round(inp.dx * 100) / 100, dy: Math.round(inp.dy * 100) / 100 });
+                    }
+                }
+                hudAcc += dt;
+                if (hudAcc >= 0.1) { hudAcc = 0; updateHUD(); }
+                render();
+            }
+        } catch (err) {
+            console.error('[Royale loop guard]', err);
+        }
+    }
+
+    function startMatchUI() {
+        if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
+        $('lobbyView').style.display = 'none';
+        $('matchView').style.display = 'block';
+        $('resOv').classList.remove('show');
+        resize();
+        lastTick = performance.now();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(gameLoop);
+        showToast('🛡️ 15 giây Khiên Hòa Bình! Farm quái & ăn Rương Toán ngay!');
+    }
+
+    $('startMatchBtn').addEventListener('click', () => {
+        if (!isHost || !room) return;
+        room.status = 'playing';
+        initSim();
+        broadcast({ type: 'start', room });
+        startMatchUI();
+    });
+
+    function showResult(res) {
+        if (window.MWBgm) MWBgm.stop();
+        const myPos = res.ranking.findIndex(r => r.slot === mySlot) + 1;
+        const myRow = res.ranking.find(r => r.slot === mySlot);
+        const isWin = myPos === 1;
+        $('resEmoji').textContent = isWin ? '👑' : (myPos <= 3 ? '🏅' : '💀');
+        $('resTitle').textContent = isWin ? '🏆 TOP 1 — VUA SINH TỒN!' : `HẠNG #${myPos} / ${res.ranking.length}`;
+        const rpDelta = isWin ? 35 : (myPos === 2 ? 18 : (myPos === 3 ? 8 : -6));
+        const coinsEarn = isWin ? 60 : (myPos <= 3 ? 30 : 12);
+        if (window.MWAuth) {
+            const u = MWAuth.get();
+            u.coins = (u.coins || 0) + coinsEarn;
+            MWAuth.recordActivity({ icon: isWin ? '👑' : '⚔️', text: `Hạng #${myPos} MathTato Royale (${myRow ? myRow.kills : 0} hạ gục)`, xp: isWin ? 65 : 25 });
+            if (MWAuth.addRP) MWAuth.addRP(rpDelta, 'MathTato Royale');
+        }
+        $('resSub').textContent = `Thời gian: ${Math.floor(res.duration / 60)}p ${res.duration % 60}s · Thưởng +${coinsEarn}🪙 & ${rpDelta >= 0 ? '+' : ''}${rpDelta} RP`;
+        $('resRankList').innerHTML = res.ranking.map((r, i) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${i === 0 ? '#ffe500' : 'rgba(255,255,255,0.08)'};font-size:0.78rem">
+                <span><b style="color:${r.color}">#${i + 1} ${r.name}</b> ${r.alive ? '👑' : '💀'}</span>
+                <span style="font-family:'JetBrains Mono',monospace;color:#cbd5e1">⚔️ ${r.kills} · 💥 ${r.dmg}</span>
+            </div>
+        `).join('');
+        $('rematchBtn').style.display = isHost && !isOffline ? 'inline-flex' : 'none';
+        $('resOv').classList.add('show');
+    }
+
+    $('rematchBtn').addEventListener('click', () => {
+        if (!isHost || !room) return;
+        room.status = 'lobby';
+        broadcast({ type: 'lobby', room });
+        backToRoom();
+    });
+    $('exitResBtn').addEventListener('click', () => exitToLobby(''));
+
+    // Auto-join from ?join=CODE
+    const qJoin = new URLSearchParams(location.search).get('join');
+    if (qJoin && /^\d{4}$/.test(qJoin)) {
+        $('codeInp').value = qJoin;
+        setTimeout(() => joinByCode(qJoin), 300);
+    }
+})();
+</script>
+</body>
+</html>
