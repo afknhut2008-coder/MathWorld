@@ -107,7 +107,7 @@
             id: 'j97', name: 'Đom Đóm J97', ico: '✨', price: 520,
             desc: 'Tóc mullet vàng khói, kính râm gọng vàng, áo khoác J97, micro & đàn đom đóm bay quanh',
             aura: '#ffe500',
-            weapon: { id: 'sig_j97', name: 'Mic Đom Đóm', ico: '🎤', kind: 'sin', tag: 'trig', dmg: 19, cd: 0.78, range: 270, pierce: 2, cost: 20, desc: 'Vũ khí độc quyền: Bắn sóng âm hình sin(x) lấp lánh!' },
+            weapon: { id: 'sig_j97', name: 'Mic Đom Đóm', ico: '🎤', kind: 'firefly', tag: 'trig', dmg: 18, cd: 0.76, range: 290, pierce: 2, cost: 20, desc: 'Vũ khí độc quyền: Bắn đàn đom đóm phát sáng bay lượn truy đuổi quái!' },
             skill: { type: 'fire_ring', name: '✨ Bùng Nổ Đom Đóm', desc: 'Tỏa vòng sáng vàng đom đóm đốt cháy quái ở gần', color: '#ffe500' }
         },
         {

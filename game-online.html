@@ -425,6 +425,26 @@
             background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
             font-size: 0.82rem;
         }
+        @media (max-width: 720px) {
+            .match-hud-top { padding: 4px 8px; gap: 4px; }
+            .hud-pill { font-size: 0.68rem; padding: 3px 7px; }
+            #hudIncome, #hudModeTag { display: none; }
+            .dock { grid-template-columns: 1fr; gap: 6px; padding: 6px; }
+            .math-box { padding: 7px 8px; }
+            .math-head { font-size: 0.66rem; margin-bottom: 4px; }
+            .math-q { font-size: 0.96rem; margin-bottom: 6px; }
+            .math-opts { gap: 5px; }
+            .math-opt { padding: 8px 4px; font-size: 0.88rem; }
+            .army-top-row { flex-direction: column; align-items: stretch; gap: 5px; }
+            .special-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+            .sp-btn { font-size: 0.68rem; padding: 6px 6px; text-align: center; }
+            .unit-bar { gap: 5px; }
+            .unit-btn { padding: 6px 4px; }
+            .u-key { display: none; }
+            .u-ico { font-size: 1.1rem; }
+            .u-name { font-size: 0.64rem; }
+            .u-cost { font-size: 0.66rem; }
+        }
     </style>
 </head>
 <body>
@@ -575,6 +595,8 @@
                     </div>
                     <div class="special-row">
                         <button class="sp-btn" id="upgradeBtn" type="button" title="Nâng cấp nhà chính (+HP & +Vàng/s)">🔧 Nâng nhà (75🪙)</button>
+                        <button class="sp-btn" id="rageBtn" type="button" title="Tăng 50% tốc độ & công cho toàn quân trong 6s" style="border-color:rgba(255,140,0,0.55);color:#ffb703">🔥 Cuồng nộ (50🪙)</button>
+                        <button class="sp-btn" id="freezeBtn" type="button" title="Đóng băng toàn bộ lính địch trong 3.5s" style="border-color:rgba(125,211,252,0.55);color:#7dd3fc">❄️ Đóng băng (60🪙)</button>
                         <button class="sp-btn ult" id="ultBtn" type="button" title="Gây sát thương toàn bộ lính địch">⚡ Mưa d/dx (100🪙)</button>
                     </div>
                 </div>
@@ -1219,6 +1241,28 @@
                 b.income += 2;
                 sim.effects.push({ kind: 'ring', x: b.x, y: b.y, r: 70, color: '#00ff9d', life: 0.55, max: 0.55 });
                 sim.effects.push({ kind: 'text', x: b.x, y: b.y - 48, text: `🏰 CẤP ${b.lv}!`, color: '#00ff9d', life: 1.1, max: 1.1 });
+            } else if (msg.action === 'rage') {
+                if (b.gold < 50 || (b.rageCd || 0) > 0) return;
+                b.gold -= 50;
+                b.rageCd = 13;
+                b.rageBuff = 6.0;
+                sim.effects.push({ kind: 'ring', x: b.x, y: b.y, r: 110, color: '#ffb703', life: 0.55, max: 0.55 });
+                const notice = `🔥 ${b.name} bật CUỒNG NỘ π! Toàn quân tăng tốc 6s!`;
+                showToast(notice); broadcast({ type: 'toast', msg: notice });
+            } else if (msg.action === 'freeze') {
+                if (b.gold < 60 || (b.freezeCd || 0) > 0) return;
+                b.gold -= 60;
+                b.freezeCd = 15;
+                let hits = 0;
+                sim.units.forEach(u => {
+                    if (u.team !== b.team) {
+                        u.freezeT = Math.max(u.freezeT || 0, 3.5);
+                        hits++;
+                    }
+                });
+                sim.effects.push({ kind: 'ring', x: WORLD_W / 2, y: WORLD_H / 2, r: 240, color: '#7dd3fc', life: 0.6, max: 0.6 });
+                const notice = `❄️ ${b.name} tung ĐÓNG BĂNG lim (${hits} lính địch bị đóng băng 3.5s)!`;
+                showToast(notice); broadcast({ type: 'toast', msg: notice });
             } else if (msg.action === 'ult') {
                 if (b.gold < 100 || b.ultCd > 0) return;
                 b.gold -= 100;
@@ -1260,13 +1304,47 @@
 
     function stepSimulation(dt) {
         sim.time += dt;
+        // ⚡ GIỜ 2× VÀNG (Double Elixir sau 90 giây!)
+        if (!sim.doubleGold && sim.time >= 90) {
+            sim.doubleGold = true;
+            const dm = '⚡ PHÚT CUỐI 2× VÀNG! Tốc độ nhận vàng gấp đôi toàn đấu trường!';
+            showToast(dm); broadcast({ type: 'toast', msg: dm });
+        }
+        // 📦 Rương Toán Giữa Sân (+55🪙 mỗi 28s)
+        if (sim.chestTimer === undefined) sim.chestTimer = 18;
+        if (!sim.chest) {
+            sim.chestTimer -= dt;
+            if (sim.chestTimer <= 0) {
+                sim.chest = { x: WORLD_W / 2 + ri(-55, 55), y: WORLD_H / 2 + ri(-55, 55), val: 55 };
+                sim.effects.push({ kind: 'ring', x: sim.chest.x, y: sim.chest.y, r: 65, color: '#ffe500', life: 0.6, max: 0.6 });
+                const cm = '📦 RƯƠNG TOÁN +55🪙 xuất hiện ở giữa sân! Đẩy lính ra chiếm ngay!';
+                showToast(cm); broadcast({ type: 'toast', msg: cm });
+            }
+        } else {
+            for (const u of sim.units) {
+                if (u.hp > 0 && Math.hypot(u.x - sim.chest.x, u.y - sim.chest.y) < 30) {
+                    const ob = sim.bases.find(x => x.slot === u.owner && x.alive);
+                    if (ob) {
+                        ob.gold += sim.chest.val;
+                        sim.effects.push({ kind: 'text', x: sim.chest.x, y: sim.chest.y - 16, text: `+${sim.chest.val}🪙`, color: '#ffe500', life: 1.1, max: 1.1 });
+                        const cm = `📦 ${ob.name} chiếm được RƯƠNG TOÁN (+${sim.chest.val}🪙)!`;
+                        showToast(cm); broadcast({ type: 'toast', msg: cm });
+                    }
+                    sim.chest = null; sim.chestTimer = 28;
+                    break;
+                }
+            }
+        }
 
         // 1. Bases passive income, cooldowns, turret, Bot AI
         sim.bases.forEach(b => {
             if (b.emoteT > 0) b.emoteT = Math.max(0, b.emoteT - dt);
             if (!b.alive) return;
-            b.gold += b.income * dt;
+            b.gold += b.income * (sim.doubleGold ? 2 : 1) * dt;
             if (b.ultCd > 0) b.ultCd = Math.max(0, b.ultCd - dt);
+            if (b.rageCd > 0) b.rageCd = Math.max(0, b.rageCd - dt);
+            if (b.rageBuff > 0) b.rageBuff = Math.max(0, b.rageBuff - dt);
+            if (b.freezeCd > 0) b.freezeCd = Math.max(0, b.freezeCd - dt);
             if (b.turretCd > 0) b.turretCd = Math.max(0, b.turretCd - dt);
 
             // Ensure valid target
@@ -1348,14 +1426,19 @@
             const target = targetUnit || targetBase;
             if (!target) continue;
 
+            if (u.freezeT > 0) { u.freezeT = Math.max(0, u.freezeT - dt); continue; }
+            const raged = ownerBase && ownerBase.rageBuff > 0;
+            const effSpd = def.speed * (raged ? 1.5 : 1);
+            const effCd = def.cd * (raged ? 0.68 : 1);
+
             const dx = target.x - u.x, dy = target.y - u.y;
             const dist = Math.hypot(dx, dy) || 1;
             const stopDist = targetUnit ? (def.range + UNIT_MAP[targetUnit.type].r) : (def.range + 34);
 
             if (dist > stopDist) {
                 // Move + gentle separation from allies
-                let vx = (dx / dist) * def.speed;
-                let vy = (dy / dist) * def.speed;
+                let vx = (dx / dist) * effSpd;
+                let vy = (dy / dist) * effSpd;
                 for (const a of sim.units) {
                     if (a === u || a.hp <= 0) continue;
                     const sx = u.x - a.x, sy = u.y - a.y;
@@ -1368,7 +1451,7 @@
                 u.x = Math.max(18, Math.min(WORLD_W - 18, u.x + vx * dt));
                 u.y = Math.max(18, Math.min(WORLD_H - 18, u.y + vy * dt));
             } else if (u.cd <= 0) {
-                u.cd = def.cd;
+                u.cd = effCd;
                 if (def.ranged) {
                     sim.projectiles.push({
                         x: u.x, y: u.y, tx: target.x, ty: target.y,
@@ -1652,11 +1735,11 @@
         const me = sim.bases.find(b => b.slot === mySlot);
         const mm = String(Math.floor(sim.time / 60)).padStart(2, '0');
         const ss = String(Math.floor(sim.time % 60)).padStart(2, '0');
-        $('hudTime').textContent = `${mm}:${ss}`;
+        $('hudTime').textContent = sim.doubleGold ? `⚡ ${mm}:${ss} 2×` : `${mm}:${ss}`;
         if (!me) return;
 
         $('hudGold').textContent = Math.floor(me.gold);
-        $('hudIncome').textContent = `(+${me.income}/s)`;
+        $('hudIncome').textContent = `(+${me.income * (sim.doubleGold ? 2 : 1)}/s)`;
         $('hudHp').textContent = Math.max(0, Math.round(me.hp));
         $('hudMaxHp').textContent = me.maxHp;
         $('hudCombo').textContent = 'x' + (1 + Math.min(5, me.streak));
@@ -1680,6 +1763,17 @@
         ultBtn.textContent = me.ultCd > 0 ? `⚡ Mưa d/dx (${Math.ceil(me.ultCd)}s)` : '⚡ Mưa d/dx (100🪙)';
         ultBtn.disabled = !me.alive || me.ultCd > 0 || me.gold < 100;
 
+        const rageBtn = $('rageBtn');
+        if (rageBtn) {
+            rageBtn.textContent = (me.rageCd || 0) > 0 ? `🔥 Cuồng nộ (${Math.ceil(me.rageCd)}s)` : '🔥 Cuồng nộ (50🪙)';
+            rageBtn.disabled = !me.alive || (me.rageCd || 0) > 0 || me.gold < 50;
+        }
+        const freezeBtn = $('freezeBtn');
+        if (freezeBtn) {
+            freezeBtn.textContent = (me.freezeCd || 0) > 0 ? `❄️ Đóng băng (${Math.ceil(me.freezeCd)}s)` : '❄️ Đóng băng (60🪙)';
+            freezeBtn.disabled = !me.alive || (me.freezeCd || 0) > 0 || me.gold < 60;
+        }
+
         // Target buttons (only re-render if enemy list changed)
         const enemies = sim.bases.filter(b => b.team !== me.team && b.alive);
         const sig = enemies.map(e => e.slot + ':' + (me.targetSlot === e.slot ? 1 : 0)).join(',');
@@ -1699,6 +1793,8 @@
 
     $('upgradeBtn').addEventListener('click', () => { sfx.ok(); sendToHost({ type: 'act', action: 'upgrade' }); });
     $('ultBtn').addEventListener('click', () => { sfx.ult(); sendToHost({ type: 'act', action: 'ult' }); });
+    $('rageBtn').addEventListener('click', () => { sfx.ult(); sendToHost({ type: 'act', action: 'rage' }); });
+    $('freezeBtn').addEventListener('click', () => { sfx.ult(); sendToHost({ type: 'act', action: 'freeze' }); });
     document.querySelectorAll('.emote-btn').forEach(b => {
         b.addEventListener('click', () => sendToHost({ type: 'act', action: 'emote', text: b.dataset.em }));
     });
@@ -1931,6 +2027,17 @@
             ctx.fill();
         });
 
+        // 5b. Center Gold Chest 📦
+        if (sim.chest) {
+            const bob = Math.sin(performance.now() * 0.006) * 4;
+            ctx.save();
+            ctx.translate(sim.chest.x, sim.chest.y + bob);
+            ctx.fillStyle = 'rgba(255,229,0,0.24)';
+            ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill();
+            drawSprite('📦', 24, 0, 0);
+            ctx.restore();
+        }
+
         // 6. Visual Effects
         sim.effects.forEach(e => {
             const p = 1 - Math.max(0, e.life / (e.max || 1));
@@ -1976,6 +2083,14 @@
                 xp: iWon ? 55 + solved * 3 : 20 + solved * 3,
                 statsDelta: { arenaWins: iWon ? 1 : 0, arenaSolved: solved }
             });
+            if (MWAuth.addRP) {
+                const rpDelta = iWon ? 26 + Math.min(14, solved) : -7;
+                const rkRes = MWAuth.addRP(rpDelta, 'Đấu Trường Arena');
+                if (rkRes) {
+                    const sign = rpDelta >= 0 ? '+' : '';
+                    showToast(`🏅 ${sign}${rpDelta} RP · Hạng: ${rkRes.after.icon} ${rkRes.after.name}`);
+                }
+            }
         }
         $('resTitle').textContent = iWon ? '🏆 CHIẾN THẮNG!' : '💀 THẤT BẠI!';
         $('resTitle').style.color = iWon ? '#ffe500' : '#ff2d78';

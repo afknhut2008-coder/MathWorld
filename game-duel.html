@@ -388,6 +388,17 @@
         .cls-card .c-sym { font: 900 1.2rem 'Chakra Petch', monospace; color: var(--cc, var(--cyan)); }
         .cls-card b { display: block; font-size: 0.76rem; margin: 2px 0; color: #fff; }
         .cls-card small { display: block; font-size: 0.65rem; color: #94a3b8; line-height: 1.35; }
+        @media (max-width: 680px) {
+            .feature-strip { display: none; }
+            .cls-card { padding: 8px 6px; }
+            .cls-card .c-sym { font-size: 1.05rem; }
+            .cls-card small { font-size: 0.62rem; }
+            .auth-bar { padding: 8px 10px; gap: 8px; }
+            .hud-pill, .pill { font-size: 0.68rem; padding: 3px 7px; }
+            .clash-box { padding: 14px 12px; width: 94%; }
+            .clash-q { font-size: 1.05rem; }
+            .clash-opt { padding: 10px 8px; font-size: 0.9rem; }
+        }
     </style>
 </head>
 <body>
@@ -1363,21 +1374,52 @@
             } else if (msg.action === 'ult' && h.rage >= 100) {
                 h.rage = 0;
                 sfx.ult();
-                sim.shake = 0.35;
-                sim.effects.push({ kind: 'ring', x: h.x, y: h.y, r: 175, color: '#ffe500', life: 0.55, max: 0.55 });
-                // Damage & knockback nearby enemies
+                sim.shake = 0.42;
                 const enemy = sim.heroes[1 - idx];
-                if (enemy && enemy.respawn <= 0 && Math.hypot(enemy.x - h.x, enemy.y - h.y) < 185) {
-                    damageHero(h, enemy, 42);
-                    const a = Math.atan2(enemy.y - h.y, enemy.x - h.x);
-                    enemy.vx += Math.cos(a) * 420; enemy.vy += Math.sin(a) * 420;
+                const dir = idx === 0 ? 1 : -1;
+                let m = '';
+                if (h.cls === 'sin') {
+                    // Sát thủ sin(x): Bão Giao Thoa 8 Tia 360° + Tăng Tốc!
+                    sim.effects.push({ kind: 'ring', x: h.x, y: h.y, r: 195, color: '#00f2ff', life: 0.55, max: 0.55 });
+                    for (let k = 0; k < 8; k++) {
+                        const a = (k / 8) * Math.PI * 2;
+                        sim.projs.push({ kind: 'sin', owner: idx, color: '#00f2ff', frost: false, x: h.x, y: h.y, ox: h.x, oy: h.y, ang: a, speed: 380, t: 0, dmg: 22 });
+                    }
+                    h.speedBuff = Math.max(h.speedBuff, 3.5);
+                    spawnUnit(idx, 'titan', h.x + dir * 35, h.y);
+                    m = `🌊 ${h.name} tung BÃO GIAO THOA 8 TIA + Chiến Xa Σ!`;
+                } else if (h.cls === 'pi') {
+                    // Đấu sĩ π: Vòng Tròn Bất Hoại 2π (+95 Khiên, +55 HP, Đẩy lùi)
+                    h.shield = Math.min(120, (h.shield || 0) + 95);
+                    h.hp = Math.min(h.maxHp, h.hp + 55);
+                    sim.effects.push({ kind: 'ring', x: h.x, y: h.y, r: 210, color: '#00ff9d', life: 0.6, max: 0.6 });
+                    if (enemy && enemy.respawn <= 0 && Math.hypot(enemy.x - h.x, enemy.y - h.y) < 220) {
+                        damageHero(h, enemy, 46);
+                        const a = Math.atan2(enemy.y - h.y, enemy.x - h.x);
+                        enemy.vx += Math.cos(a) * 520; enemy.vy += Math.sin(a) * 520;
+                    }
+                    sim.units.forEach(u => { if (u.owner !== idx && Math.hypot(u.x - h.x, u.y - h.y) < 220) u.hp -= 75; });
+                    spawnUnit(idx, 'titan', h.x + dir * 35, h.y);
+                    m = `🛡️ ${h.name} bật VÒNG BẤT HOẠI 2π (+95 Khiên & +55 HP)!`;
+                } else if (h.cls === 'int') {
+                    // Triệu hồi ∫: Quân Đoàn Tích Phân (Titan Σ + 2 Kiếm sĩ + 1 Cung thủ)
+                    sim.effects.push({ kind: 'ring', x: h.x, y: h.y, r: 170, color: '#ffe500', life: 0.55, max: 0.55 });
+                    spawnUnit(idx, 'titan', h.x + dir * 36, h.y);
+                    spawnUnit(idx, 'sword', h.x + dir * 48, h.y - 34);
+                    spawnUnit(idx, 'sword', h.x + dir * 48, h.y + 34);
+                    spawnUnit(idx, 'archer', h.x + dir * 18, h.y);
+                    m = `⚔️ ${h.name} triệu hồi QUÂN ĐOÀN TÍCH PHÂN (Chiến Xa Σ + 3 Lính)!`;
+                } else {
+                    // Pháp sư lim: Bão Tuyết Giới Hạn (Đóng băng diện rộng 290px!)
+                    sim.effects.push({ kind: 'ring', x: h.x, y: h.y, r: 290, color: '#7dd3fc', life: 0.65, max: 0.65 });
+                    if (enemy && enemy.respawn <= 0 && Math.hypot(enemy.x - h.x, enemy.y - h.y) < 290) {
+                        damageHero(h, enemy, 38);
+                        enemy.slowTimer = Math.max(enemy.slowTimer || 0, 4.5);
+                    }
+                    sim.units.forEach(u => { if (u.owner !== idx && Math.hypot(u.x - h.x, u.y - h.y) < 290) u.hp -= 85; });
+                    spawnUnit(idx, 'titan', h.x + dir * 35, h.y);
+                    m = `❄️ ${h.name} tung BÃO TUYẾT GIỚI HẠN đóng băng toàn sân!`;
                 }
-                sim.units.forEach(u => {
-                    if (u.owner !== idx && Math.hypot(u.x - h.x, u.y - h.y) < 190) u.hp -= 65;
-                });
-                // Summon elite Titan Σ
-                spawnUnit(idx, 'titan', h.x + (idx === 0 ? 35 : -35), h.y);
-                const m = `🔥 ${h.name} tung SIÊU CHIÊU ∫ NOVA + Triệu hồi Chiến Xa Σ!`;
                 showToast(m); sendNet({ type: 'toast', msg: m });
             } else if (msg.action === 'spawn') {
                 const def = UNIT_DEFS[msg.unit];
@@ -1564,12 +1606,22 @@
         }
 
         sim.time += dt;
+        // ⚡ GIỜ TĂNG TỐC (Sudden Death after 75s: 2x Vàng & Lính ra nhanh hơn!)
+        if (!sim.overtime && sim.time >= 75) {
+            sim.overtime = true;
+            sim.shake = 0.35;
+            const om = '⚡ GIỜ TĂNG TỐC! 2× Tốc độ Vàng & Lính tràn lên gấp đôi!';
+            showToast(om); sendNet({ type: 'toast', msg: om });
+        }
+        if (sim.overtime) {
+            sim.heroes.forEach(h => { if (h.respawn <= 0) h.gold = Math.min(999, h.gold + dt * 5.5); });
+        }
         if (sim.clashCd > 0) sim.clashCd = Math.max(0, sim.clashCd - dt);
 
-        // Auto wave of troops every 8.5s
+        // Auto wave of troops every 8.5s (5.2s in Sudden Death!)
         sim.waveTimer -= dt;
         if (sim.waveTimer <= 0) {
-            sim.waveTimer = 8.5;
+            sim.waveTimer = sim.overtime ? 5.2 : 8.5;
             spawnUnit(0, 'sword', 120, WORLD_H / 2 - 28);
             spawnUnit(0, 'archer', 110, WORLD_H / 2 + 28);
             spawnUnit(1, 'sword', WORLD_W - 120, WORLD_H / 2 - 28);
@@ -2427,6 +2479,15 @@
                 xp: iWon ? 50 + myClashes * 5 : 15 + myClashes * 5,
                 statsDelta: { duelWins: iWon ? 1 : 0, duelClashes: myClashes }
             });
+            if (MWAuth.addRP) {
+                const isBotMatch = room.players[1] && room.players[1].isBot;
+                const rpDelta = iWon ? (isBotMatch ? 16 : 32) + Math.min(12, myClashes * 2) : -8;
+                const rkRes = MWAuth.addRP(rpDelta, '1v1 Duel');
+                if (rkRes) {
+                    const sign = rpDelta >= 0 ? '+' : '';
+                    showToast(`🏅 ${sign}${rpDelta} RP · Hạng hiện tại: ${rkRes.after.icon} ${rkRes.after.name}`);
+                }
+            }
         }
         $('resTitle').textContent = iWon ? '🏆 BẠN ĐÃ CHIẾN THẮNG!' : '💀 BẠN ĐÃ THẤT BẠI!';
         $('resTitle').style.color = iWon ? '#ffe500' : '#ff2d78';

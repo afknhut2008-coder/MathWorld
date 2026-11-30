@@ -1292,6 +1292,23 @@
                         if (next) state.effects.push({ kind: 'line', x: cur.x, y: cur.y, x2: next.x, y2: next.y, color: '#ffe500', life: 0.2, max: 0.2 });
                         cur = next;
                     }
+                } else if (def.kind === 'firefly') {
+                    // Mic Đom Đóm: Bắn đàn đom đóm phát sáng bay lượn truy đuổi quái!
+                    beep(880, 0.05, 'sine', 0.04);
+                    const count = 1 + wObj.tier; // Tier 1: 2, Tier 2: 3, Tier 3: 4, Tier 4: 5 đom đóm!
+                    for (let k = 0; k < count; k++) {
+                        const off = (k - (count - 1) / 2) * 0.24;
+                        state.projs.push({
+                            kind: 'firefly', x: wObj.wx, y: wObj.wy, ox: wObj.wx, oy: wObj.wy,
+                            ang: wObj.ang + off, speed: 340 + wObj.tier * 22, t: 0, maxT: 1.85,
+                            dmg: Math.round(dmg * (count > 2 ? 0.82 : 0.95)), crit: isCrit, frost: false,
+                            pierce: (def.pierce || 2) + (wObj.tier >= 3 ? 1 : 0),
+                            aoe: wObj.tier >= 4 ? 36 : 0,
+                            color: wObj.tier >= 4 ? '#fff3a1' : '#ffe500',
+                            phase: Math.random() * 6.28,
+                            hitIds: new Set()
+                        });
+                    }
                 } else if (def.kind === 'shotgun') {
                     beep(420, 0.05, 'square', 0.04);
                     const n = (def.pellets || 4) + (wObj.tier >= 4 ? 2 : 0);
@@ -1361,7 +1378,28 @@
         for (let i = state.projs.length - 1; i >= 0; i--) {
             const pr = state.projs[i];
             pr.t += dt;
-            if (pr.kind === 'sin') {
+            if (pr.kind === 'firefly') {
+                // Gentle homing + firefly wing flutter
+                if (!pr.visualOnly && state.enemies.length) {
+                    let best = null, bestD = 320;
+                    for (let j = 0; j < state.enemies.length; j++) {
+                        const en = state.enemies[j];
+                        if (pr.hitIds && pr.hitIds.has(en.eid || en)) continue;
+                        const d = Math.hypot(en.x - pr.x, en.y - pr.y);
+                        if (d < bestD) { bestD = d; best = en; }
+                    }
+                    if (best) {
+                        const want = Math.atan2(best.y - pr.y, best.x - pr.x);
+                        let diff = want - pr.ang;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        pr.ang += Math.max(-4.8 * dt, Math.min(4.8 * dt, diff));
+                    }
+                }
+                const flutter = Math.sin(pr.t * 14 + (pr.phase || 0)) * 55;
+                pr.x += (Math.cos(pr.ang) * pr.speed - Math.sin(pr.ang) * flutter) * dt;
+                pr.y += (Math.sin(pr.ang) * pr.speed + Math.cos(pr.ang) * flutter) * dt;
+            } else if (pr.kind === 'sin') {
                 const dist = pr.speed * pr.t, wave = Math.sin(pr.t * 16) * 20;
                 pr.x = pr.ox + Math.cos(pr.ang) * dist - Math.sin(pr.ang) * wave;
                 pr.y = pr.oy + Math.sin(pr.ang) * dist + Math.cos(pr.ang) * wave;
@@ -2431,7 +2469,34 @@
             ctx.save();
             ctx.translate(pr.x, pr.y);
             const col = pr.color || '#00f2ff';
-            if (pr.kind === 'sniper') {
+            if (pr.kind === 'firefly') {
+                // Glowing Golden Firefly (Đom Đóm bay lượn với cánh vỗ & đuôi phát sáng!)
+                ctx.rotate(pr.ang);
+                const pulse = 0.78 + Math.sin(nowSec * 16 + idx * 1.7) * 0.22;
+                const flap = Math.sin(nowSec * 38 + idx * 2.1) * 0.55;
+                // Trailing fairy dust dots
+                ctx.fillStyle = 'rgba(255,229,0,0.55)';
+                ctx.beginPath(); ctx.arc(-11, Math.sin(nowSec * 18 + idx) * 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = 'rgba(255,245,157,0.35)';
+                ctx.beginPath(); ctx.arc(-17, -Math.sin(nowSec * 18 + idx) * 2.2, 1.5, 0, Math.PI * 2); ctx.fill();
+                // Warm golden lantern glow halo
+                ctx.fillStyle = `rgba(255,229,0,${(0.28 * pulse).toFixed(2)})`;
+                ctx.beginPath(); ctx.arc(-2, 0, 11.5 * pulse, 0, Math.PI * 2); ctx.fill();
+                // Flapping translucent wings
+                ctx.fillStyle = 'rgba(255,253,224,0.82)';
+                ctx.save(); ctx.translate(1, -2); ctx.rotate(-0.55 + flap);
+                ctx.beginPath(); ctx.ellipse(0, -4, 3.2, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+                ctx.save(); ctx.translate(1, 2); ctx.rotate(0.55 - flap);
+                ctx.beginPath(); ctx.ellipse(0, 4, 3.2, 5.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+                // Dark head/thorax
+                ctx.fillStyle = '#1e1b4b';
+                ctx.beginPath(); ctx.arc(4, 0, 2.6, 0, Math.PI * 2); ctx.fill();
+                // Bright glowing yellow-white lantern tail
+                ctx.fillStyle = col;
+                ctx.beginPath(); ctx.ellipse(-2.5, 0, 4.8, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(-3, 0, 2.1, 0, Math.PI * 2); ctx.fill();
+            } else if (pr.kind === 'sniper') {
                 // Glowing Vector Ray Arrow (→)
                 ctx.rotate(pr.ang);
                 ctx.strokeStyle = col; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
