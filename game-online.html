@@ -13,6 +13,7 @@
     <script src="skins.js"></script>
     <script src="auth.js"></script>
     <script src="math-quiz.js?v=20261201"></script>
+    <script src="units-render.js?v=20261201"></script>
     <style>
         :root {
             --bg-deep: #020617;
@@ -542,7 +543,7 @@
                         <label for="roomModeSel">Chế độ chiến đấu</label>
                         <select class="sel" id="roomModeSel">
                             <option value="ffa">⚔️ Hỗn chiến tự do (FFA — 2, 3 hoặc 4 người)</option>
-                            <option value="2v2">🤝 Đấu đội 2v2 (Trái vs Phải — cần đủ 4 người)</option>
+                            <option value="2v2">🤝 Đấu đội 2v2 (Gộp 1 Pháo Đài chung/đội — 4 người)</option>
                         </select>
                     </div>
                 </div>
@@ -563,6 +564,7 @@
                 <span class="hud-pill hud-gold">🪙 <b id="hudGold">0</b> <small id="hudIncome">(+3/s)</small></span>
                 <span class="hud-pill hud-hp">🏰 <b id="hudHp">1500</b>/<span id="hudMaxHp">1500</span></span>
                 <span class="hud-pill hud-combo">🔥 Combo <b id="hudCombo">x1</b></span>
+                <span class="hud-pill" id="hudElitePill" style="display:none;color:#ffe500;border-color:rgba(255,229,0,0.55);background:rgba(255,229,0,0.12)">👑 Tinh Anh ×<b id="hudEliteCnt">1</b></span>
                 <span class="hud-pill">🧠 Đúng: <b id="hudSolved">0</b></span>
             </div>
             <div class="hud-stats">
@@ -668,6 +670,7 @@
 
     // ================== MATH GENERATOR ==================
     function ri(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
     function genQuestion() {
         if (window.MWQuiz) return MWQuiz.generate({ visual: false });
         const list = ['add', 'sub', 'mul', 'div', 'pow', 'sqrt', 'log', 'deriv', 'integ'];
@@ -1157,43 +1160,80 @@
     let resultShown = false;
 
     function getBasePositions(count, mode) {
+        if (mode === '2v2') {
+            // 2v2: Team 0 (slots 0, 2) shares 1 Giant Left Fortress; Team 1 (slots 1, 3) shares 1 Giant Right Fortress!
+            return [{ x: 125, y: 310 }, { x: 875, y: 310 }, { x: 125, y: 310 }, { x: 875, y: 310 }];
+        }
         if (count === 2) return [{ x: 115, y: 310 }, { x: 885, y: 310 }];
         if (count === 3) return [{ x: 135, y: 495 }, { x: 865, y: 495 }, { x: 500, y: 115 }];
-        // 4 players: slot 0 TL, slot 1 TR, slot 2 BL, slot 3 BR (so 2v2 is Left {0,2} vs Right {1,3})
         return [{ x: 120, y: 135 }, { x: 880, y: 135 }, { x: 120, y: 485 }, { x: 880, y: 485 }];
     }
 
-    function initSimulation() {
-        const pos = getBasePositions(room.players.length, room.mode);
-        const bases = room.players.map((p, idx) => ({
-            slot: p.slot,
-            name: p.name,
-            color: p.color,
-            team: p.team,
-            isBot: p.isBot,
-            x: pos[idx].x,
-            y: pos[idx].y,
-            hp: 1500,
-            maxHp: 1500,
-            lv: 1,
-            gold: 40,
-            income: 3,
-            streak: 0,
-            solved: 0,
-            spawned: 0,
-            dmgDealt: 0,
-            turretCd: 0,
-            ultCd: 0,
-            targetSlot: null,
-            alive: true,
-            botTimer: 2.0 + Math.random() * 2.0,
-            emote: '',
-            emoteT: 0
-        }));
+    function isShared2v2() {
+        return !!(room && room.mode === '2v2');
+    }
 
-        // Default attack target = first enemy
+    function getTeamTower(team) {
+        if (!sim || !sim.bases) return null;
+        return sim.bases.find(x => x.team === team && !x.sharedSecondary) || sim.bases.find(x => x.team === team) || null;
+    }
+
+    function syncSharedTowers(team) {
+        if (!sim || !isShared2v2()) return;
+        const primary = getTeamTower(team);
+        if (!primary) return;
+        sim.bases.forEach(x => {
+            if (x.team === team && x !== primary) {
+                x.hp = primary.hp;
+                x.maxHp = primary.maxHp;
+                x.lv = primary.lv;
+                x.alive = primary.alive;
+            }
+        });
+    }
+
+    function initSimulation() {
+        const shared = isShared2v2();
+        const pos = getBasePositions(room.players.length, room.mode);
+        const startHp = shared ? 2800 : 1500;
+        const teamPrimarySeen = new Set();
+        const bases = room.players.map((p, idx) => {
+            const pPos = shared ? (p.team === 0 ? { x: 125, y: 310 } : { x: 875, y: 310 }) : pos[idx];
+            const isSecondary = shared && teamPrimarySeen.has(p.team);
+            teamPrimarySeen.add(p.team);
+            return {
+                slot: p.slot,
+                name: p.name,
+                color: p.color,
+                team: p.team,
+                isBot: p.isBot,
+                sharedSecondary: isSecondary,
+                x: pPos.x,
+                y: pPos.y,
+                hp: startHp,
+                maxHp: startHp,
+                lv: 1,
+                gold: 40,
+                income: 3,
+                streak: 0,
+                eliteCharge: 0,
+                lastAnsTime: -99,
+                solved: 0,
+                spawned: 0,
+                dmgDealt: 0,
+                turretCd: 0,
+                ultCd: 0,
+                targetSlot: null,
+                alive: true,
+                botTimer: 2.0 + Math.random() * 2.0,
+                emote: '',
+                emoteT: 0
+            };
+        });
+
+        // Default attack target = primary tower of enemy team
         bases.forEach(b => {
-            const enemy = bases.find(o => o.team !== b.team);
+            const enemy = bases.find(o => o.team !== b.team && !o.sharedSecondary) || bases.find(o => o.team !== b.team);
             b.targetSlot = enemy ? enemy.slot : null;
         });
 
@@ -1204,6 +1244,8 @@
             units: [],
             projectiles: [],
             effects: [],
+            shrine: { x: WORLD_W / 2, y: WORLD_H / 2, r: 72, team: -1, prog: 0, cd: 8, color: '#00f2ff' },
+            teamSynCd: {},
             ended: false
         };
     }
@@ -1223,39 +1265,70 @@
 
             if (msg.action === 'answer') {
                 if (msg.correct) {
-                    b.streak = Math.min(8, b.streak + 1);
+                    b.streak = Math.min(9, b.streak + 1);
                     const reward = 18 + Math.min(5, b.streak - 1) * 4;
                     b.gold += reward;
                     b.solved += 1;
-                    sim.effects.push({ kind: 'text', x: b.x, y: b.y - 42, text: `+${reward}🪙`, color: '#ffe500', life: 0.9, max: 0.9 });
+                    b.lastAnsTime = sim.time;
+                    sim.effects.push({ kind: 'text', x: b.x + (b.sharedSecondary ? 18 : -18), y: b.y - 48, text: `+${reward}🪙`, color: '#ffe500', life: 0.9, max: 0.9 });
+
+                    // ⭐ Every 3 streak -> grant 1 Golden Elite Soldier charge (max 2)!
+                    if (b.streak % 3 === 0 && (b.eliteCharge || 0) < 2) {
+                        b.eliteCharge = (b.eliteCharge || 0) + 1;
+                        sim.effects.push({ kind: 'text', x: b.x, y: b.y - 68, text: '👑 +1 LÍNH TINH ANH!', color: '#ffe500', life: 1.2, max: 1.2 });
+                    }
+
+                    // 🤝 2v2 Team Synergy: both teammates answer right within 3.5s!
+                    if (isShared2v2() && (sim.teamSynCd[b.team] || 0) <= 0) {
+                        const mate = sim.bases.find(x => x.team === b.team && x.slot !== b.slot && x.alive);
+                        if (mate && (sim.time - (mate.lastAnsTime || -99)) <= 3.5) {
+                            sim.teamSynCd[b.team] = 8.0;
+                            b.gold += 15; mate.gold += 15;
+                            b.rageBuff = Math.max(b.rageBuff || 0, 4.0);
+                            mate.rageBuff = Math.max(mate.rageBuff || 0, 4.0);
+                            sim.effects.push({ kind: 'ring', x: b.x, y: b.y, r: 115, color: '#ffe500', life: 0.65, max: 0.65 });
+                            const synMsg = `🤝 ĐỒNG TÂM HIỆP LỰC! ${b.name} & ${mate.name} nhận +15🪙 & Tăng tốc quân 4s!`;
+                            showToast(synMsg); broadcast({ type: 'toast', msg: synMsg });
+                        }
+                    }
                 } else {
                     b.streak = 0;
                 }
             } else if (msg.action === 'spawn') {
                 const u = UNIT_MAP[msg.unitType];
                 if (!u || b.gold < u.cost) return;
-                // Cap active units per player at 16 for rock-solid 60fps & tiny MQTT packets on phones!
                 const myCount = sim.units.filter(x => x.owner === b.slot).length;
                 if (myCount >= 16) return;
                 b.gold -= u.cost;
                 b.spawned += 1;
-                spawnUnit(b, u);
+                const isElite = (b.eliteCharge || 0) > 0;
+                if (isElite) b.eliteCharge--;
+                spawnUnit(b, u, isElite);
             } else if (msg.action === 'target') {
+                if (isShared2v2()) return; // 2v2 has 1 shared enemy fortress
                 const t = sim.bases.find(x => x.slot === msg.targetSlot && x.alive && x.team !== b.team);
                 if (t) {
                     b.targetSlot = t.slot;
                     sim.effects.push({ kind: 'ring', x: t.x, y: t.y, r: 78, color: b.color, life: 0.45, max: 0.45 });
                 }
             } else if (msg.action === 'upgrade') {
-                const cost = 75 + (b.lv - 1) * 40;
-                if (b.gold < cost || b.lv >= 5) return;
+                const tower = isShared2v2() ? getTeamTower(b.team) : b;
+                const cost = 75 + (tower.lv - 1) * 40;
+                if (b.gold < cost || tower.lv >= 5) return;
                 b.gold -= cost;
-                b.lv += 1;
-                b.maxHp += 350;
-                b.hp = Math.min(b.maxHp, b.hp + 400);
-                b.income += 2;
-                sim.effects.push({ kind: 'ring', x: b.x, y: b.y, r: 70, color: '#00ff9d', life: 0.55, max: 0.55 });
-                sim.effects.push({ kind: 'text', x: b.x, y: b.y - 48, text: `🏰 CẤP ${b.lv}!`, color: '#00ff9d', life: 1.1, max: 1.1 });
+                tower.lv += 1;
+                tower.maxHp += isShared2v2() ? 450 : 350;
+                tower.hp = Math.min(tower.maxHp, tower.hp + (isShared2v2() ? 500 : 400));
+                if (isShared2v2()) {
+                    sim.bases.forEach(m => { if (m.team === b.team) m.income += 2; });
+                    syncSharedTowers(b.team);
+                    const upMsg = `🏰 ${b.name} nâng PHÁO ĐÀI ĐỘI lên Cấp ${tower.lv} (+450 HP & +2🪙/s cả đội)!`;
+                    showToast(upMsg); broadcast({ type: 'toast', msg: upMsg });
+                } else {
+                    b.income += 2;
+                }
+                sim.effects.push({ kind: 'ring', x: tower.x, y: tower.y, r: 82, color: '#00ff9d', life: 0.55, max: 0.55 });
+                sim.effects.push({ kind: 'text', x: tower.x, y: tower.y - 52, text: `🏰 CẤP ${tower.lv}!`, color: '#00ff9d', life: 1.1, max: 1.1 });
             } else if (msg.action === 'rage') {
                 if (b.gold < 50 || (b.rageCd || 0) > 0) return;
                 b.gold -= 50;
@@ -1298,10 +1371,24 @@
         }
     }
 
-    function spawnUnit(base, def) {
-        const ang = Math.random() * Math.PI * 2;
-        const ox = base.x + Math.cos(ang) * 34;
-        const oy = base.y + Math.sin(ang) * 34;
+    function spawnUnit(base, def, isElite, customX, customY) {
+        const shared = isShared2v2();
+        let ox, oy;
+        if (customX !== undefined && customY !== undefined) {
+            ox = customX; oy = customY;
+        } else if (shared) {
+            // Split 2 teammates nicely into upper & lower lanes marching out of the shared fortress!
+            const forward = base.team === 0 ? 48 : -48;
+            const laneY = base.sharedSecondary ? 34 : -34;
+            ox = base.x + forward + ri(-10, 10);
+            oy = base.y + laneY + ri(-16, 16);
+        } else {
+            const ang = Math.random() * Math.PI * 2;
+            ox = base.x + Math.cos(ang) * 36;
+            oy = base.y + Math.sin(ang) * 36;
+        }
+        const hp = isElite ? Math.round(def.hp * 1.45) : def.hp;
+        const facing = ox < WORLD_W / 2 ? 1 : -1;
         sim.units.push({
             id: sim.nextUid++,
             type: def.id,
@@ -1310,10 +1397,13 @@
             color: base.color,
             x: Math.max(24, Math.min(WORLD_W - 24, ox)),
             y: Math.max(24, Math.min(WORLD_H - 24, oy)),
-            hp: def.hp,
-            maxHp: def.hp,
+            hp,
+            maxHp: hp,
+            elite: !!isElite,
+            facing,
             cd: 0,
-            hitFlash: 0
+            hitFlash: 0,
+            freezeT: 0
         });
     }
 
@@ -1352,6 +1442,57 @@
             }
         }
 
+        // 0b. Tick 2v2 Team Synergy cooldowns & Center Energy Control Shrine!
+        if (sim.teamSynCd) {
+            for (const tk in sim.teamSynCd) sim.teamSynCd[tk] = Math.max(0, sim.teamSynCd[tk] - dt);
+        }
+        if (sim.shrine) {
+            const sh = sim.shrine;
+            if (sh.cd > 0) {
+                sh.cd = Math.max(0, sh.cd - dt);
+            } else {
+                const counts = {};
+                sim.units.forEach(u => {
+                    if (u.hp > 0 && Math.hypot(u.x - sh.x, u.y - sh.y) <= sh.r) {
+                        counts[u.team] = (counts[u.team] || 0) + 1;
+                    }
+                });
+                const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+                if (entries.length === 1 || (entries.length > 1 && entries[0][1] > entries[1][1])) {
+                    const topTeam = Number(entries[0][0]);
+                    const leadBase = getTeamTower(topTeam);
+                    if (sh.team === topTeam) {
+                        sh.prog = Math.min(1, sh.prog + dt / 4.2);
+                    } else {
+                        sh.prog -= dt / 2.2;
+                        if (sh.prog <= 0) {
+                            sh.prog = 0;
+                            sh.team = topTeam;
+                            sh.color = leadBase ? leadBase.color : '#ffe500';
+                        }
+                    }
+                    if (sh.prog >= 1 && leadBase && leadBase.alive) {
+                        const teamMembers = sim.bases.filter(x => x.team === topTeam && x.alive);
+                        const goldEach = isShared2v2() ? 25 : 40;
+                        teamMembers.forEach(m => { m.gold += goldEach; });
+                        leadBase.hp = Math.min(leadBase.maxHp, leadBase.hp + 140);
+                        syncSharedTowers(topTeam);
+                        const bonusType = pick(['sword', 'archer', 'mage']);
+                        spawnUnit(leadBase, UNIT_MAP[bonusType], true, sh.x + ri(-14, 14), sh.y + ri(-14, 14));
+                        sim.effects.push({ kind: 'ring', x: sh.x, y: sh.y, r: 120, color: leadBase.color, life: 0.65, max: 0.65 });
+                        sim.effects.push({ kind: 'text', x: sh.x, y: sh.y - 24, text: `🏛️ +${goldEach}🪙 +140❤️ +1 TINH ANH!`, color: '#ffe500', life: 1.3, max: 1.3 });
+                        const teamLabel = isShared2v2() ? (topTeam === 0 ? 'ĐỘI A' : 'ĐỘI B') : leadBase.name;
+                        const sMsg = `🏛️ ${teamLabel} chiếm ĐÀI NĂNG LƯỢNG (+${goldEach}🪙, +140 HP & 1 Lính Tinh Anh)!`;
+                        showToast(sMsg); broadcast({ type: 'toast', msg: sMsg });
+                        sh.prog = 0; sh.team = -1; sh.cd = 15;
+                    }
+                } else if (sh.prog > 0) {
+                    sh.prog = Math.max(0, sh.prog - dt * 0.16);
+                    if (sh.prog === 0) sh.team = -1;
+                }
+            }
+        }
+
         // 1. Bases passive income, cooldowns, turret, Bot AI
         sim.bases.forEach(b => {
             if (b.emoteT > 0) b.emoteT = Math.max(0, b.emoteT - dt);
@@ -1363,28 +1504,28 @@
             if (b.freezeCd > 0) b.freezeCd = Math.max(0, b.freezeCd - dt);
             if (b.turretCd > 0) b.turretCd = Math.max(0, b.turretCd - dt);
 
-            // Ensure valid target
-            const curT = sim.bases.find(x => x.slot === b.targetSlot && x.alive && x.team !== b.team);
+            // Ensure valid target (in 2v2 always primary enemy fortress!)
+            const curT = sim.bases.find(x => x.slot === b.targetSlot && x.alive && x.team !== b.team && (!isShared2v2() || !x.sharedSecondary));
             if (!curT) {
-                const nextT = sim.bases.find(x => x.alive && x.team !== b.team);
+                const nextT = sim.bases.find(x => x.alive && x.team !== b.team && (!isShared2v2() || !x.sharedSecondary));
                 b.targetSlot = nextT ? nextT.slot : null;
             }
 
-            // Base auto-turret defense
-            if (b.turretCd <= 0) {
-                let nearest = null, bestD = 165;
+            // Base auto-turret defense (in 2v2 only primary Fortress shoots, faster dual-turret!)
+            if (!b.sharedSecondary && b.turretCd <= 0) {
+                let nearest = null, bestD = isShared2v2() ? 185 : 165;
                 for (const u of sim.units) {
                     if (u.team === b.team) continue;
                     const d = Math.hypot(u.x - b.x, u.y - b.y);
                     if (d < bestD) { bestD = d; nearest = u; }
                 }
                 if (nearest) {
-                    b.turretCd = 1.25;
-                    const dmg = 13 + b.lv * 4;
+                    b.turretCd = isShared2v2() ? 0.85 : 1.25;
+                    const dmg = 14 + b.lv * 4;
                     sim.projectiles.push({
                         x: b.x, y: b.y, tx: nearest.x, ty: nearest.y,
                         targetId: nearest.id, team: b.team, owner: b.slot,
-                        dmg, aoe: 0, speed: 420, color: b.color
+                        dmg, aoe: 0, speed: 440, color: b.color
                     });
                 }
             }
@@ -1441,21 +1582,26 @@
             }
 
             const ownerBase = sim.bases.find(x => x.slot === u.owner);
-            let targetBase = sim.bases.find(x => x.slot === (ownerBase ? ownerBase.targetSlot : -1) && x.alive && x.team !== u.team);
-            if (!targetBase) targetBase = sim.bases.find(x => x.alive && x.team !== u.team);
+            let targetBase = isShared2v2()
+                ? sim.bases.find(x => x.alive && x.team !== u.team && !x.sharedSecondary)
+                : sim.bases.find(x => x.slot === (ownerBase ? ownerBase.targetSlot : -1) && x.alive && x.team !== u.team);
+            if (!targetBase) targetBase = sim.bases.find(x => x.alive && x.team !== u.team && (!isShared2v2() || !x.sharedSecondary));
 
             const target = targetUnit || targetBase;
             if (!target) continue;
 
             if (u.freezeT > 0) { u.freezeT = Math.max(0, u.freezeT - dt); continue; }
             const raged = ownerBase && ownerBase.rageBuff > 0;
-            const effSpd = def.speed * (raged ? 1.5 : 1);
+            u.raging = !!raged;
+            const effSpd = def.speed * (raged ? 1.5 : 1) * (u.elite ? 1.08 : 1);
             const effCd = def.cd * (raged ? 0.68 : 1);
 
             const dx = target.x - u.x, dy = target.y - u.y;
+            if (Math.abs(dx) > 4) u.facing = dx > 0 ? 1 : -1;
             const dist = Math.hypot(dx, dy) || 1;
             const tDef = targetUnit ? UNIT_MAP[targetUnit.type] : null;
-            const stopDist = tDef ? (def.range + tDef.r) : (def.range + 34);
+            const baseStopPad = isShared2v2() ? 48 : 34;
+            const stopDist = tDef ? (def.range + tDef.r) : (def.range + baseStopPad);
 
             if (dist > stopDist) {
                 // Move + gentle separation from allies
@@ -1479,15 +1625,17 @@
                 if (def.ranged && sim.projectiles.length < 48) {
                     const tid = targetUnit ? targetUnit.id : (targetBase ? ('base:' + targetBase.slot) : '');
                     if (tid !== '') {
+                        const rDmg = u.elite ? Math.round(def.dmg * 1.35) : def.dmg;
                         sim.projectiles.push({
                             x: u.x, y: u.y, tx: target.x, ty: target.y, t: 0,
                             targetId: tid,
                             team: u.team, owner: u.owner,
-                            dmg: def.dmg, aoe: def.aoe, speed: 340, color: u.color
+                            dmg: rDmg, aoe: def.aoe, speed: 340, color: u.elite ? '#ffe500' : u.color
                         });
                     }
                 } else {
-                    const dmg = targetUnit ? def.dmg : Math.round(def.dmg * def.baseMul);
+                    const baseD = targetUnit ? def.dmg : Math.round(def.dmg * def.baseMul);
+                    const dmg = u.elite ? Math.round(baseD * 1.35) : baseD;
                     applyDamage(u.owner, u.team, targetUnit, targetBase, dmg, def.aoe, target.x, target.y, u.color);
                 }
             }
@@ -1581,27 +1729,39 @@
     }
 
     function hitBase(owner, base, dmg) {
-        base.hp -= dmg;
+        const target = isShared2v2() ? getTeamTower(base.team) : base;
+        if (!target || !target.alive) return;
+        target.hp -= dmg;
         if (owner) owner.dmgDealt += dmg;
-        sim.effects.push({ kind: 'text', x: base.x + ri(-16, 16), y: base.y - 26, text: `-${dmg}`, color: '#ff2d78', life: 0.65, max: 0.65 });
-        if (base.hp <= 0 && base.alive) {
-            base.hp = 0; base.alive = false;
-            sim.effects.push({ kind: 'ring', x: base.x, y: base.y, r: 95, color: '#ff2d78', life: 0.7, max: 0.7 });
-            // Clear defeated player's remaining units
-            sim.units = sim.units.filter(u => u.owner !== base.slot);
-            const msg = `💥 Căn cứ của ${base.name} đã bị phá hủy!`;
-            showToast(msg);
-            broadcast({ type: 'toast', msg });
+        sim.effects.push({ kind: 'text', x: target.x + ri(-18, 18), y: target.y - 30, text: `-${dmg}`, color: '#ff2d78', life: 0.65, max: 0.65 });
+        if (target.hp <= 0 && target.alive) {
+            target.hp = 0; target.alive = false;
+            syncSharedTowers(target.team);
+            sim.effects.push({ kind: 'ring', x: target.x, y: target.y, r: 120, color: '#ff2d78', life: 0.75, max: 0.75 });
+            if (isShared2v2()) {
+                sim.units = sim.units.filter(u => u.team !== target.team);
+                const tName = target.team === 0 ? 'ĐỘI A (Trái)' : 'ĐỘI B (Phải)';
+                const msg = `💥 PHÁO ĐÀI ${tName} đã sụp đổ!`;
+                showToast(msg); broadcast({ type: 'toast', msg });
+            } else {
+                sim.units = sim.units.filter(u => u.owner !== target.slot);
+                const msg = `💥 Căn cứ của ${target.name} đã bị phá hủy!`;
+                showToast(msg); broadcast({ type: 'toast', msg });
+            }
+        } else {
+            syncSharedTowers(target.team);
         }
     }
 
     function serializeState() {
+        const sh = sim.shrine;
         return {
             t: Math.round(sim.time * 10) / 10,
             dg: sim.doubleGold ? 1 : 0,
             ch: sim.chest ? [Math.round(sim.chest.x), Math.round(sim.chest.y)] : null,
-            b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '', Math.ceil(b.rageCd || 0), Math.ceil(b.freezeCd || 0)]),
-            u: sim.units.map(u => [u.id, u.type, u.owner, u.team, u.color, Math.round(u.x), Math.round(u.y), Math.round(u.hp), u.maxHp, u.hitFlash > 0 ? 1 : 0]),
+            sh: sh ? [sh.team, Math.round(sh.prog * 100), Math.ceil(sh.cd), sh.color] : null,
+            b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '', Math.ceil(b.rageCd || 0), Math.ceil(b.freezeCd || 0), b.sharedSecondary ? 1 : 0, b.eliteCharge || 0]),
+            u: sim.units.map(u => [u.id, u.type, u.owner, u.team, u.color, Math.round(u.x), Math.round(u.y), Math.round(u.hp), u.maxHp, u.hitFlash > 0 ? 1 : 0, u.facing || 1, u.elite ? 1 : 0, (u.freezeT || 0) > 0 ? 1 : 0, u.raging ? 1 : 0]),
             p: sim.projectiles.map(p => {
                 const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy) || 1;
                 return [Math.round(p.x), Math.round(p.y), p.color, Math.round((dx / d) * p.speed), Math.round((dy / d) * p.speed)];
@@ -1620,12 +1780,14 @@
         sim.time = s.t;
         sim.doubleGold = !!s.dg;
         sim.chest = s.ch ? { x: s.ch[0], y: s.ch[1], val: 55 } : null;
+        sim.shrine = s.sh ? { x: WORLD_W / 2, y: WORLD_H / 2, r: 72, team: s.sh[0], prog: s.sh[1] / 100, cd: s.sh[2], color: s.sh[3] || '#00f2ff' } : null;
         sim.bases = s.b.map(a => ({
             slot: a[0], name: a[1], color: a[2], team: a[3], x: a[4], y: a[5],
             hp: a[6], maxHp: a[7], lv: a[8], gold: a[9], income: a[10],
             streak: a[11], solved: a[12], ultCd: a[13], targetSlot: a[14],
             alive: !!a[15], emote: a[16], emoteT: a[16] ? 1 : 0,
-            rageCd: a[17] || 0, freezeCd: a[18] || 0
+            rageCd: a[17] || 0, freezeCd: a[18] || 0,
+            sharedSecondary: !!a[19], eliteCharge: a[20] || 0
         }));
         const prevMap = new Map(sim.units.map(u => [u.id, u]));
         sim.units = s.u.map(a => {
@@ -1640,7 +1802,8 @@
                 x: old ? old.x : a[5], y: old ? old.y : a[6],
                 rawTx: a[5], rawTy: a[6], tx: a[5], ty: a[6],
                 vx, vy, snapAge: 0,
-                hp: a[7], maxHp: a[8], hitFlash: a[9]
+                hp: a[7], maxHp: a[8], hitFlash: a[9],
+                facing: a[10] || 1, elite: !!a[11], freezeT: a[12] ? 1 : 0, raging: !!a[13]
             };
         });
         sim.projectiles = s.p.map(a => ({ x: a[0], y: a[1], color: a[2], vx: a[3] || 0, vy: a[4] || 0 }));
@@ -1793,6 +1956,12 @@
         $('hudMaxHp').textContent = me.maxHp;
         $('hudCombo').textContent = 'x' + (1 + Math.min(5, me.streak));
         $('hudSolved').textContent = me.solved;
+        const ep = $('hudElitePill');
+        if (ep) {
+            const ec = me.eliteCharge || 0;
+            ep.style.display = ec > 0 ? 'inline-flex' : 'none';
+            if (ec > 0) $('hudEliteCnt').textContent = ec;
+        }
 
         // Unit buttons
         unitBar.querySelectorAll('.unit-btn').forEach(btn => {
@@ -1823,20 +1992,29 @@
             freezeBtn.disabled = !me.alive || (me.freezeCd || 0) > 0 || me.gold < 60;
         }
 
-        // Target buttons (only re-render if enemy list changed)
-        const enemies = sim.bases.filter(b => b.team !== me.team && b.alive);
-        const sig = enemies.map(e => e.slot + ':' + (me.targetSlot === e.slot ? 1 : 0)).join(',');
-        if (targetRow.dataset.sig !== sig) {
-            targetRow.dataset.sig = sig;
-            targetRow.innerHTML = '<span>🎯 Đánh:</span>';
-            enemies.forEach(e => {
-                const tb = document.createElement('button');
-                tb.className = 'tgt-btn' + (me.targetSlot === e.slot ? ' on' : '');
-                tb.style.setProperty('--tc', e.color);
-                tb.textContent = `${PLAYER_BADGES[e.slot]} ${e.name}`;
-                tb.addEventListener('click', () => sendToHost({ type: 'act', action: 'target', targetSlot: e.slot }));
-                targetRow.appendChild(tb);
-            });
+        // Target buttons (in 2v2 show 1 shared Enemy Fortress badge; in FFA allow picking any enemy!)
+        if (isShared2v2()) {
+            const sig2 = '2v2:' + me.team;
+            if (targetRow.dataset.sig !== sig2) {
+                targetRow.dataset.sig = sig2;
+                const eLabel = me.team === 0 ? '🏰 Pháo Đài Đội B' : '🏰 Pháo Đài Đội A';
+                targetRow.innerHTML = `<span>🎯 Mục tiêu:</span><span class="tgt-btn on" style="--tc:#ff2d78;cursor:default">${eLabel}</span>`;
+            }
+        } else {
+            const enemies = sim.bases.filter(b => b.team !== me.team && b.alive);
+            const sig = enemies.map(e => e.slot + ':' + (me.targetSlot === e.slot ? 1 : 0)).join(',');
+            if (targetRow.dataset.sig !== sig) {
+                targetRow.dataset.sig = sig;
+                targetRow.innerHTML = '<span>🎯 Đánh:</span>';
+                enemies.forEach(e => {
+                    const tb = document.createElement('button');
+                    tb.className = 'tgt-btn' + (me.targetSlot === e.slot ? ' on' : '');
+                    tb.style.setProperty('--tc', e.color);
+                    tb.textContent = `${PLAYER_BADGES[e.slot]} ${e.name}`;
+                    tb.addEventListener('click', () => sendToHost({ type: 'act', action: 'target', targetSlot: e.slot }));
+                    targetRow.appendChild(tb);
+                });
+            }
         }
     }
 
@@ -1967,6 +2145,31 @@
         // 1. Cached cyber math grid background
         ctx.drawImage(bgCache, 0, 0);
 
+        // 1b. Center Energy Control Shrine 🏛️
+        if (sim.shrine) {
+            const sh = sim.shrine;
+            ctx.save();
+            ctx.translate(sh.x, sh.y);
+            ctx.fillStyle = sh.cd > 0 ? 'rgba(148,163,184,0.05)' : (sh.team >= 0 ? 'rgba(255,229,0,0.09)' : 'rgba(0,242,255,0.06)');
+            ctx.beginPath(); ctx.arc(0, 0, sh.r, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = sh.cd > 0 ? 'rgba(148,163,184,0.22)' : (sh.team >= 0 ? sh.color : 'rgba(0,242,255,0.38)');
+            ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
+            ctx.beginPath(); ctx.arc(0, 0, sh.r, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            if (sh.cd <= 0 && sh.prog > 0.01) {
+                ctx.strokeStyle = sh.color || '#ffe500';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.arc(0, 0, sh.r - 4, -Math.PI / 2, -Math.PI / 2 + sh.prog * Math.PI * 2);
+                ctx.stroke();
+            }
+            ctx.font = '800 11px Chakra Petch, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = sh.cd > 0 ? 'rgba(148,163,184,0.6)' : (sh.team >= 0 ? '#ffe500' : 'rgba(0,242,255,0.85)');
+            ctx.fillText(sh.cd > 0 ? `🏛️ ĐÀI (${sh.cd}s)` : (sh.prog > 0 ? `⚡ CHIẾM ${Math.round(sh.prog * 100)}%` : '🏛️ ĐÀI NĂNG LƯỢNG'), 0, sh.r + 15);
+            ctx.restore();
+        }
+
         // 2. Attack lane lines between alive enemy bases
         ctx.setLineDash([8, 8]);
         ctx.lineWidth = 1.5;
@@ -2017,14 +2220,19 @@
             }
         }
 
-        // 3. Bases
+        // 3. Bases (In 2v2: render 1 Giant Shared Team Fortress per team with BOTH Chibi Commanders!)
+        const shared2v2 = isShared2v2();
         sim.bases.forEach(b => {
+            if (shared2v2 && b.sharedSecondary) return; // drawn together on primary Team Fortress!
+            const mate = shared2v2 ? sim.bases.find(x => x.team === b.team && x.slot !== b.slot) : null;
+            const isMyTower = b.slot === mySlot || (mate && mate.slot === mySlot);
+            const rad = shared2v2 ? 50 : 38;
             ctx.save();
             ctx.translate(b.x, b.y);
             if (!b.alive) {
                 ctx.fillStyle = 'rgba(100,116,139,0.2)';
-                ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.fill();
-                ctx.font = '26px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.beginPath(); ctx.arc(0, 0, rad, 0, Math.PI * 2); ctx.fill();
+                ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText('💀', 0, 0);
                 ctx.restore();
                 return;
@@ -2032,103 +2240,150 @@
 
             // Defense range aura
             ctx.strokeStyle = b.color;
-            ctx.globalAlpha = 0.12;
+            ctx.globalAlpha = 0.13;
             ctx.lineWidth = 1.5;
-            ctx.beginPath(); ctx.arc(0, 0, 155, 0, Math.PI * 2); ctx.stroke();
+            ctx.beginPath(); ctx.arc(0, 0, shared2v2 ? 185 : 155, 0, Math.PI * 2); ctx.stroke();
             ctx.globalAlpha = 1;
 
-            // Rotating outer hex/circle
+            // Rotating outer fortress polygon (8-sided double fortress in 2v2, 6-sided in FFA)
+            const sides = shared2v2 ? 8 : 6;
             ctx.save();
-            ctx.rotate(sim.time * 0.7 * (b.slot % 2 === 0 ? 1 : -1));
+            ctx.rotate(sim.time * 0.65 * (b.team % 2 === 0 ? 1 : -1));
             ctx.strokeStyle = b.color;
-            ctx.fillStyle = b.color; ctx.globalAlpha = 0.16;
-            ctx.beginPath(); ctx.arc(0, 0, 39, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = b.color; ctx.globalAlpha = 0.18;
+            ctx.beginPath(); ctx.arc(0, 0, rad + 4, 0, Math.PI * 2); ctx.fill();
             ctx.globalAlpha = 1;
-            ctx.lineWidth = 3;
+            ctx.lineWidth = shared2v2 ? 3.6 : 3;
             ctx.beginPath();
-            for (let k = 0; k < 6; k++) {
-                const a = k * Math.PI / 3;
-                const px = Math.cos(a) * 38, py = Math.sin(a) * 38;
+            for (let k = 0; k < sides; k++) {
+                const a = k * (Math.PI * 2 / sides);
+                const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
                 k ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
             }
             ctx.closePath();
             ctx.fillStyle = '#0c162e';
             ctx.fill();
             ctx.stroke();
+            if (shared2v2 && mate) {
+                ctx.strokeStyle = mate.color;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(0, 0, rad - 8, 0, Math.PI * 2);
+                ctx.stroke();
+            }
             ctx.restore();
 
-            // Base Commander Chibi Skin + Level!
-            if (window.MWSkins) {
-                const bSkin = (b.slot === mySlot && window.MWAuth) ? MWAuth.get().skin : { set: ['doremon', 'pika', 'ninja', 'minion'][b.slot % 4] };
-                const bRk = (b.slot === mySlot && window.MWAuth && MWAuth.getRank) ? MWAuth.getRank().id : 'silver';
-                MWSkins.drawCharacter(ctx, 0, -4, 18, bSkin, { time: sim.time, moving: false, rankId: bRk });
+            // Base Commander Chibi Skin(s) + Level!
+            if (shared2v2 && mate) {
+                if (window.MWSkins) {
+                    const s1 = (b.slot === mySlot && window.MWAuth) ? MWAuth.get().skin : { set: ['doremon', 'pika', 'ninja', 'minion'][b.slot % 4] };
+                    const s2 = (mate.slot === mySlot && window.MWAuth) ? MWAuth.get().skin : { set: ['doremon', 'pika', 'ninja', 'minion'][mate.slot % 4] };
+                    MWSkins.drawCharacter(ctx, -16, -4, 15, s1, { time: sim.time, moving: false, rankId: 'gold' });
+                    MWSkins.drawCharacter(ctx, 16, -4, 15, s2, { time: sim.time + 0.5, moving: false, rankId: 'gold' });
+                } else {
+                    drawSprite(PLAYER_BADGES[b.slot], 20, -14, -2);
+                    drawSprite(PLAYER_BADGES[mate.slot], 20, 14, -2);
+                }
+                ctx.font = '800 11px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#ffe500';
+                ctx.fillText(`🏰 ĐỘI ${b.team === 0 ? 'A' : 'B'} · Lv.${b.lv}`, 0, 32);
+
+                // Dual Name & Big Team HP bar
+                ctx.font = '800 12px Be Vietnam Pro, sans-serif';
+                ctx.fillStyle = isMyTower ? '#ffe500' : '#fff';
+                ctx.fillText(`${b.name} & ${mate.name}${isMyTower ? ' ★' : ''}`, 0, -68);
+                const bw = 118, bh = 10;
+                ctx.fillStyle = 'rgba(0,0,0,0.8)';
+                ctx.fillRect(-bw / 2, -58, bw, bh);
+                const grad = ctx.createLinearGradient(-bw / 2, 0, bw / 2, 0);
+                grad.addColorStop(0, b.color); grad.addColorStop(1, mate.color);
+                ctx.fillStyle = grad;
+                ctx.fillRect(-bw / 2, -58, bw * Math.max(0, b.hp / b.maxHp), bh);
+                ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+                ctx.lineWidth = 1.2;
+                ctx.strokeRect(-bw / 2, -58, bw, bh);
+                ctx.font = '700 9px JetBrains Mono, monospace';
+                ctx.fillStyle = '#fff';
+                ctx.fillText(`${Math.max(0, Math.round(b.hp))}/${b.maxHp}`, 0, -50);
             } else {
-                drawSprite(PLAYER_BADGES[b.slot], 24, 0, -2);
+                if (window.MWSkins) {
+                    const bSkin = (b.slot === mySlot && window.MWAuth) ? MWAuth.get().skin : { set: ['doremon', 'pika', 'ninja', 'minion'][b.slot % 4] };
+                    const bRk = (b.slot === mySlot && window.MWAuth && MWAuth.getRank) ? MWAuth.getRank().id : 'silver';
+                    MWSkins.drawCharacter(ctx, 0, -4, 18, bSkin, { time: sim.time, moving: false, rankId: bRk });
+                } else {
+                    drawSprite(PLAYER_BADGES[b.slot], 24, 0, -2);
+                }
+                ctx.font = '700 10px JetBrains Mono, monospace';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fff';
+                ctx.fillText('Lv.' + b.lv, 0, 26);
+
+                ctx.font = '700 13px Be Vietnam Pro, sans-serif';
+                ctx.fillStyle = b.slot === mySlot ? '#ffe500' : '#fff';
+                ctx.fillText(b.name + (b.slot === mySlot ? ' ★' : ''), 0, -54);
+
+                const bw = 86, bh = 8;
+                ctx.fillStyle = 'rgba(0,0,0,0.75)';
+                ctx.fillRect(-bw / 2, -44, bw, bh);
+                ctx.fillStyle = b.color;
+                ctx.fillRect(-bw / 2, -44, bw * Math.max(0, b.hp / b.maxHp), bh);
+                ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(-bw / 2, -44, bw, bh);
             }
-            ctx.font = '700 10px JetBrains Mono, monospace';
-            ctx.fillStyle = '#fff';
-            ctx.fillText('Lv.' + b.lv, 0, 26);
 
-            // Name & HP bar
-            ctx.font = '700 13px Be Vietnam Pro, sans-serif';
-            ctx.fillStyle = b.slot === mySlot ? '#ffe500' : '#fff';
-            ctx.fillText(b.name + (b.slot === mySlot ? ' ★' : ''), 0, -54);
-
-            const bw = 84, bh = 8;
-            ctx.fillStyle = 'rgba(0,0,0,0.75)';
-            ctx.fillRect(-bw / 2, -44, bw, bh);
-            ctx.fillStyle = b.color;
-            ctx.fillRect(-bw / 2, -44, bw * Math.max(0, b.hp / b.maxHp), bh);
-            ctx.strokeStyle = 'rgba(255,255,255,0.25)';
-            ctx.lineWidth = 1;
-            ctx.strokeRect(-bw / 2, -44, bw, bh);
-
-            // Emote bubble
-            if (b.emote && b.emoteT > 0) {
-                ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-                ctx.strokeStyle = b.color;
+            // Emote bubble (show active emote from b or teammate!)
+            const activeEm = (b.emote && b.emoteT > 0) ? b : ((mate && mate.emote && mate.emoteT > 0) ? mate : null);
+            if (activeEm) {
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
+                ctx.strokeStyle = activeEm.color;
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
-                ctx.roundRect(-56, 44, 112, 24, 10);
+                ctx.roundRect(-62, rad + 10, 124, 24, 10);
                 ctx.fill(); ctx.stroke();
                 ctx.fillStyle = '#fff';
                 ctx.font = '700 11px Be Vietnam Pro, sans-serif';
-                ctx.fillText(b.emote, 0, 56);
+                ctx.textAlign = 'center';
+                ctx.fillText(activeEm.emote, 0, rad + 26);
             }
             ctx.restore();
         });
 
-        // 4. Units
+        // 4. Units — Animated Chibi Soldiers with Walking Legs, Weapons, Shields & Siege Tank Treads!
         sim.units.forEach(u => {
-            const def = UNIT_MAP[u.type];
-            ctx.save();
-            ctx.translate(u.x, u.y);
-            ctx.fillStyle = u.hitFlash > 0 ? '#ffffff' : '#0f172a';
-            ctx.strokeStyle = u.color;
-            if (glow) { ctx.shadowColor = u.color; ctx.shadowBlur = u.type === 'titan' ? 12 : 5; }
-            ctx.lineWidth = u.type === 'titan' ? 3 : 2;
-            ctx.beginPath();
-            ctx.arc(0, 0, def.r, 0, Math.PI * 2);
-            ctx.fill(); ctx.stroke();
-            ctx.shadowBlur = 0;
-
-            drawSprite(def.ico, Math.round(def.r * 1.15), 0, 0);
-
-            // Mini HP bar
-            const w = def.r * 2.1;
-            ctx.fillStyle = 'rgba(0,0,0,0.7)';
-            ctx.fillRect(-w / 2, -def.r - 8, w, 4);
-            ctx.fillStyle = u.color;
-            ctx.fillRect(-w / 2, -def.r - 8, w * Math.max(0, u.hp / u.maxHp), 4);
-            ctx.restore();
+            if (window.MWUnits && MWUnits.drawUnit) {
+                MWUnits.drawUnit(ctx, u, {
+                    time: sim.time,
+                    facing: u.facing || (u.team === 0 ? 1 : -1),
+                    raging: !!u.raging,
+                    glow
+                });
+            } else {
+                const def = UNIT_MAP[u.type];
+                ctx.save(); ctx.translate(u.x, u.y);
+                ctx.fillStyle = '#0f172a'; ctx.strokeStyle = u.color; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(0, 0, def.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                drawSprite(def.ico, Math.round(def.r * 1.15), 0, 0);
+                ctx.restore();
+            }
         });
 
-        // 5. Projectiles
+        // 5. Directional Glowing Projectiles
         sim.projectiles.forEach(p => {
-            ctx.fillStyle = p.color;
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-            ctx.fill();
+            const ang = (p.vx || p.vy) ? Math.atan2(p.vy, p.vx) : Math.atan2((p.ty || p.y) - p.y, (p.tx || p.x) - p.x);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(ang);
+            ctx.strokeStyle = p.color;
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
+            ctx.globalAlpha = 0.65;
+            ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(2, 0); ctx.stroke();
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(3, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
         });
 
         // 5b. Center Gold Chest 📦
