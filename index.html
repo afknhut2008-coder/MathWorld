@@ -200,7 +200,7 @@
 
         /* ===== 2 KHU: TOÁN HỌC / GIẢI TRÍ ===== */
         @property --ang { syntax:'<angle>'; initial-value:0deg; inherits:false; }
-        .mode-switch { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:640px; margin:6px auto 26px; padding:6px; background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:22px; position:sticky; top:50px; z-index:20; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+        .mode-switch { display:grid; grid-template-columns:1fr 1fr; gap:10px; max-width:640px; margin:6px auto 26px; padding:6px; background:rgba(255,255,255,.04); border:1px solid var(--border); border-radius:22px; position:relative; z-index:5; backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
         .mode-btn { display:flex; align-items:center; justify-content:center; gap:12px; min-height:62px; padding:8px 14px; border:1px solid transparent; border-radius:16px; background:transparent; color:var(--text-mid); font:inherit; cursor:pointer; transition:.3s; text-align:left; }
         .mode-btn:hover { background:rgba(255,255,255,.05); }
         .mb-ico { font-size:1.7rem; transition:.3s; }
