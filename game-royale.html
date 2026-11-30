@@ -13,7 +13,7 @@
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="mathtato-data.js"></script>
     <script src="skins.js"></script>
-    <script src="math-quiz.js?v=20261130b"></script>
+    <script src="math-quiz.js?v=20261201"></script>
     <script src="auth.js"></script>
     <style>
         :root {
@@ -193,7 +193,7 @@
 
         /* MATH CHEST QUIZ POPUP */
         .ov {
-            position: fixed; inset: 0; z-index: 60; display: none;
+            position: fixed; inset: 0; z-index: 120; display: none;
             background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
             align-items: center; justify-content: center; padding: 14px;
         }
@@ -335,8 +335,8 @@
                 <div id="resSub" style="font-size:0.82rem;color:var(--muted);margin-bottom:12px"></div>
                 <div id="resRankList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;text-align:left"></div>
                 <div class="row" style="justify-content:center">
-                    <button class="btn btn-gold" id="rematchBtn" type="button">🔄 VỀ PHÒNG CHỜ</button>
-                    <button class="btn btn-ghost" id="exitResBtn" type="button">🏠 SẢNH CHÍNH</button>
+                    <button class="btn btn-gold" id="rematchBtn" type="button" style="flex:1;min-width:140px">🔄 CHƠI LẠI</button>
+                    <button class="btn btn-ghost" id="exitResBtn" type="button" style="flex:1;min-width:130px">🚪 THOÁT TRẬN</button>
                 </div>
             </div>
         </div>
@@ -463,7 +463,7 @@
 
     let mq = null, isHost = true, isOffline = true, roomCode = '', mySlot = 0;
     let pubTopic = '', subTopic = '', joinRetry = null, joinTimeout = null;
-    let room = null, sim = null, rafId = null, lastTick = 0, netAcc = 0, hudAcc = 0;
+    let room = null, sim = null, rafId = null, lastTick = 0, netAcc = 0, hudAcc = 0, resultShown = false;
 
     function cleanupNet() {
         clearInterval(joinRetry); clearTimeout(joinTimeout);
@@ -587,6 +587,8 @@
                     broadcast({ type: 'welcome', to: d.id, slot: sl, room });
                     broadcast({ type: 'lobby', room });
                     renderRoomUI();
+                } else if (d.type === 'rematch_req') {
+                    showToast(`🔔 ${(d.name || 'Đồng đội').slice(0, 16)} muốn chơi ván mới!`);
                 } else if (d.type === 'act') {
                     const pl = room.players.find(x => x.id === d.from);
                     if (pl) handleClientMsg(pl.slot, d);
@@ -1150,6 +1152,8 @@
                 .map(f => ({ slot: f.slot, name: f.name, color: f.color, alive: f.alive, kills: f.kills, dmg: Math.round(f.dmgDealt) }));
             const res = { duration: Math.round(sim.time), ranking };
             broadcast({ type: 'end', res });
+            setTimeout(() => { if (sim && sim.ended) broadcast({ type: 'end', res }); }, 450);
+            setTimeout(() => { if (sim && sim.ended) broadcast({ type: 'end', res }); }, 1100);
             showResult(res);
         }
     }
@@ -1456,6 +1460,8 @@
         if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
         $('lobbyView').style.display = 'none';
         $('matchView').style.display = 'block';
+        resultShown = false;
+        if (sim) sim.ended = false;
         $('resOv').classList.remove('show');
         resize();
         lastTick = performance.now();
@@ -1473,35 +1479,79 @@
     });
 
     function showResult(res) {
-        if (window.MWBgm) MWBgm.stop();
-        const myPos = res.ranking.findIndex(r => r.slot === mySlot) + 1;
-        const myRow = res.ranking.find(r => r.slot === mySlot);
+        if (resultShown) return;
+        resultShown = true;
+        if (sim) sim.ended = true;
+        try { if (window.MWBgm) MWBgm.stop(); } catch (e) {}
+        $('quizOv').classList.remove('show');
+
+        const ranking = (res && Array.isArray(res.ranking)) ? res.ranking : [];
+        const rawIdx = ranking.findIndex(r => r.slot === mySlot);
+        const myPos = rawIdx >= 0 ? rawIdx + 1 : ranking.length || 1;
+        const myRow = ranking[rawIdx] || null;
         const isWin = myPos === 1;
-        $('resEmoji').textContent = isWin ? '👑' : (myPos <= 3 ? '🏅' : '💀');
-        $('resTitle').textContent = isWin ? '🏆 TOP 1 — VUA SINH TỒN!' : `HẠNG #${myPos} / ${res.ranking.length}`;
         const rpDelta = isWin ? 35 : (myPos === 2 ? 18 : (myPos === 3 ? 8 : -6));
         const coinsEarn = isWin ? 60 : (myPos <= 3 ? 30 : 12);
-        if (window.MWAuth) {
-            const u = MWAuth.get();
-            u.coins = (u.coins || 0) + coinsEarn;
-            MWAuth.recordActivity({ icon: isWin ? '👑' : '⚔️', text: `Hạng #${myPos} MathTato Royale (${myRow ? myRow.kills : 0} hạ gục)`, xp: isWin ? 65 : 25 });
-            if (MWAuth.addRP) MWAuth.addRP(rpDelta, 'MathTato Royale');
+
+        try {
+            $('resEmoji').textContent = isWin ? '👑' : (myPos <= 3 ? '🏅' : '💀');
+            $('resTitle').textContent = isWin ? '🏆 TOP 1 — VUA SINH TỒN!' : `HẠNG #${myPos} / ${ranking.length || 1}`;
+            const dur = Math.max(0, Number(res && res.duration) || 0);
+            $('resSub').textContent = `Thời gian: ${Math.floor(dur / 60)}p ${dur % 60}s · Thưởng +${coinsEarn}🪙 & ${rpDelta >= 0 ? '+' : ''}${rpDelta} RP`;
+            $('resRankList').innerHTML = ranking.map((r, i) => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${i === 0 ? '#ffe500' : 'rgba(255,255,255,0.08)'};font-size:0.78rem">
+                    <span><b style="color:${r.color}">#${i + 1} ${r.name}</b> ${r.alive ? '👑' : '💀'}</span>
+                    <span style="font-family:'JetBrains Mono',monospace;color:#cbd5e1">⚔️ ${r.kills || 0} · 💥 ${r.dmg || 0}</span>
+                </div>
+            `).join('');
+        } catch (err) {
+            console.error('[Royale result render guard]', err);
         }
-        $('resSub').textContent = `Thời gian: ${Math.floor(res.duration / 60)}p ${res.duration % 60}s · Thưởng +${coinsEarn}🪙 & ${rpDelta >= 0 ? '+' : ''}${rpDelta} RP`;
-        $('resRankList').innerHTML = res.ranking.map((r, i) => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${i === 0 ? '#ffe500' : 'rgba(255,255,255,0.08)'};font-size:0.78rem">
-                <span><b style="color:${r.color}">#${i + 1} ${r.name}</b> ${r.alive ? '👑' : '💀'}</span>
-                <span style="font-family:'JetBrains Mono',monospace;color:#cbd5e1">⚔️ ${r.kills} · 💥 ${r.dmg}</span>
-            </div>
-        `).join('');
-        $('rematchBtn').style.display = isHost && !isOffline ? 'inline-flex' : 'none';
+
+        const rmBtn = $('rematchBtn');
+        const exBtn = $('exitResBtn');
+        if (rmBtn) {
+            rmBtn.style.display = 'inline-flex';
+            rmBtn.disabled = false;
+            rmBtn.textContent = isOffline
+                ? '🔄 CHƠI LẠI NGAY'
+                : (isHost ? '🔄 VỀ PHÒNG CHỜ' : '🔔 XIN CHƠI LẠI');
+        }
+        if (exBtn) {
+            exBtn.style.display = 'inline-flex';
+            exBtn.disabled = false;
+        }
         $('resOv').classList.add('show');
+
+        try {
+            if (window.MWAuth) {
+                const u = MWAuth.get();
+                u.coins = (u.coins || 0) + coinsEarn;
+                MWAuth.recordActivity({ icon: isWin ? '👑' : '⚔️', text: `Hạng #${myPos} MathTato Royale (${myRow ? myRow.kills : 0} hạ gục)`, xp: isWin ? 65 : 25 });
+                if (MWAuth.addRP) MWAuth.addRP(rpDelta, 'MathTato Royale');
+            }
+        } catch (err) {
+            console.error('[Royale MWAuth guard]', err);
+        }
     }
 
     $('rematchBtn').addEventListener('click', () => {
-        if (!isHost || !room) return;
+        if (isOffline && room) {
+            initSim();
+            startMatchUI();
+            return;
+        }
+        if (!isHost) {
+            if (mq && mq.connected && pubTopic) {
+                try { mq.publish(pubTopic, JSON.stringify({ type: 'rematch_req', from: myClientId, name: getMyName() }), { qos: 0 }); } catch (e) {}
+            }
+            showToast('🔔 Đã gửi yêu cầu chơi lại tới chủ phòng!');
+            return;
+        }
+        if (!room) return;
         room.status = 'lobby';
         broadcast({ type: 'lobby', room });
+        setTimeout(() => broadcast({ type: 'lobby', room }), 350);
         backToRoom();
     });
     $('exitResBtn').addEventListener('click', () => exitToLobby(''));

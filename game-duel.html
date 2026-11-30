@@ -12,7 +12,7 @@
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="skins.js"></script>
     <script src="auth.js"></script>
-    <script src="math-quiz.js?v=20261130b"></script>
+    <script src="math-quiz.js?v=20261201"></script>
     <style>
         :root {
             --bg: #020617;
@@ -339,9 +339,9 @@
 
         /* RESULT MODAL */
         .modal-bg {
-            position: fixed; inset: 0; background: rgba(2,6,23,0.84);
+            position: fixed; inset: 0; background: rgba(2,6,23,0.88);
             backdrop-filter: blur(8px); display: none;
-            align-items: center; justify-content: center; z-index: 60; padding: 16px;
+            align-items: center; justify-content: center; z-index: 120; padding: 16px;
         }
         .modal-bg.show { display: flex; }
         .modal-box {
@@ -600,9 +600,9 @@
             <h2 id="resTitle">🏆 CHIẾN THẮNG!</h2>
             <div id="resSub" style="font-size:0.84rem;color:#94a3b8"></div>
             <div class="stat-grid" id="resStats"></div>
-            <div style="display:flex;gap:10px">
-                <button class="btn btn-primary" id="rematchBtn" type="button">🔄 ĐẤU LẠI</button>
-                <button class="btn btn-ghost" id="exitResBtn" type="button">🏠 SẢNH CHÍNH</button>
+            <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="btn btn-primary" id="rematchBtn" type="button" style="flex:1;min-width:140px">🔄 ĐẤU LẠI</button>
+                <button class="btn btn-ghost" id="exitResBtn" type="button" style="flex:1;min-width:130px">🚪 THOÁT TRẬN</button>
             </div>
         </div>
     </div>
@@ -1279,6 +1279,7 @@
     let guestKnockTimer = 0;
     let lastForceSeq = 0;
     let localClashLockedUntil = 0;
+    let resultShown = false;
 
     function initSim() {
         remotePos = null; guestKnockTimer = 0; lastForceSeq = 0;
@@ -1343,6 +1344,10 @@
                     age: 0
                 };
             }
+            return;
+        }
+        if (msg.type === 'rematch_req') {
+            showToast(`🔔 ${(msg.name || 'Đối thủ').slice(0, 16)} muốn Đấu Lại! Bấm nút Đấu Lại ngay.`);
             return;
         }
         if (msg.type === 'clash_ans') {
@@ -1488,7 +1493,7 @@
         if (!sim || !sim.clash) return;
         if (sim.clash.lock[idx] > 0) return;
 
-        if (val === sim.clash.ans) {
+        if (String(val) === String(sim.clash.ans)) {
             const winner = sim.heroes[idx];
             const loser = sim.heroes[1 - idx];
             const elapsed = 7.0 - sim.clash.timer;
@@ -1554,7 +1559,7 @@
             b.addEventListener('click', () => {
                 if (performance.now() < localClashLockedUntil) return;
                 if (isHost) {
-                    if (sim.clash && v !== sim.clash.ans) {
+                    if (sim.clash && String(v) !== String(sim.clash.ans)) {
                         b.classList.add('wrong');
                         localClashLockedUntil = performance.now() + 1250;
                         clashHint.textContent = '❌ Sai rồi! Khóa 1.2s...';
@@ -2002,6 +2007,9 @@
             heroes: sim.heroes.map(h => ({ name: h.name, color: h.color, lives: h.lives, clashWins: h.clashWins, dmg: Math.round(h.dmgDealt) }))
         };
         sendNet({ type: 'end', res });
+        sendMqtt({ type: 'end', res });
+        setTimeout(() => { if (sim && sim.ended) { sendNet({ type: 'end', res }); sendMqtt({ type: 'end', res }); } }, 450);
+        setTimeout(() => { if (sim && sim.ended) sendMqtt({ type: 'end', res }); }, 1100);
         showResult(res);
     }
 
@@ -2092,6 +2100,8 @@
         lobbyView.style.display = 'none';
         matchView.style.display = 'flex';
         leaveMatchBtn.style.display = 'inline-flex';
+        resultShown = false;
+        if (sim) sim.ended = false;
         resultModal.classList.remove('show');
         $('hudP0Name').textContent = room.players[0].name;
         $('hudP1Name').textContent = room.players[1].name;
@@ -2489,46 +2499,81 @@
     }
 
     function showResult(res) {
-        const iWon = res.winIdx === myIdx;
-        const myClashes = (res.heroes && res.heroes[myIdx]) ? (res.heroes[myIdx].clashWins || 0) : 0;
-        if (window.MWAuth) {
-            MWAuth.recordActivity({
-                icon: iWon ? '🏆' : '⚡',
-                text: `${iWon ? 'Thắng' : 'Chơi'} 1v1 Duel (${myClashes} Đấu Toán)`,
-                xp: iWon ? 50 + myClashes * 5 : 15 + myClashes * 5,
-                statsDelta: { duelWins: iWon ? 1 : 0, duelClashes: myClashes }
+        if (resultShown) return;
+        resultShown = true;
+        if (sim) sim.ended = true;
+        closeClashUI('');
+        try { if (window.MWBgm) MWBgm.stop(); } catch (e) {}
+
+        const iWon = res && res.winIdx === myIdx;
+        const heroes = (res && Array.isArray(res.heroes)) ? res.heroes : [];
+        const myClashes = heroes[myIdx] ? (heroes[myIdx].clashWins || 0) : 0;
+
+        try {
+            $('resTitle').textContent = iWon ? '🏆 BẠN ĐÃ CHIẾN THẮNG!' : '💀 BẠN ĐÃ THẤT BẠI!';
+            $('resTitle').style.color = iWon ? '#ffe500' : '#ff2d78';
+            $('resSub').textContent = (res && res.reason) || 'Trận đấu đã kết thúc!';
+            const grid = $('resStats');
+            grid.innerHTML = '';
+            heroes.forEach(h => {
+                const d = document.createElement('div');
+                d.className = 'stat-card';
+                d.style.borderColor = h.color || '#00f2ff';
+                d.innerHTML = `<b style="color:${h.color || '#00f2ff'};font-size:0.9rem">${h.name}</b><br>⚡ Thắng Đấu Toán: <b>${h.clashWins || 0}</b><br>💥 Sát thương: <b>${h.dmg || 0}</b><br>❤️ Mạng còn: <b>${h.lives || 0}</b>`;
+                grid.appendChild(d);
             });
-            if (MWAuth.addRP) {
-                const isBotMatch = room.players[1] && room.players[1].isBot;
-                const rpDelta = iWon ? (isBotMatch ? 16 : 32) + Math.min(12, myClashes * 2) : -8;
-                const rkRes = MWAuth.addRP(rpDelta, '1v1 Duel');
-                if (rkRes) {
-                    const sign = rpDelta >= 0 ? '+' : '';
-                    showToast(`🏅 ${sign}${rpDelta} RP · Hạng hiện tại: ${rkRes.after.icon} ${rkRes.after.name}`);
+        } catch (err) {
+            console.error('[Duel result render guard]', err);
+        }
+
+        const rmBtn = $('rematchBtn');
+        const exBtn = $('exitResBtn');
+        if (rmBtn) {
+            rmBtn.style.display = 'inline-flex';
+            rmBtn.disabled = false;
+            rmBtn.textContent = isHost ? '🔄 ĐẤU LẠI NGAY' : '🔔 XIN ĐẤU LẠI';
+        }
+        if (exBtn) {
+            exBtn.style.display = 'inline-flex';
+            exBtn.disabled = false;
+        }
+        resultModal.classList.add('show');
+
+        try {
+            if (iWon) sfx.win();
+            if (window.MWAuth) {
+                MWAuth.recordActivity({
+                    icon: iWon ? '🏆' : '⚡',
+                    text: `${iWon ? 'Thắng' : 'Chơi'} 1v1 Duel (${myClashes} Đấu Toán)`,
+                    xp: iWon ? 50 + myClashes * 5 : 15 + myClashes * 5,
+                    statsDelta: { duelWins: iWon ? 1 : 0, duelClashes: myClashes }
+                });
+                if (MWAuth.addRP) {
+                    const isBotMatch = room && room.players && room.players[1] && room.players[1].isBot;
+                    const rpDelta = iWon ? (isBotMatch ? 16 : 32) + Math.min(12, myClashes * 2) : -8;
+                    const rkRes = MWAuth.addRP(rpDelta, '1v1 Duel');
+                    if (rkRes && rkRes.next) {
+                        const sign = rpDelta >= 0 ? '+' : '';
+                        showToast(`🏅 ${sign}${rpDelta} RP · Hạng hiện tại: ${rkRes.next.ico || ''} ${rkRes.next.name}`);
+                    }
                 }
             }
+        } catch (err) {
+            console.error('[Duel MWAuth guard]', err);
         }
-        $('resTitle').textContent = iWon ? '🏆 BẠN ĐÃ CHIẾN THẮNG!' : '💀 BẠN ĐÃ THẤT BẠI!';
-        $('resTitle').style.color = iWon ? '#ffe500' : '#ff2d78';
-        if (iWon) sfx.win();
-        $('resSub').textContent = res.reason;
-        const grid = $('resStats');
-        grid.innerHTML = '';
-        res.heroes.forEach(h => {
-            const d = document.createElement('div');
-            d.className = 'stat-card';
-            d.style.borderColor = h.color;
-            d.innerHTML = `<b style="color:${h.color};font-size:0.9rem">${h.name}</b><br>⚡ Thắng Đấu Toán: <b>${h.clashWins}</b><br>💥 Sát thương: <b>${h.dmg}</b><br>❤️ Mạng còn: <b>${h.lives}</b>`;
-            grid.appendChild(d);
-        });
-        $('rematchBtn').style.display = isHost ? 'inline-flex' : 'none';
-        resultModal.classList.add('show');
     }
 
     $('rematchBtn').addEventListener('click', () => {
-        if (!isHost) return;
+        if (!isHost) {
+            sendNet({ type: 'rematch_req', name: getMyName() });
+            sendMqtt({ type: 'rematch_req', name: getMyName() });
+            showToast('🔔 Đã gửi yêu cầu đấu lại tới chủ phòng!');
+            return;
+        }
         initSim();
         sendNet({ type: 'start', room });
+        sendMqtt({ type: 'start', room });
+        setTimeout(() => sendMqtt({ type: 'start', room }), 400);
         startMatchUI();
     });
     $('exitResBtn').addEventListener('click', () => exitToEntry(''));

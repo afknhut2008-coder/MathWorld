@@ -12,7 +12,7 @@
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="skins.js"></script>
     <script src="auth.js"></script>
-    <script src="math-quiz.js?v=20261130b"></script>
+    <script src="math-quiz.js?v=20261201"></script>
     <script src="mathtato-data.js"></script>
     <style>
         :root {
@@ -98,10 +98,19 @@
         #mathQVis { display:none; justify-content:center; align-items:center; width:100%; overflow:hidden; margin:6px 0 10px; }
         #mathQVis svg { max-width:100%; height:auto; display:block; margin:0 auto; }
         #bossBarWrap {
-            position:absolute; top:10px; left:50%; transform:translateX(-50%); width:min(360px,82%);
-            background:rgba(15,23,42,0.9); border:1px solid rgba(255,45,120,0.65); border-radius:12px;
-            padding:5px 10px; display:none; z-index:18; pointer-events:none;
+            position:absolute; top:10px; left:50%; transform:translateX(-50%); width:min(380px,86%);
+            background:rgba(15,23,42,0.92); border:1.5px solid rgba(255,45,120,0.75); border-radius:12px;
+            padding:6px 10px; display:none; z-index:22; pointer-events:auto;
         }
+        #bossShieldBtn {
+            display:none; width:100%; margin-top:6px; padding:7px 10px; border-radius:10px; border:none;
+            background:linear-gradient(135deg,#ffe500,#ff2d78); color:#020617;
+            font:900 0.76rem 'Chakra Petch',monospace; cursor:pointer;
+            box-shadow:0 0 18px rgba(255,229,0,0.55); animation:pulseShield 0.9s infinite alternate;
+        }
+        @keyframes pulseShield { from { transform:scale(1); } to { transform:scale(1.03); } }
+        .math-tmr-wrap { width:100%; height:7px; border-radius:99px; background:rgba(255,255,255,0.12); overflow:hidden; margin:4px 0 8px; display:none; }
+        .math-tmr-fill { height:100%; width:100%; background:linear-gradient(90deg,#ff2d78,#ffe500,#00ff9d); transition:width 0.08s linear; }
         #comboPill {
             position:absolute; top:12px; right:12px; padding:4px 10px; border-radius:999px;
             background:rgba(255,140,0,0.2); border:1px solid #ffe500; color:#ffe500;
@@ -114,7 +123,7 @@
 
         /* ===== OVERLAYS (START / LEVELUP / SHOP / MATH / GAMEOVER) ===== */
         .ov {
-            position: fixed; inset: 0; z-index: 50;
+            position: fixed; inset: 0; z-index: 120;
             background: rgba(3, 7, 18, 0.88);
             display: none; align-items: center; justify-content: center;
             padding: 12px; overflow-y: auto;
@@ -283,8 +292,9 @@
         </div>
         <div class="hud-right">
             <span class="gold-pill">🪙 <span id="matTxt">0</span></span>
-            <button class="icon-btn" id="pauseBtn" type="button">⏸</button>
-            <a class="icon-btn" href="index.html#giai-tri">🏠</a>
+            <button class="icon-btn" id="pauseBtn" type="button" title="Tạm dừng">⏸</button>
+            <button class="icon-btn" id="exitRunBtn" type="button" title="Thoát về sảnh" style="border-color:rgba(255,45,120,0.45);color:#ff6b9a">🚪</button>
+            <a class="icon-btn" href="index.html#giai-tri" title="Trang chủ">🏠</a>
         </div>
     </header>
 
@@ -295,6 +305,7 @@
                 <span id="bossName">👑 BOSS TOÁN HỌC</span><span id="bossHpTxt">0/0</span>
             </div>
             <div class="bar-bg" style="width:100%;height:8px"><div class="bar-fill" id="bossHpFill" style="width:100%;background:linear-gradient(90deg,#ff2d78,#ffe500)"></div></div>
+            <button id="bossShieldBtn" type="button">⚡ PHÁ KHIÊN BOSS (TOÁN KHÓ · 7.5s · Phím E)</button>
         </div>
         <div id="comboPill">🔥 x0</div>
         <div class="toast" id="toast"></div>
@@ -395,6 +406,8 @@
     <div class="ov" id="mathOv">
         <div class="panel" style="max-width:460px;text-align:center">
             <h2 style="color:var(--cyan);font-size:1.05rem" id="mathTitle">🧠 GIẢI TOÁN TRỰC QUAN</h2>
+            <div class="math-tmr-wrap" id="mathTimerWrap"><div class="math-tmr-fill" id="mathTimerFill"></div></div>
+            <div id="mathTimerTxt" style="display:none;font:800 0.76rem 'JetBrains Mono',monospace;color:#ffe500;margin-bottom:4px">⏱️ 7.5s</div>
             <div class="math-q" id="mathQ">12 + 8 = ?</div>
             <div class="math-q-vis" id="mathQVis" style="display:none"></div>
             <div class="math-opts" id="mathOpts"></div>
@@ -408,9 +421,10 @@
             <div class="sub" id="endSub"></div>
             <div class="stats-strip" id="endStats"></div>
             <button class="btn btn-cyan" id="sharePngBtn" type="button" style="width:100%;margin-bottom:8px;color:#020617">📸 TẢI ẢNH THÀNH TÍCH KHOE BẠN BÈ (PNG)</button>
-            <div style="display:flex;gap:8px">
-                <button class="btn btn-gold" id="retryBtn" type="button" style="flex:1;color:#020617">🔄 CHƠI LẠI</button>
-                <a class="btn btn-ghost" href="index.html#giai-tri" style="flex:1;text-decoration:none">🏠 TRANG CHỦ</a>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button class="btn btn-gold" id="retryBtn" type="button" style="flex:1;min-width:120px;color:#020617">🔄 CHƠI LẠI</button>
+                <button class="btn btn-pink" id="leaveEndBtn" type="button" style="flex:1;min-width:120px">🚪 THOÁT VỀ SẢNH</button>
+                <a class="btn btn-ghost" href="index.html#giai-tri" style="flex:1;min-width:120px;text-decoration:none">🏠 TRANG CHỦ</a>
             </div>
         </div>
     </div>
@@ -523,6 +537,13 @@
     window.addEventListener('keydown', e => {
         const k = e.key.toLowerCase(); keys[k] = true;
         if (k === 'p' || k === 'escape') togglePause();
+        if ((k === 'e' || e.code === 'Space') && state.phase === 'wave' && !state.paused) {
+            const btn = $('bossShieldBtn');
+            if (btn && btn.style.display === 'block' && !btn.disabled) {
+                e.preventDefault();
+                btn.click();
+            }
+        }
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
@@ -782,6 +803,11 @@
         } else if (d.type === 'next_wave' && !coop.isHost) {
             $('shopOv').classList.remove('show'); $('levelOv').classList.remove('show');
             beginWave(d.wave);
+        } else if (d.type === 'coop_end' && !coop.isHost) {
+            if (state.phase !== 'end') endRun(!!d.victory);
+        } else if (d.type === 'coop_restart' && !coop.isHost) {
+            $('endOv').classList.remove('show');
+            startNewRun(true);
         } else if (d.type === 'bye') {
             const leftMate = coop.mates.get(d.from);
             if (leftMate) {
@@ -892,11 +918,11 @@
 
     // ================== BROTATO PROGRESSIVE WAVE SCALING (AUTO-ESCALATING + ENDLESS!) ==================
     function getWaveScale(w) {
-        // Smooth Brotato curve: Wave 1-2 gentle, Wave 5+ ramps up, Wave 10+ intense, Wave 21+ Endless!
-        const hpMul = 1 + (w - 1) * 0.24 + Math.pow(Math.max(0, w - 5), 1.32) * 0.085;
-        const spdMul = Math.min(1.65, 1 + (w - 1) * 0.028);
-        const dmgMul = 1 + (w - 1) * 0.14 + Math.max(0, w - 10) * 0.08;
-        const dur = w === 20 ? 75 : (w >= 9 ? 60 : (15 + w * 5)); // Brotato pacing: 20s, 25s, 30s... 60s, Wave 20 = 75s!
+        // Upgraded Challenging Curve: Wave 1 brisk, Wave 2+ Elites, Wave 3+ Special Bosses, Wave 5/10/15/20 Mega Bosses!
+        const hpMul = 1.32 + (w - 1) * 0.36 + Math.pow(Math.max(0, w - 3), 1.38) * 0.14;
+        const spdMul = Math.min(1.88, 1.08 + (w - 1) * 0.038);
+        const dmgMul = 1.25 + (w - 1) * 0.22 + Math.max(0, w - 7) * 0.12;
+        const dur = w === 20 ? 75 : (w >= 9 ? 60 : (18 + w * 5));
         return { hpMul, spdMul, dmgMul, dur };
     }
     const selDanger = 0; // kept for legacy safety; difficulty scales organically by wave!
@@ -993,30 +1019,42 @@
         state.eProjs = [];
         state.drops = [];
         state.p.x = WORLD_W / 2; state.p.y = WORLD_H / 2;
-        state.p.hp = state.p.maxHp; // Brotato heals to full at start of each wave!
+        if (w === 1) {
+            state.p.hp = state.p.maxHp;
+        } else {
+            // Heal 45% of missing HP (minimum 55% HP) so armor/regen/healing actually matter!
+            const healAmt = Math.round((state.p.maxHp - state.p.hp) * 0.45);
+            state.p.hp = Math.min(state.p.maxHp, Math.max(Math.round(state.p.maxHp * 0.55), state.p.hp + healAmt));
+        }
         state.p.invuln = 0.8;
+        state.specialBossAt = 0;
 
         if (w % 5 === 0 && (!coop.active || coop.isHost)) {
             if (window.MWBgm) MWBgm.setMood('intense');
             const bossDefs = {
-                5:  { sym: 'Ω', bKind: 'sin_boss',    name: 'BOSS SÓNG SIN(x)',  col: '#00f2ff' },
-                10: { sym: 'Σ', bKind: 'matrix_boss', name: 'BOSS MA TRẬN Σ',    col: '#ff8c00' },
-                15: { sym: '∫', bKind: 'integ_boss',  name: 'BOSS TÍCH PHÂN ∫',  col: '#c084fc' },
-                20: { sym: '∞', bKind: 'inf_boss',    name: 'TRÙM CUỐI VÔ CỰC ∞',col: '#ffe500' }
+                5:  { sym: 'Ω', bKind: 'sin_boss',    name: 'BOSS SÓNG SIN(x)',   col: '#00f2ff' },
+                10: { sym: 'Σ', bKind: 'matrix_boss', name: 'BOSS MA TRẬN Σ',     col: '#ff8c00' },
+                15: { sym: '∫', bKind: 'integ_boss',  name: 'BOSS TÍCH PHÂN ∫',   col: '#c084fc' },
+                20: { sym: '∞', bKind: 'inf_boss',    name: 'TRÙM CUỐI VÔ CỰC ∞', col: '#ffe500' }
             };
             const bd = bossDefs[w] || { sym: '∞', bKind: 'inf_boss', name: `BOSS VÔ TẬN ĐỢT ${w}`, col: '#ff2d78' };
-            const mult = (coop.active ? (1 + coop.mates.size * 0.65) : 1) * ws.hpMul;
+            const mult = (coop.active ? (1 + coop.mates.size * 0.72) : 1) * ws.hpMul;
+            const bHp = Math.round((560 + w * 145) * mult);
             state.enemies.push({
-                eid: coop.nextEid++, boss: true, bKind: bd.bKind, bName: bd.name,
+                eid: coop.nextEid++, boss: true, megaBoss: true, bKind: bd.bKind, bName: bd.name,
                 sym: bd.sym, color: bd.col,
-                x: WORLD_W / 2, y: 120, r: 40,
-                hp: Math.round((320 + w * 90) * mult), maxHp: Math.round((320 + w * 90) * mult),
-                spd: Math.round((86 + w * 2) * ws.spdMul), dmg: Math.round((13 + w) * ws.dmgMul),
-                cd: 1.45, phaseAng: 0, vx: 0, vy: 0
+                x: WORLD_W / 2, y: 120, r: 44,
+                hp: bHp, maxHp: bHp,
+                spd: Math.round((96 + w * 2.4) * ws.spdMul), dmg: Math.round((16 + w * 1.2) * ws.dmgMul),
+                cd: 1.25, phaseAng: 0, vx: 0, vy: 0,
+                shieldActive: false, shieldStage: 0, shieldRetryCd: 0, stunT: 0, enraged: false
             });
-            showToast(`⚠️ ${bd.name} XUẤT HIỆN Ở ĐỢT ${w}!`);
-            state.shake = 6;
+            showToast(`⚠️ SIÊU ${bd.name} ĐÃ XUẤT HIỆN! CẨN THẬN KHIÊN TOÁN KHÓ!`);
+            state.shake = 7;
         } else {
+            if (w >= 3 && (!coop.active || coop.isHost) && (w === 3 || Math.random() < 0.48)) {
+                state.specialBossAt = Math.round(ws.dur * 0.56);
+            }
             if (window.MWBgm) MWBgm.setMood(w > 20 ? 'intense' : 'normal');
             showToast(w > 20 ? `♾️ VÔ TẬN — ĐỢT ${w} (${ws.dur}s)!` : (coop.active ? `🤝 CO-OP ĐỢT ${w} (${ws.dur}s)!` : `⚔️ ĐỢT ${w} (${ws.dur}s)`));
         }
@@ -1042,25 +1080,64 @@
         state.spawns.push({ x, y, kind, t: Math.max(0.55, 0.9 - selDanger * 0.05) });
     }
 
+    function spawnSpecialBoss() {
+        const w = state.wave;
+        const ws = getWaveScale(w);
+        const pool = [
+            { sym: "d/x", bKind: 'deriv_boss', name: 'BOSS BIẾN DỊ ĐẠO HÀM',   col: '#ff2d78' },
+            { sym: 'tan', bKind: 'trig_boss',  name: 'BOSS BIẾN DỊ LƯỢNG GIÁC', col: '#00f2ff' },
+            { sym: 'P|B', bKind: 'prob_boss',  name: 'BOSS BIẾN DỊ XÁC SUẤT',   col: '#ffe500' },
+            { sym: 'Oxyz',bKind: 'oxyz_boss',  name: 'BOSS BIẾN DỊ KHÔNG GIAN', col: '#c084fc' }
+        ];
+        const bd = pool[(w + ri(0, pool.length - 1)) % pool.length];
+        const mult = (coop.active ? (1 + coop.mates.size * 0.65) : 1) * ws.hpMul;
+        const bHp = Math.round((380 + w * 115) * mult);
+        const sx = state.p.x > WORLD_W / 2 ? 120 : WORLD_W - 120;
+        const sy = state.p.y > WORLD_H / 2 ? 120 : WORLD_H - 120;
+        state.enemies.push({
+            eid: coop.nextEid++, boss: true, specialBoss: true, bKind: bd.bKind, bName: bd.name,
+            sym: bd.sym, color: bd.col,
+            x: sx, y: sy, r: 36,
+            hp: bHp, maxHp: bHp,
+            spd: Math.round((102 + w * 2.2) * ws.spdMul), dmg: Math.round((14 + w * 1.1) * ws.dmgMul),
+            cd: 1.25, phaseAng: 0, vx: 0, vy: 0,
+            shieldActive: false, shieldStage: 0, shieldRetryCd: 0, stunT: 0, enraged: false
+        });
+        state.shake = 7;
+        beep(140, 0.25, 'sawtooth', 0.11);
+        showToast(`🚨 ĐỘT KÍCH! ${bd.name} XUẤT HIỆN! (HẠ = KHO BÁU LỚN)`);
+        if (window.MWBgm) MWBgm.setMood('intense');
+    }
+
     function materializeEnemy(s) {
         const w = state.wave;
         const ws = getWaveScale(w);
         const defs = {
-            sub:   { sym: '−', color: '#ff2d78', r: 15, hp: 20, spd: 118, dmg: 7 },
-            mul:   { sym: '×', color: '#ff8c00', r: 17, hp: 34, spd: 94,  dmg: 9 },
-            div:   { sym: '÷', color: '#bf5fff', r: 16, hp: 26, spd: 78,  dmg: 8, shooter: true, cd: 1.7 },
-            sqrt:  { sym: '√', color: '#38bdf8', r: 23, hp: 68, spd: 68,  dmg: 12 },
-            delta: { sym: 'Δ', color: '#ffe500', r: 16, hp: 28, spd: 110, dmg: 11, charger: true, dashCd: 2.2 },
-            sum:   { sym: '∑', color: '#00ff9d', r: 20, hp: 52, spd: 60,  dmg: 10, summoner: true, shooter: true, cd: 2.8 }
+            sub:   { sym: '−', color: '#ff2d78', r: 15, hp: 28, spd: 128, dmg: 9 },
+            mul:   { sym: '×', color: '#ff8c00', r: 17, hp: 48, spd: 102, dmg: 12 },
+            div:   { sym: '÷', color: '#bf5fff', r: 16, hp: 38, spd: 86,  dmg: 10, shooter: true, cd: 1.45 },
+            sqrt:  { sym: '√', color: '#38bdf8', r: 24, hp: 96, spd: 76,  dmg: 15 },
+            delta: { sym: 'Δ', color: '#ffe500', r: 16, hp: 42, spd: 124, dmg: 14, charger: true, dashCd: 1.8 },
+            sum:   { sym: '∑', color: '#00ff9d', r: 21, hp: 74, spd: 68,  dmg: 13, summoner: true, shooter: true, cd: 2.3 }
         };
         const d = defs[s.kind] || defs.sub;
-        const mult = (coop.active ? (1 + coop.mates.size * 0.45) : 1) * ws.hpMul;
-        state.enemies.push({
+        const isElite = !s.mini && w >= 2 && Math.random() < Math.min(0.36, 0.12 + (w - 1) * 0.035);
+        const eliteKind = isElite ? ['rusher', 'barrage', 'splitter'][ri(0, 2)] : null;
+        const eliteHpMul = isElite ? 2.55 : (s.mini ? 0.55 : 1);
+        const eliteDmgMul = isElite ? 1.55 : (s.mini ? 0.75 : 1);
+        const mult = (coop.active ? (1 + coop.mates.size * 0.45) : 1) * ws.hpMul * eliteHpMul;
+        const en = {
             ...d, eid: coop.nextEid++,
+            elite: isElite, eliteKind,
+            r: isElite ? d.r + 5 : (s.mini ? 11 : d.r),
             hp: Math.round(d.hp * mult), maxHp: Math.round(d.hp * mult),
-            spd: Math.round(d.spd * ws.spdMul), dmg: Math.round(d.dmg * ws.dmgMul),
+            spd: Math.round(d.spd * ws.spdMul * (isElite ? 1.12 : (s.mini ? 1.3 : 1))),
+            dmg: Math.round(d.dmg * ws.dmgMul * eliteDmgMul),
             x: s.x, y: s.y, vx: 0, vy: 0, flash: 0
-        });
+        };
+        if (eliteKind === 'rusher') { en.charger = true; en.dashCd = 1.5; }
+        if (eliteKind === 'barrage') { en.shooter = true; en.cd = 1.4; }
+        state.enemies.push(en);
     }
 
     // ================== SIMULATION ==================
@@ -1095,13 +1172,17 @@
         p.x = Math.max(p.r + 8, Math.min(WORLD_W - p.r - 8, p.x + mv.dx * spd * dt));
         p.y = Math.max(p.r + 8, Math.min(WORLD_H - p.r - 8, p.y + mv.dy * spd * dt));
 
-        // Enemy spawn waves (only Host spawns in Co-op!)
+        // Enemy spawn waves + Special Mutant Boss Ambush!
         if (!coop.active || coop.isHost) {
+            if (state.specialBossAt > 0 && state.waveTime <= state.specialBossAt) {
+                state.specialBossAt = 0;
+                spawnSpecialBoss();
+            }
             state.spawnTimer -= dt;
-            if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < Math.min(72, 28 + state.wave * 3)) {
-                const batch = Math.min(6, 1 + Math.floor(state.wave / 3) + (coop.active ? coop.mates.size : 0));
+            if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < Math.min(82, 34 + state.wave * 4)) {
+                const batch = Math.min(7, 2 + Math.floor(state.wave / 2) + (coop.active ? coop.mates.size : 0));
                 for (let i = 0; i < batch; i++) spawnEnemyMarker();
-                state.spawnTimer = Math.max(0.42, 1.55 - state.wave * 0.055);
+                state.spawnTimer = Math.max(0.32, 1.32 - state.wave * 0.062);
             }
             for (let i = state.spawns.length - 1; i >= 0; i--) {
                 state.spawns[i].t -= dt;
@@ -1469,11 +1550,16 @@
                     }
                 }
                 if (e.boss) {
-                    state.shake = Math.max(state.shake || 0, 7);
-                    state.drops.push({ kind: 'chest', x: e.x, y: e.y, val: 60 });
-                    showToast('🏆 HẠ GỤC BOSS! Rơi Rương Toán đặc biệt!');
+                    state.shake = Math.max(state.shake || 0, 8);
+                    state.drops.push({ kind: 'chest', x: e.x, y: e.y, val: e.specialBoss ? 80 : 100 });
+                    state.drops.push({ kind: 'ruler', x: e.x - 18, y: e.y + 10, val: 60 });
+                    showToast(`🏆 HẠ GỤC ${e.bName || 'BOSS'}! Rơi Rương Toán + Thước Hình Học!`);
+                } else if (e.elite && e.eliteKind === 'splitter' && state.enemies.length < 72) {
+                    // Elite Splitter bursts into 2 fast mini-mobs!
+                    materializeEnemy({ x: e.x - 16, y: e.y, kind: 'sub', mini: true });
+                    materializeEnemy({ x: e.x + 16, y: e.y, kind: 'sub', mini: true });
                 }
-                state.drops.push({ kind: 'mat', x: e.x, y: e.y, val: e.boss ? 25 : (1 + Math.floor(state.wave / 5)) });
+                state.drops.push({ kind: 'mat', x: e.x, y: e.y, val: e.boss ? 35 : (e.elite ? 5 : (1 + Math.floor(state.wave / 5))) });
                 if (e.boss || Math.random() < 0.05) state.drops.push({ kind: 'heal', x: e.x + 12, y: e.y, val: 18 });
                 state.effects.push({ kind: 'ring', x: e.x, y: e.y, r: e.r * 1.4, color: e.color, life: 0.24, max: 0.24 });
                 state.enemies.splice(i, 1);
@@ -1481,6 +1567,24 @@
             }
             if (e.flash > 0) e.flash -= dt;
             if (e.slow > 0) e.slow = Math.max(0, e.slow - dt);
+            if (e.boss) {
+                if (e.shieldRetryCd > 0) e.shieldRetryCd = Math.max(0, e.shieldRetryCd - dt);
+                if (e.stunT > 0) { e.stunT = Math.max(0, e.stunT - dt); continue; }
+                const hpPct = e.hp / Math.max(1, e.maxHp);
+                if (!e.enraged && hpPct <= 0.5) {
+                    e.enraged = true;
+                    e.spd = Math.round(e.spd * 1.25);
+                    showToast(`🔥 ${e.bName || 'BOSS'} CUỒNG NỘ PHA 2! ĐẠN NHANH & ĐAU HƠN!`);
+                    state.shake = Math.max(state.shake || 0, 6);
+                }
+                if (!e.shieldActive && ((e.shieldStage === 0 && hpPct <= 0.65) || (e.megaBoss && e.shieldStage === 1 && hpPct <= 0.28))) {
+                    e.shieldActive = true;
+                    e.shieldStage = (e.shieldStage || 0) + 1;
+                    e.shieldRetryCd = 0;
+                    state.effects.push({ kind: 'ring', x: e.x, y: e.y, r: e.r * 2.2, color: '#ffe500', life: 0.6, max: 0.6 });
+                    showToast(`🛡️ ${e.bName || 'BOSS'} BẬT KHIÊN BẤT HOẠI (-82% DAME)! Bấm PHÁ KHIÊN hoặc phím E!`);
+                }
+            }
             const curSpd = e.slow > 0 ? e.spd * 0.55 : e.spd;
             const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
             const wantDist = e.shooter ? 190 : 0;
@@ -1509,8 +1613,8 @@
                 if (e.cd <= 0) {
                     const baseA = Math.atan2(dy, dx);
                     if (e.boss) {
-                        e.cd = Math.max(0.85, 1.45 - selDanger * 0.08);
-                        e.phaseAng = (e.phaseAng || 0) + 0.42;
+                        e.cd = e.enraged ? 0.85 : 1.22;
+                        e.phaseAng = (e.phaseAng || 0) + 0.45;
                         if (e.bKind === 'sin_boss') {
                             // BOSS Ω: Sine-wave triple spread!
                             for (let k = -2; k <= 2; k++) {
@@ -1542,9 +1646,15 @@
                         e.cd = Math.max(2.2, 3.2 - selDanger * 0.15);
                         state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(baseA) * 215, vy: Math.sin(baseA) * 215, dmg: e.dmg, t: 0 });
                         if (state.enemies.length < 26) state.spawns.push({ x: e.x + ri(-45, 45), y: e.y + ri(-45, 45), kind: 'sub', t: 0.7 });
+                    } else if (e.elite && e.eliteKind === 'barrage') {
+                        e.cd = 1.45;
+                        for (let k = -1; k <= 1; k++) {
+                            const a = baseA + k * 0.26;
+                            state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(a) * 235, vy: Math.sin(a) * 235, dmg: e.dmg, t: 0 });
+                        }
                     } else {
-                        e.cd = Math.max(1.4, 2.2 - selDanger * 0.12);
-                        state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(baseA) * 220, vy: Math.sin(baseA) * 220, dmg: e.dmg, t: 0 });
+                        e.cd = Math.max(1.25, 1.85 - selDanger * 0.12);
+                        state.eProjs.push({ x: e.x, y: e.y, vx: Math.cos(baseA) * 230, vy: Math.sin(baseA) * 230, dmg: e.dmg, t: 0 });
                     }
                 }
             }
@@ -1714,12 +1824,20 @@
         }
     }
 
-    function hitEnemy(e, dmg, crit, kb, ang) {
-        e.hp -= dmg; e.flash = 0.09;
-        if (coop.active && !coop.isHost && e.eid) coopPub({ type: 'hit', eid: e.eid, dmg, crit });
-        if (kb && !e.boss) { e.vx += Math.cos(ang) * kb; e.vy += Math.sin(ang) * kb; }
+    function hitEnemy(e, dmg, crit, kb, ang, trueDmg) {
+        let finalDmg = dmg;
+        if (e.boss && e.shieldActive && !trueDmg) {
+            finalDmg = Math.max(1, Math.round(dmg * 0.18));
+        }
+        e.hp -= finalDmg; e.flash = 0.09;
+        if (coop.active && !coop.isHost && e.eid) coopPub({ type: 'hit', eid: e.eid, dmg: finalDmg, crit });
+        if (kb && !e.boss) {
+            const kbMul = e.elite ? 0.3 : 1;
+            e.vx += Math.cos(ang) * kb * kbMul; e.vy += Math.sin(ang) * kb * kbMul;
+        }
         if (crit) state.shake = Math.max(state.shake || 0, 2.4);
-        state.effects.push({ kind: 'text', x: e.x + ri(-8, 8), y: e.y - e.r, text: crit ? `💥${dmg}` : `${dmg}`, color: crit ? '#ffe500' : '#fff', life: 0.45, max: 0.45 });
+        const tag = (e.boss && e.shieldActive && !trueDmg) ? `🛡️${finalDmg}` : (crit ? `💥${finalDmg}` : `${finalDmg}`);
+        state.effects.push({ kind: 'text', x: e.x + ri(-8, 8), y: e.y - e.r, text: tag, color: (e.boss && e.shieldActive && !trueDmg) ? '#94a3b8' : (crit ? '#ffe500' : '#fff'), life: 0.45, max: 0.45 });
     }
 
     function hurtPlayer(rawDmg) {
@@ -2003,85 +2121,178 @@
         beginWave(state.wave + 1);
     });
 
-    // VISUAL SVG MATH QUIZ MODAL (Đồ thị sin/parabol, Hình học, Tọa độ Oxy & Phản xạ Toán!)
-    function openMathQuiz(title, cb, mode) {
+    // VISUAL SVG & TIMED HARD BOSS MATH QUIZ MODAL!
+    let quizCountdownId = null;
+    function openMathQuiz(title, cb, mode, timeLimitSec) {
+        if (quizCountdownId) { clearInterval(quizCountdownId); quizCountdownId = null; }
         const prevPaused = state.paused;
         state.paused = true;
-        const q = (mode === 'geometry' && window.MWQuiz && MWQuiz.generateGeometry)
+        let finished = false;
+        const q = (mode === 'boss' && window.MWQuiz)
+            ? MWQuiz.generate({ visual: false, difficulty: 'boss' })
+            : (mode === 'geometry' && window.MWQuiz && MWQuiz.generateGeometry)
             ? MWQuiz.generateGeometry()
-            : (window.MWQuiz && Math.random() < 0.78) ? MWQuiz.generate({ visual: true }) : genVisualQuestion();
+            : (window.MWQuiz && Math.random() < 0.85) ? MWQuiz.generate({ visual: true }) : genVisualQuestion();
         $('mathTitle').textContent = title;
+        $('mathTitle').style.color = mode === 'boss' ? '#ffe500' : 'var(--cyan)';
         $('mathQ').textContent = q.q;
         const visEl = $('mathQVis');
         const qVis = q.qHtml || q.svg || '';
         if (qVis) { visEl.innerHTML = qVis; visEl.style.display = 'flex'; }
         else { visEl.innerHTML = ''; visEl.style.display = 'none'; }
 
+        const tWrap = $('mathTimerWrap'), tFill = $('mathTimerFill'), tTxt = $('mathTimerTxt');
+        const finishQuiz = (isOk) => {
+            if (finished) return;
+            finished = true;
+            if (quizCountdownId) { clearInterval(quizCountdownId); quizCountdownId = null; }
+            if (tWrap) tWrap.style.display = 'none';
+            if (tTxt) tTxt.style.display = 'none';
+            setTimeout(() => {
+                $('mathOv').classList.remove('show');
+                state.paused = prevPaused;
+                cb(isOk);
+            }, 520);
+        };
+
         const box = $('mathOpts'); box.innerHTML = '';
         q.opts.forEach((opt, idx) => {
             const isObj = opt && typeof opt === 'object';
-            const isOk = isObj ? !!opt.ok : (idx === q.ansIdx || opt === q.ans);
+            const isOk = isObj ? !!opt.ok : (idx === q.ansIdx || String(opt) === String(q.ans));
             const b = document.createElement('button');
             b.className = 'math-opt';
             if (isObj && opt.html) b.innerHTML = opt.html;
             else b.textContent = isObj ? opt.text : String(opt);
             b.addEventListener('click', () => {
+                if (finished) return;
                 box.querySelectorAll('button').forEach(x => x.disabled = true);
                 b.classList.add(isOk ? 'ok' : 'bad');
                 if (!isOk) {
-                    const idxOk = q.opts.findIndex((x, k) => (x && typeof x === 'object') ? !!x.ok : (k === q.ansIdx || x === q.ans));
+                    const idxOk = q.opts.findIndex((x, k) => (x && typeof x === 'object') ? !!x.ok : (k === q.ansIdx || String(x) === String(q.ans)));
                     if (idxOk >= 0 && box.children[idxOk]) box.children[idxOk].classList.add('ok');
                 }
                 if (isOk) {
                     state.solved++;
-                    state.combo = (state.combo || 0) + 3; state.comboT = 3.5;
+                    state.combo = (state.combo || 0) + (mode === 'boss' ? 5 : 3); state.comboT = 4.0;
                     if (window._dqBump) window._dqBump('solved', 1);
                     beep(920, 0.08, 'sine', 0.08); setTimeout(() => beep(1240, 0.1, 'triangle', 0.07), 70);
                 } else beep(200, 0.16, 'sawtooth', 0.08);
-                setTimeout(() => {
-                    $('mathOv').classList.remove('show');
-                    state.paused = prevPaused;
-                    cb(isOk);
-                }, 520);
+                finishQuiz(isOk);
             });
             box.appendChild(b);
         });
+
+        if (timeLimitSec && timeLimitSec > 0 && tWrap && tFill && tTxt) {
+            let rem = timeLimitSec;
+            tWrap.style.display = 'block';
+            tTxt.style.display = 'block';
+            tFill.style.width = '100%';
+            tTxt.textContent = `⏱️ ${rem.toFixed(1)}s — Giải nhanh để phá khiên!`;
+            const t0 = performance.now();
+            quizCountdownId = setInterval(() => {
+                const elap = (performance.now() - t0) / 1000;
+                rem = Math.max(0, timeLimitSec - elap);
+                tFill.style.width = `${(rem / timeLimitSec) * 100}%`;
+                tTxt.textContent = `⏱️ ${rem.toFixed(1)}s — Giải nhanh để phá khiên!`;
+                if (rem <= 0 && !finished) {
+                    box.querySelectorAll('button').forEach(x => x.disabled = true);
+                    beep(160, 0.22, 'sawtooth', 0.1);
+                    finishQuiz(false);
+                }
+            }, 60);
+        } else {
+            if (tWrap) tWrap.style.display = 'none';
+            if (tTxt) tTxt.style.display = 'none';
+        }
         $('mathOv').classList.add('show');
     }
 
+    // Boss Shield Break Button Handler!
+    $('bossShieldBtn').addEventListener('click', () => {
+        if (state.phase !== 'wave' || state.paused) return;
+        const boss = state.enemies.find(e => e.boss && e.hp > 0 && e.shieldActive && (e.shieldRetryCd || 0) <= 0);
+        if (!boss) return;
+        openMathQuiz(`🛡️ PHÁ KHIÊN ${boss.bName || 'BOSS'} (TOÁN KHÓ!)`, ok => {
+            if (!boss || boss.hp <= 0) return;
+            if (ok) {
+                boss.shieldActive = false;
+                boss.stunT = 2.5;
+                const burst = Math.round(boss.maxHp * 0.22);
+                hitEnemy(boss, burst, true, 0, 0, true);
+                state.p.mat += 65;
+                state.p.hp = Math.min(state.p.maxHp, state.p.hp + 25);
+                state.overdrive = Math.max(state.overdrive || 0, 6.0);
+                state.shake = 8;
+                state.effects.push({ kind: 'ring', x: boss.x, y: boss.y, r: 170, color: '#ffe500', life: 0.6, max: 0.6 });
+                showToast(`💥 VỠ KHIÊN BOSS! Gây ${burst} dame chuẩn + Choáng 2.5s + 65🪙!`);
+            } else {
+                const heal = Math.round(boss.maxHp * 0.10);
+                boss.hp = Math.min(boss.maxHp, boss.hp + heal);
+                boss.shieldRetryCd = 4.5;
+                for (let k = 0; k < 12; k++) {
+                    const a = (k / 12) * Math.PI * 2;
+                    state.eProjs.push({ x: boss.x, y: boss.y, vx: Math.cos(a) * 255, vy: Math.sin(a) * 255, dmg: boss.dmg, t: 0 });
+                }
+                state.shake = 6;
+                showToast(`❌ PHÁ KHIÊN THẤT BẠI! Boss hồi +${heal} HP & xả 12 đạn! (Thử lại sau 4.5s)`);
+            }
+        }, 'boss', 7.5);
+    });
+
     function endRun(victory) {
+        if (state.phase === 'end') return;
         state.phase = 'end';
-        $('endTitle').textContent = victory ? '🏆 PHÁ ĐẢO MATHTATO!' : '💀 HẾT MÁU!';
-        $('endTitle').style.color = victory ? '#ffe500' : '#ff2d78';
-        $('endSub').textContent = victory
-            ? `Xuất sắc! Bạn đã sống sót qua toàn bộ 20 Đợt quái Toán học!`
-            : `Bạn đã trụ tới Đợt ${state.wave} / 20!`;
-        $('endStats').innerHTML = `
-            <span class="st-chip">🌊 Đợt ${state.wave}</span>
-            <span class="st-chip">💀 Hạ ${state.kills} quái</span>
-            <span class="st-chip">⭐ Cấp ${state.p.lv}</span>
-            <span class="st-chip">🧠 Giải ${state.solved} câu</span>
-        `;
-        if (window.MWAuth) {
-            // Skill-Based RP Formula (hard & rewarding!):
-            // Waves 1-4 = +4 RP/wave, Waves 5-9 (past Boss Ω) = +15 RP/wave, Waves 10-19 = +26 RP/wave, Endless 20+ = +42 RP/wave!
-            const w = state.wave || 1;
-            const waveRp = Math.min(w, 4) * 4
-                + Math.max(0, Math.min(w, 9) - 4) * 15
-                + Math.max(0, Math.min(w, 19) - 9) * 26
-                + Math.max(0, w - 19) * 42;
-            const rpGain = waveRp + (state.solved || 0) * 6;
-            const coins = Math.round(w * 14 + (state.solved || 0) * 8 + (w >= 20 ? 150 : 0));
-            MWAuth.recordActivity({
-                icon: w >= 20 ? '🏆' : (coop.active ? '🤝' : '🥔'),
-                text: `${coop.active ? 'Co-op ' : ''}MathTato: Đợt ${w} (+${rpGain} RP)`,
-                xp: w * 15 + (state.solved || 0) * 8,
-                rp: rpGain,
-                coins,
-                statsDelta: { arenaSolved: state.solved }
-            });
+        try { if (window.MWBgm) MWBgm.stop(); } catch (e) {}
+        if (quizCountdownId) { clearInterval(quizCountdownId); quizCountdownId = null; }
+        $('mathOv').classList.remove('show');
+        $('shopOv').classList.remove('show');
+        $('levelOv').classList.remove('show');
+        if (coop.active && coop.isHost) {
+            coopPub({ type: 'coop_end', victory: !!victory });
+            setTimeout(() => coopPub({ type: 'coop_end', victory: !!victory }), 450);
+            setTimeout(() => coopPub({ type: 'coop_end', victory: !!victory }), 1000);
+        }
+
+        try {
+            $('endTitle').textContent = victory ? '🏆 PHÁ ĐẢO MATHTATO!' : '💀 HẾT MÁU!';
+            $('endTitle').style.color = victory ? '#ffe500' : '#ff2d78';
+            $('endSub').textContent = victory
+                ? `Xuất sắc! Bạn đã sống sót qua toàn bộ 20 Đợt quái Toán học!`
+                : `Bạn đã trụ tới Đợt ${state.wave || 1} / 20!`;
+            $('endStats').innerHTML = `
+                <span class="st-chip">🌊 Đợt ${state.wave || 1}</span>
+                <span class="st-chip">💀 Hạ ${state.kills || 0} quái</span>
+                <span class="st-chip">⭐ Cấp ${state.p ? state.p.lv : 1}</span>
+                <span class="st-chip">🧠 Giải ${state.solved || 0} câu</span>
+            `;
+            $('retryBtn').textContent = (coop.active && coop.isHost) ? '🔄 CHƠI LẠI CẢ PHÒNG' : '🔄 CHƠI LẠI NGAY';
+            $('leaveEndBtn').textContent = coop.active ? '🚪 RỜI PHÒNG CO-OP' : '🚪 VỀ SẢNH GAME';
+        } catch (err) {
+            console.error('[MathTato endRun UI guard]', err);
         }
         $('endOv').classList.add('show');
+
+        try {
+            if (window.MWAuth) {
+                const w = state.wave || 1;
+                const waveRp = Math.min(w, 4) * 4
+                    + Math.max(0, Math.min(w, 9) - 4) * 15
+                    + Math.max(0, Math.min(w, 19) - 9) * 26
+                    + Math.max(0, w - 19) * 42;
+                const rpGain = waveRp + (state.solved || 0) * 6;
+                const coins = Math.round(w * 14 + (state.solved || 0) * 8 + (w >= 20 ? 150 : 0));
+                MWAuth.recordActivity({
+                    icon: w >= 20 ? '🏆' : (coop.active ? '🤝' : '🥔'),
+                    text: `${coop.active ? 'Co-op ' : ''}MathTato: Đợt ${w} (+${rpGain} RP)`,
+                    xp: w * 15 + (state.solved || 0) * 8,
+                    rp: rpGain,
+                    coins,
+                    statsDelta: { arenaSolved: state.solved }
+                });
+            }
+        } catch (err) {
+            console.error('[MathTato MWAuth guard]', err);
+        }
     }
 
     // 📸 GENERATE SHAREABLE ACHIEVEMENT POSTER PNG (720x440)!
@@ -2159,8 +2370,35 @@
         showToast(state.paused ? '⏸ Đã tạm dừng' : '▶ Tiếp tục chiến!');
     }
     $('pauseBtn').addEventListener('click', togglePause);
+    $('exitRunBtn').addEventListener('click', () => {
+        if (state.phase === 'start') return;
+        if (!confirm('Thoát trận hiện tại và quay về sảnh MathTato?')) return;
+        try { if (window.MWBgm) MWBgm.stop(); } catch (e) {}
+        if (quizCountdownId) { clearInterval(quizCountdownId); quizCountdownId = null; }
+        state.phase = 'start';
+        coopDisconnect();
+        ['mathOv', 'shopOv', 'levelOv', 'endOv'].forEach(id => $(id).classList.remove('show'));
+        $('startOv').classList.add('show');
+        renderDailyQuests();
+    });
     $('playBtn').addEventListener('click', () => startNewRun(false));
-    $('retryBtn').addEventListener('click', () => { $('endOv').classList.remove('show'); $('startOv').classList.add('show'); renderDailyQuests(); });
+    $('retryBtn').addEventListener('click', () => {
+        $('endOv').classList.remove('show');
+        if (coop.active && coop.isHost) {
+            coopPub({ type: 'coop_restart' });
+            setTimeout(() => coopPub({ type: 'coop_restart' }), 350);
+            startNewRun(true);
+        } else {
+            startNewRun(false);
+        }
+    });
+    $('leaveEndBtn').addEventListener('click', () => {
+        $('endOv').classList.remove('show');
+        state.phase = 'start';
+        coopDisconnect();
+        $('startOv').classList.add('show');
+        renderDailyQuests();
+    });
 
     // ================== 60FPS RENDERER (SPRITE CACHE + CAMERA FOLLOW) ==================
     const spriteCache = new Map();
@@ -2316,12 +2554,32 @@
             }
         });
 
-        // Enemies
+        // Enemies (including Elite glowing double-ring & Boss Invulnerable Math Shield!)
+        const _nowE = performance.now() / 1000;
         state.enemies.forEach(e => {
-            ctx.fillStyle = e.flash > 0 ? '#ffffff' : '#111827';
-            ctx.strokeStyle = e.color; ctx.lineWidth = e.boss ? 4 : 2.5;
+            if (e.elite) {
+                ctx.strokeStyle = '#ff2d78'; ctx.lineWidth = 2; ctx.globalAlpha = 0.72;
+                ctx.beginPath(); ctx.arc(e.x, e.y, e.r + 5 + Math.sin(_nowE * 8) * 1.5, 0, Math.PI * 2); ctx.stroke();
+                ctx.globalAlpha = 1;
+            }
+            if (e.boss && e.shieldActive) {
+                ctx.save();
+                ctx.translate(e.x, e.y);
+                ctx.rotate(_nowE * 2.5);
+                ctx.strokeStyle = '#ffe500'; ctx.lineWidth = 4; ctx.setLineDash([12, 6]);
+                ctx.beginPath(); ctx.arc(0, 0, e.r + 11, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = 'rgba(255,229,0,0.14)';
+                ctx.beginPath(); ctx.arc(0, 0, e.r + 11, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+            ctx.fillStyle = e.flash > 0 ? '#ffffff' : (e.boss && e.enraged ? '#2b0a18' : '#111827');
+            ctx.strokeStyle = (e.boss && e.shieldActive) ? '#ffe500' : e.color; ctx.lineWidth = e.boss ? 4.5 : (e.elite ? 3.2 : 2.5);
             ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            drawGlyph(e.sym, Math.round(e.r * 1.05), e.flash > 0 ? '#000000' : e.color, e.x, e.y);
+            const gSize = e.sym && e.sym.length > 2 ? Math.round(e.r * 0.56) : Math.round(e.r * 1.05);
+            drawGlyph(e.sym, gSize, e.flash > 0 ? '#000000' : e.color, e.x, e.y);
+            if (e.elite) drawGlyph('★', 11, '#ffe500', e.x + e.r * 0.7, e.y - e.r * 0.7);
+            if (e.boss && e.stunT > 0) drawGlyph('💫', 16, '#ffe500', e.x, e.y - e.r - 16);
             if (e.hp < e.maxHp) {
                 const bw = e.r * 2.1;
                 ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(e.x - bw / 2, e.y - e.r - 8, bw, 4);
@@ -2629,16 +2887,34 @@
             skHud.style.display = 'none';
         }
 
-        // Boss HP Bar
+        // Boss HP Bar + Shield Challenge Button
         const boss = state.enemies.find(e => e.boss && e.hp > 0);
         const bWrap = $('bossBarWrap');
+        const sBtn = $('bossShieldBtn');
         if (boss && bWrap) {
             bWrap.style.display = 'block';
-            $('bossName').textContent = `👑 BOSS ĐỢT ${state.wave} (${boss.sym})`;
+            const tag = boss.shieldActive ? '🛡️ KHIÊN -82%' : (boss.enraged ? '🔥 CUỒNG NỘ' : '');
+            $('bossName').textContent = `👑 ${boss.bName || ('BOSS ĐỢT ' + state.wave)} ${tag}`;
             $('bossHpTxt').textContent = `${Math.max(0, Math.ceil(boss.hp))}/${boss.maxHp}`;
             $('bossHpFill').style.width = Math.max(0, (boss.hp / boss.maxHp) * 100) + '%';
+            $('bossHpFill').style.background = boss.shieldActive
+                ? 'linear-gradient(90deg,#ffe500,#f59e0b)'
+                : 'linear-gradient(90deg,#ff2d78,#ffe500)';
+            if (sBtn) {
+                if (boss.shieldActive) {
+                    sBtn.style.display = 'block';
+                    const cd = Math.ceil(boss.shieldRetryCd || 0);
+                    sBtn.disabled = cd > 0;
+                    sBtn.textContent = cd > 0
+                        ? `⏳ CHỜ ${cd}s ĐỂ PHÁ KHIÊN LẠI...`
+                        : '⚡ PHÁ KHIÊN BOSS (GIẢI TOÁN KHÓ · 7.5s · Phím E)';
+                } else {
+                    sBtn.style.display = 'none';
+                }
+            }
         } else if (bWrap) {
             bWrap.style.display = 'none';
+            if (sBtn) sBtn.style.display = 'none';
         }
 
         // Combo Pill
@@ -2705,7 +2981,7 @@
                 if (window.MWAuth) {
                     const u = MWAuth.get();
                     u.coins = (u.coins || 0) + def.reward;
-                    MWAuth.recordActivity('🎯', `Nhiệm vụ ngày: ${def.label}`, 30, 0);
+                    MWAuth.recordActivity({ icon: '🎯', text: `Nhiệm vụ ngày: ${def.label}`, xp: 30, coins: 0 });
                 }
                 showToast(`🎉 Đã nhận +${def.reward}🪙 vào tài khoản!`);
                 renderDailyQuests();

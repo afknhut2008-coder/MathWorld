@@ -355,7 +355,7 @@
         saveLocal();
         notify();
         pushCloud();
-        return { prev, next, promoted: next.id !== prev.id && next.minRp > prev.minRp };
+        const nextCompat = { ...next, icon: next.ico }; return { prev, next: nextCompat, after: nextCompat, promoted: next.id !== prev.id && next.minRp > prev.minRp };
     }
 
     // ================== CLEAN MODAL UI ==================
