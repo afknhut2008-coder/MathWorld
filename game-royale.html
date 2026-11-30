@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="mathtato-data.js"></script>
-    <script src="skins.js?v=20261201c"></script>
+    <script src="skins.js?v=20261201d"></script>
     <script src="math-quiz.js?v=20261201"></script>
     <script src="auth.js?v=20261201c"></script>
     <style>
@@ -306,7 +306,7 @@
 
         <div class="hud-top">
             <div class="hud-group">
-                <span class="hpill pink">❤️ <b id="hudHp">150</b>/<span id="hudMaxHp">150</span></span>
+                <span class="hpill pink">❤️ <b id="hudHp">340</b>/<span id="hudMaxHp">340</span></span>
                 <span class="hpill gold">🪙 <b id="hudGold">20</b></span>
                 <span class="hpill cyan">⚔️ <b id="hudKills">0</b></span>
             </div>
@@ -775,7 +775,7 @@
                 slot: pl.slot, name: pl.name, color: PLAYER_COLS[pl.slot], skin: pl.skin || { set: 'doremon' },
                 isBot: !!pl.isBot, alive: true, elimOrder: 0,
                 x: sp[0], y: sp[1], vx: 0, vy: 0, ang: 0, mv: 0,
-                hp: 165 + Math.round(((pl.skin && pl.skin.lv ? pl.skin.lv : 1) - 1) * 5), maxHp: 165 + Math.round(((pl.skin && pl.skin.lv ? pl.skin.lv : 1) - 1) * 5), shield: 0, gold: 25, kills: 0, dmgDealt: 0,
+                hp: 340 + Math.round(((pl.skin && pl.skin.lv ? pl.skin.lv : 1) - 1) * 18), maxHp: 340 + Math.round(((pl.skin && pl.skin.lv ? pl.skin.lv : 1) - 1) * 18), shield: 0, gold: 25, kills: 0, dmgDealt: 0,
                 dashCd: 0, invuln: 0, skillCd: 0, furyT: 0, slowT: 0, inBush: false,
                 inp: { dx: 0, dy: 0 }, botAiT: 0,
                 weapons: [
@@ -876,8 +876,8 @@
                 sim.projs.push({ owner: f.slot, kind: pKind, x: f.x, y: f.y, ang: a, spd: 370, dmg: 26, col, t: 0, maxT: 1.35, phase: k });
             }
         } else if (sk.type === 'shield_heal') {
-            f.shield = Math.min(100, f.shield + 65);
-            f.hp = Math.min(f.maxHp, f.hp + 40);
+            f.shield = Math.min(180, f.shield + 100);
+            f.hp = Math.min(f.maxHp, f.hp + 80);
         } else if (sk.type === 'frost_nova') {
             sim.fighters.forEach(o => {
                 if (o !== f && o.alive && Math.hypot(o.x - f.x, o.y - f.y) < 220) {
@@ -1041,16 +1041,17 @@
             // Check stealth bush
             f.inBush = BUSHES.some(b => Math.hypot(f.x - b.x, f.y - b.y) < b.r - 8);
 
-            // Storm damage outside safe circle
+            // Storm damage outside safe circle (scaled for boosted Royale HP)
             if (Math.hypot(f.x - WORLD_W / 2, f.y - WORLD_H / 2) > sim.stormR) {
-                damageFighter(null, f, 16 * dt);
+                damageFighter(null, f, (sim.time > 200 ? 32 : 22) * dt);
             }
 
             // Pick up Airdrop ∞
             if (sim.airdrop && sim.airdrop.dropT <= 0 && Math.hypot(f.x - sim.airdrop.x, f.y - sim.airdrop.y) < 38) {
                 sim.airdrop = null; sim.airdropT = 55;
                 if (f.weapons[0] && f.weapons[0].tier < 4) f.weapons[0].tier++;
-                f.shield = Math.min(110, f.shield + 80);
+                f.shield = Math.min(200, f.shield + 130);
+                f.hp = Math.min(f.maxHp, f.hp + 60);
                 f.furyT = Math.max(f.furyT, 12);
                 f.gold += 35;
                 const m = `👑 ${f.name} chiếm được HÒM THÍNH VÔ CỰC ∞ (Nâng VK + Khiên + Cuồng Nộ)!`;
@@ -1066,7 +1067,7 @@
                         openChestQuiz();
                     } else {
                         f.gold += 30;
-                        f.hp = Math.min(f.maxHp, f.hp + 25);
+                        f.hp = Math.min(f.maxHp, f.hp + 60);
                     }
                 }
             }
@@ -1203,7 +1204,7 @@
             pt: Math.round(sim.peaceT * 10) / 10,
             sr: Math.round(sim.stormR),
             ad: sim.airdrop ? [Math.round(sim.airdrop.x), Math.round(sim.airdrop.y), Math.round(sim.airdrop.dropT * 10) / 10] : null,
-            f: sim.fighters.map(f => [f.slot, f.name, f.color, f.skin?.set || 'doremon', f.alive ? 1 : 0, Math.round(f.x), Math.round(f.y), Math.round(f.ang * 100) / 100, f.mv, Math.round(f.hp), f.maxHp, Math.round(f.shield), Math.floor(f.gold), f.kills, Math.ceil(f.dashCd), Math.ceil(f.skillCd), f.inBush ? 1 : 0, f.weapons[0]?.tier || 1, f.weapons.length]),
+            f: sim.fighters.map(f => [f.slot, f.name, f.color, f.skin?.set || 'doremon', f.alive ? 1 : 0, Math.round(f.x), Math.round(f.y), Math.round(f.ang * 100) / 100, f.mv, Math.round(f.hp), f.maxHp, Math.round(f.shield), Math.floor(f.gold), f.kills, Math.ceil(f.dashCd), Math.ceil(f.skillCd), f.inBush ? 1 : 0, f.weapons[0]?.tier || 1, f.weapons.length, f.skin?.lv || 1]),
             m: sim.mobs.map(m => [m.sym, m.col, m.r, Math.round(m.x), Math.round(m.y), Math.round(m.hp), m.maxHp]),
             c: sim.chests.map(c => [Math.round(c.x), Math.round(c.y)]),
             p: sim.projs.map(p => [p.kind, Math.round(p.x), Math.round(p.y), Math.round(p.ang * 100) / 100, p.col]),
@@ -1218,7 +1219,7 @@
         sim.fighters = s.f.map(a => {
             const old = prev.get(a[0]);
             return {
-                slot: a[0], name: a[1], color: a[2], skin: { set: a[3] }, alive: !!a[4],
+                slot: a[0], name: a[1], color: a[2], skin: { set: a[3], lv: a[19] || 1 }, alive: !!a[4],
                 x: old ? old.x : a[5], y: old ? old.y : a[6], tx: a[5], ty: a[6],
                 ang: a[7], mv: a[8], hp: a[9], maxHp: a[10], shield: a[11], gold: a[12], kills: a[13],
                 dashCd: a[14], skillCd: a[15], inBush: !!a[16], sigTier: a[17], wpCount: a[18]
@@ -1379,6 +1380,13 @@
 
             if (window.MWSkins && MWSkins.drawCharacter) {
                 MWSkins.drawCharacter(ctx, f.x, f.y, 20, f.skin, nowSec, !!f.mv, f.ang);
+                if (MWSkins.drawWeaponSkin) {
+                    const sigMeta = getSigWeaponForSkin(f.skin);
+                    const sigTier = isHost ? (f.weapons && f.weapons[0] ? f.weapons[0].tier : 1) : (f.sigTier || 1);
+                    const sigAng = (isHost && f.weapons && f.weapons[0]) ? (f.weapons[0].ang || f.ang || 0) : (f.ang || 0);
+                    const oa = nowSec * 1.4 + f.slot;
+                    MWSkins.drawWeaponSkin(ctx, f.x + Math.cos(oa) * 34, f.y + Math.sin(oa) * 34, sigMeta, sigTier, sigAng, nowSec, f.slot);
+                }
             } else {
                 ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, 18, 0, Math.PI * 2); ctx.fill();
             }

@@ -6,7 +6,7 @@
     <title>🎭 MathWorld — Kho Nhân Vật &amp; Lò Đập Cấp 1–10</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-    <script src="skins.js?v=20261201c"></script>
+    <script src="skins.js?v=20261201d"></script>
     <script src="auth.js?v=20261201c"></script>
     <style>
         :root {
@@ -504,16 +504,13 @@
             skillDemoProg += 0.022;
             if (skillDemoProg >= 1) skillDemoProg = 0;
         }
-        const orbList = wp ? [wp.ico, wp.ico, showLv >= 5 ? '✨' : '⚡', showLv >= 8 ? '🔥' : '⭐'] : ['🗡️', '⚡', '✨', '🔥'];
-        orbList.forEach((ico, i) => {
-            const a = t * (1.15 + showLv * 0.08) + i * (Math.PI / 2);
-            const wx = 120 + Math.cos(a) * 74, wy = 114 + Math.sin(a) * 48;
-            ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.sin(t * 3 + i) * 0.25);
-            ctx.font = (i < 2 && wp) ? '25px sans-serif' : '18px sans-serif';
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText(ico, 0, 0);
-            ctx.restore();
-        });
+        if (wp && MWSkins.drawWeaponSkin) {
+            for (let i = 0; i < 2; i++) {
+                const a = t * (1.15 + showLv * 0.06) + i * Math.PI;
+                const wx = 120 + Math.cos(a) * 78, wy = 116 + Math.sin(a) * 46;
+                MWSkins.drawWeaponSkin(ctx, wx, wy, wp, wp.startTier || 1, a + Math.PI / 2, t, i);
+            }
+        }
         MWSkins.drawCharacter(ctx, 120, 122, 37, pvSkin, { time: t, moving: true, rankId: rk, charLv: showLv });
 
         if ($('forgeModal').classList.contains('open')) {

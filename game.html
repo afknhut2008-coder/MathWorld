@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js?v=20261201c"></script>
+    <script src="skins.js?v=20261201d"></script>
     <script src="auth.js?v=20261201c"></script>
     <script src="math-quiz.js?v=20261201"></script>
     <script src="mathtato-data.js"></script>
@@ -467,10 +467,10 @@
 
     // 4 BROTATO MATH CHARACTERS
     const CHARS = [
-        { id: 'pi',  sym: 'π',   name: 'Chiến Binh π',  color: '#00ff9d', hp: 120, armor: 3, dmgPct: 0,  spdPct: 0,  atkPct: 0,  crit: 5,  pickup: 90,  mat: 20, weapons: ['ruler', 'pi_shield'], desc: '120 HP · +3 Giáp · Thước Laser + Khiên π' },
-        { id: 'sin', sym: 'sin', name: 'Xạ Thủ sin(x)', color: '#00f2ff', hp: 90,  armor: 0, dmgPct: 5,  spdPct: 5,  atkPct: 18, crit: 12, pickup: 95,  mat: 20, weapons: ['sin_gun', 'compass'], desc: '+18% Tốc bắn · +12% Crit · Súng sin + Compa' },
-        { id: 'int', sym: '∫',   name: 'Pháp Sư ∫',     color: '#bf5fff', hp: 95,  armor: 0, dmgPct: 20, spdPct: 0,  atkPct: 5,  crit: 6,  pickup: 125, mat: 25, weapons: ['integral_staff', 'deriv_coil'], desc: '+20% Sát thương · Trượng ∫ + Cuộn Sét d/dx' },
-        { id: 'inf', sym: '∞',   name: 'Đa Năng ∞',     color: '#ffe500', hp: 100, armor: 1, dmgPct: 5,  spdPct: 12, atkPct: 8,  crit: 8,  pickup: 115, mat: 45, weapons: ['quad_smg', 'sigma_hammer'], desc: '+12% Tốc chạy · +45🪙 · Liên thanh x² + Búa Σ' }
+        { id: 'pi',  sym: 'π',   name: 'Chiến Binh π',  color: '#00ff9d', hp: 120, armor: 3, dmgPct: 0,  spdPct: 0,  atkPct: 0,  crit: 5,  pickup: 90,  mat: 20, weapons: ['ruler'], desc: '120 HP · +3 Giáp · Khởi đầu: Vũ khí độc quyền' },
+        { id: 'sin', sym: 'sin', name: 'Xạ Thủ sin(x)', color: '#00f2ff', hp: 90,  armor: 0, dmgPct: 5,  spdPct: 5,  atkPct: 18, crit: 12, pickup: 95,  mat: 20, weapons: ['sin_gun'], desc: '+18% Tốc bắn · +12% Crit · Vũ khí độc quyền' },
+        { id: 'int', sym: '∫',   name: 'Pháp Sư ∫',     color: '#bf5fff', hp: 95,  armor: 0, dmgPct: 20, spdPct: 0,  atkPct: 5,  crit: 6,  pickup: 125, mat: 25, weapons: ['integral_staff'], desc: '+20% Sát thương · +125 Tầm hút · Vũ khí độc quyền' },
+        { id: 'inf', sym: '∞',   name: 'Đa Năng ∞',     color: '#ffe500', hp: 100, armor: 1, dmgPct: 5,  spdPct: 12, atkPct: 8,  crit: 8,  pickup: 115, mat: 45, weapons: ['quad_smg'], desc: '+12% Tốc chạy · +45🪙 · Vũ khí độc quyền' }
     ];
 
     // Load 40 Weapons, 5 Synergies, 12 Items & Visual SVG Quiz from mathtato-data.js
@@ -880,7 +880,9 @@
                         cdMax: spec[4] || 0.9,
                         ang: prev ? prev.ang : (spec[5] || 0),
                         cd: prev ? prev.cd : (idx * 0.15),
-                        thrust: prev ? prev.thrust : 0
+                        thrust: prev ? prev.thrust : 0,
+                        id: spec[6] || '',
+                        tag: spec[7] || 'alg'
                     };
                 });
             }
@@ -1002,13 +1004,12 @@
                 synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
                 lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
                 weapons: (() => {
-                    const baseIds = [...c.weapons];
                     const sigWp = window.MWSkins && MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(mySkin, myCharLv) : null;
                     if (sigWp) {
                         WEAPONS[sigWp.id] = sigWp;
-                        baseIds[0] = sigWp.id;
+                        return [{ id: sigWp.id, tier: sigWp.startTier || 1, cd: 0, ang: 0, thrust: 0 }];
                     }
-                    return baseIds.map((id, idx) => ({ id, tier: (idx === 0 && sigWp) ? (sigWp.startTier || 1) : 1, cd: 0, ang: 0, thrust: 0 }));
+                    return [{ id: c.weapons[0], tier: 1, cd: 0, ang: 0, thrust: 0 }];
                 })()
             },
             spawns: [],   // warning X markers before enemy spawns
@@ -1242,7 +1243,7 @@
                 coop.netAcc = 0;
                 const ws = p.weapons.map(w => {
                     const def = WEAPONS[w.id] || {};
-                    return [def.ico || '🗡️', w.tier, def.kind || 'ranged', def.range || 220, Math.round((def.cd || 0.9) * 100) / 100, Math.round((w.ang || 0) * 100) / 100];
+                    return [def.ico || '🗡️', w.tier, def.kind || 'ranged', def.range || 220, Math.round((def.cd || 0.9) * 100) / 100, Math.round((w.ang || 0) * 100) / 100, w.id || '', def.tag || 'alg'];
                 });
                 const fx = coop.fxBuf.length ? coop.fxBuf.splice(0, 18) : undefined;
                 coopPub({
@@ -2674,73 +2675,15 @@
             }
         });
 
-        // Helper: Weapon Tier 1 -> 4 Skin Evolution Renderer (Exclusive Character Skins + Math-Shaped Secondary Weapons!)
+        // Helper: Weapon Tier 1 -> 4 Skin Evolution Renderer (Fixed sleek proportions — swaps true weapon skin per tier!)
         function drawWeaponTierSkin(tx, ty, ico, tier, ang, idx, meta) {
-            const tCol = TIER_COLORS[Math.min(3, Math.max(0, (tier || 1) - 1))] || '#e2e8f0';
-            const isEx = !!(meta && meta.exclusive);
+            if (window.MWSkins && MWSkins.drawWeaponSkin) {
+                MWSkins.drawWeaponSkin(ctx, tx, ty, meta || { ico, kind: 'ranged', tag: 'alg' }, tier || 1, ang || 0, nowSec, idx || 0);
+                return;
+            }
             ctx.save();
             ctx.translate(tx, ty);
-            // Tiny ground shadow
-            ctx.fillStyle = 'rgba(0,0,0,0.3)';
-            ctx.beginPath(); ctx.ellipse(0, 13, 8 + tier, 3, 0, 0, Math.PI * 2); ctx.fill();
-
-            // Tier Skin Evolution Visuals! (Exclusive weapons get extra-dramatic Skins per tier!)
-            if (tier === 2) {
-                ctx.fillStyle = tCol; ctx.globalAlpha = isEx ? 0.3 : 0.22;
-                ctx.beginPath(); ctx.arc(0, 0, isEx ? 16 : 14, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 0.92;
-                const sa = nowSec * 4 + idx;
-                ctx.beginPath(); ctx.arc(Math.cos(sa) * 15, Math.sin(sa) * 15, 2.8, 0, Math.PI * 2); ctx.fill();
-                if (isEx) {
-                    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
-                    ctx.beginPath(); ctx.arc(0, 0, 15, sa, sa + Math.PI); ctx.stroke();
-                }
-                ctx.globalAlpha = 1;
-            } else if (tier === 3) {
-                ctx.save();
-                ctx.rotate(nowSec * 2.6 + idx);
-                ctx.strokeStyle = tCol; ctx.lineWidth = isEx ? 2.1 : 1.8; ctx.globalAlpha = 0.82;
-                const d = isEx ? 13 : 11;
-                ctx.strokeRect(-d, -d, d * 2, d * 2);
-                ctx.rotate(Math.PI / 4);
-                ctx.strokeRect(-d, -d, d * 2, d * 2);
-                ctx.restore();
-                ctx.fillStyle = tCol; ctx.globalAlpha = 0.24;
-                ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 1;
-            } else if (tier >= 4) {
-                ctx.save();
-                ctx.rotate(nowSec * 3.2 + idx);
-                ctx.strokeStyle = '#ffe500'; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.9;
-                const sr = isEx ? 21 : 18;
-                for (let k = 0; k < 2; k++) {
-                    ctx.beginPath();
-                    for (let v = 0; v < 3; v++) {
-                        const a = (v * Math.PI * 2) / 3 + k * (Math.PI / 3);
-                        const px = Math.cos(a) * sr, py = Math.sin(a) * sr;
-                        v ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-                    }
-                    ctx.closePath(); ctx.stroke();
-                }
-                ctx.restore();
-                ctx.fillStyle = '#ffe500'; ctx.globalAlpha = 0.3;
-                ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 1;
-                if (isEx) drawSprite('👑', 14, 0, -20);
-            }
-
-            // Draw weapon body: Exclusive Character Weapon keeps iconic prop; Secondary Weapons use Math-Shaped Brotato Silhouettes!
-            const aimLeft = Math.cos(ang) < 0;
-            ctx.rotate(ang);
-            if (aimLeft) ctx.scale(1, -1);
-            if (!isEx && meta && meta.kind) {
-                const sc = 0.92 + (tier - 1) * 0.14;
-                ctx.scale(sc, sc);
-                drawMathWeaponSprite(meta.kind, meta.tag || 'alg', tier);
-            } else {
-                const sz = 22 + (tier - 1) * 4;
-                drawSprite(ico || '🗡️', sz, 0, 0);
-            }
+            drawSprite(ico || '🗡️', 22, 0, 0);
             ctx.restore();
         }
 
@@ -2760,7 +2703,7 @@
                         const th = (mw.thrust || 0) * 28;
                         const tx = (mw.wx !== undefined ? mw.wx : (m.x + Math.cos(orbA) * 38)) + Math.cos(ang) * th;
                         const ty = (mw.wy !== undefined ? mw.wy : (m.y + Math.sin(orbA) * 38)) + Math.sin(ang) * th + bob;
-                        drawWeaponTierSkin(tx, ty, mw.ico, mw.tier || 1, ang, idx);
+                        drawWeaponTierSkin(tx, ty, mw.ico, mw.tier || 1, ang, idx, { id: mw.id, ico: mw.ico, kind: mw.kind, tag: mw.tag || 'alg' });
                     });
                 }
                 ctx.fillStyle = '#00ff9d'; ctx.font = '700 11px Be Vietnam Pro,sans-serif'; ctx.textAlign = 'center';
