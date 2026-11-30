@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js"></script>
-    <script src="auth.js"></script>
+    <script src="skins.js?v=20261201b"></script>
+    <script src="auth.js?v=20261201b"></script>
     <script src="math-quiz.js?v=20261201"></script>
     <script src="mathtato-data.js"></script>
     <style>
@@ -254,14 +254,34 @@
         .syn-strip { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 10px; }
         .syn-badge { padding: 3px 8px; border-radius: 999px; font: 700 0.68rem 'Be Vietnam Pro', sans-serif; border: 1px solid var(--sc, var(--cyan)); background: rgba(255,255,255,0.05); color: var(--sc, #fff); }
 
+        #mobShieldFab {
+            position: absolute; right: 16px; bottom: max(22px, env(safe-area-inset-bottom, 22px)); z-index: 26;
+            width: 78px; height: 78px; border-radius: 50%; border: 3px solid #fff;
+            background: radial-gradient(circle, #ffe500, #ff2d78);
+            color: #020617; font: 900 0.72rem 'Chakra Petch', monospace; line-height: 1.15;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            box-shadow: 0 0 28px rgba(255,229,0,0.75); cursor: pointer; touch-action: manipulation;
+            animation: pulseShield 0.85s infinite alternate;
+        }
+        #mobShieldFab:disabled { opacity: 0.45; animation: none; }
+        #mobShieldFab span { font-size: 1.45rem; line-height: 1; }
         @media (max-width: 640px) {
-            .topbar { padding: 4px 8px; }
-            .bar-wrap { min-width: 82px; }
-            .bar-bg { width: 88px; height: 7px; }
+            .topbar { padding: max(5px, env(safe-area-inset-top, 5px)) 8px 5px; gap: 4px; flex-wrap: nowrap; }
+            .hud-left { gap: 5px; flex-wrap: nowrap; }
+            .bar-wrap { min-width: 68px; }
+            .bar-row { font-size: 0.60rem; }
+            .bar-bg { width: 72px; height: 7px; }
+            #skillHud { display: none !important; }
+            .wave-lbl { font-size: 0.60rem; letter-spacing: 0.4px; }
             .wave-tmr { font-size: 0.95rem; }
-            .gold-pill { padding: 3px 8px; font-size: 0.72rem; }
-            .icon-btn { padding: 4px 7px; font-size: 0.64rem; }
-            .panel { padding: 14px 12px; border-radius: 18px; }
+            .hud-right { gap: 4px; }
+            .gold-pill { padding: 3px 7px; font-size: 0.70rem; }
+            .icon-btn { padding: 6px 8px; font-size: 0.72rem; min-width: 32px; min-height: 32px; }
+            .panel { padding: 12px 10px max(14px, env(safe-area-inset-bottom, 14px)); border-radius: 18px; max-height: 92dvh; }
+            .math-opt { min-height: 56px; font-size: 0.96rem; padding: 12px 8px; }
+            #nextWaveBtn { position: sticky; bottom: 0; z-index: 5; box-shadow: 0 -8px 20px rgba(5,9,20,0.92); padding: 13px; }
+            .s-buy { padding: 10px 6px; font-size: 0.78rem; }
+            .s-lock { padding: 10px 10px; }
         }
     </style>
 
@@ -310,6 +330,7 @@
         <div id="comboPill">🔥 x0</div>
         <div class="toast" id="toast"></div>
         <div id="joyWrap"><div id="joyKnob"></div></div>
+        <button id="mobShieldFab" type="button"><span>⚡</span>PHÁ KHIÊN</button>
     </main>
 
     <!-- START OVERLAY -->
@@ -935,6 +956,10 @@
     function startNewRun(isCoop) {
         if (!isCoop) coopDisconnect();
         const c = selChar;
+        const mySkin = getMySkin();
+        const myCharLv = (window.MWAuth && MWAuth.getCharLevel) ? MWAuth.getCharLevel(mySkin.set) : 1;
+        const lvStats = (window.MWSkins && MWSkins.getCharLevelStats) ? MWSkins.getCharLevelStats(myCharLv) : { hpBonus: 0, startTier: 1, dmgMul: 1, cdMul: 1 };
+        const startHp = c.hp + (lvStats.hpBonus || 0);
         state = {
             phase: 'wave',
             paused: false,
@@ -955,19 +980,19 @@
             p: {
                 sym: c.sym, color: c.color,
                 x: WORLD_W / 2, y: WORLD_H / 2, r: 20, spin: 0,
-                hp: c.hp, maxHp: c.hp, regen: 0.4, armor: c.armor,
+                hp: startHp, maxHp: startHp, charLv: myCharLv, regen: 0.4, armor: c.armor,
                 dmgPct: c.dmgPct, atkPct: c.atkPct, spdPct: c.spdPct,
                 crit: c.crit, pickup: c.pickup, invuln: 0,
                 synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
                 lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
                 weapons: (() => {
                     const baseIds = [...c.weapons];
-                    const sigWp = window.MWSkins && MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(getMySkin()) : null;
+                    const sigWp = window.MWSkins && MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(mySkin, myCharLv) : null;
                     if (sigWp) {
                         WEAPONS[sigWp.id] = sigWp;
                         baseIds[0] = sigWp.id;
                     }
-                    return baseIds.map(id => ({ id, tier: 1, cd: 0, ang: 0, thrust: 0 }));
+                    return baseIds.map((id, idx) => ({ id, tier: (idx === 0 && sigWp) ? (sigWp.startTier || 1) : 1, cd: 0, ang: 0, thrust: 0 }));
                 })()
             },
             spawns: [],   // warning X markers before enemy spawns
@@ -1726,9 +1751,9 @@
             if (skinSkill) {
                 p.skinSkillCd = (p.skinSkillCd !== undefined ? p.skinSkillCd : 2.2) - dt;
                 if (p.skinSkillCd <= 0 && (state.enemies.length > 0 || skinSkill.type === 'magnet_vortex')) {
-                    p.skinSkillCd = 4.6;
+                    p.skinSkillCd = Math.max(3.1, 4.6 * (skinSkill.cdMul || 1));
                     state.shake = Math.max(state.shake || 0, 3.5);
-                    const sDmg = Math.round((18 + state.wave * 4) * (1 + (p.dmgPct + p.synDmg) / 100));
+                    const sDmg = Math.round((18 + state.wave * 4) * (skinSkill.dmgMul || 1) * (1 + (p.dmgPct + p.synDmg) / 100));
                     const sCol = skinSkill.color || '#00f2ff';
                     state.effects.push({ kind: 'text', x: p.x, y: p.y - 34, text: skinSkill.name, color: sCol, life: 1.0, max: 1.0 });
                     pushCoopFx(['t', Math.round(p.x), Math.round(p.y - 34), skinSkill.name, sCol, 1.0]);
@@ -2207,7 +2232,8 @@
         $('mathOv').classList.add('show');
     }
 
-    // Boss Shield Break Button Handler!
+    // Boss Shield Break Button Handler (Top Bar + Mobile Right-Thumb FAB!)
+    $('mobShieldFab').addEventListener('click', () => $('bossShieldBtn').click());
     $('bossShieldBtn').addEventListener('click', () => {
         if (state.phase !== 'wave' || state.paused) return;
         const boss = state.enemies.find(e => e.boss && e.hp > 0 && e.shieldActive && (e.shieldRetryCd || 0) <= 0);
@@ -2937,6 +2963,7 @@
             $('bossHpFill').style.background = boss.shieldActive
                 ? 'linear-gradient(90deg,#ffe500,#f59e0b)'
                 : 'linear-gradient(90deg,#ff2d78,#ffe500)';
+            const mFab = $('mobShieldFab');
             if (sBtn) {
                 if (boss.shieldActive) {
                     sBtn.style.display = 'block';
@@ -2945,13 +2972,20 @@
                     sBtn.textContent = cd > 0
                         ? `⏳ CHỜ ${cd}s ĐỂ PHÁ KHIÊN LẠI...`
                         : '⚡ PHÁ KHIÊN BOSS (GIẢI TOÁN KHÓ · 7.5s · Phím E)';
+                    if (mFab) {
+                        mFab.style.display = 'flex';
+                        mFab.disabled = cd > 0;
+                        mFab.innerHTML = cd > 0 ? `<span>⏳</span>${cd}s` : '<span>⚡</span>PHÁ KHIÊN';
+                    }
                 } else {
                     sBtn.style.display = 'none';
+                    if (mFab) mFab.style.display = 'none';
                 }
             }
         } else if (bWrap) {
             bWrap.style.display = 'none';
             if (sBtn) sBtn.style.display = 'none';
+            if ($('mobShieldFab')) $('mobShieldFab').style.display = 'none';
         }
 
         // Combo Pill

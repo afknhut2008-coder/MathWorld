@@ -16,16 +16,18 @@
     };
 
     const STORAGE_KEY = 'mw_user_v2';
-    const DEFAULT_SKIN = { body: 'potato', hair: 'none', shirt: 'none', pants: 'none', set: 'none' };
-    const DEFAULT_OWNED = ['body:potato', 'hair:none', 'shirt:none', 'pants:none', 'set:none'];
+    const DEFAULT_SKIN = { set: 'doremon' };
+    const DEFAULT_OWNED = ['set:doremon'];
     const EMPTY_USER = {
         username: '',
         name: '',
         xp: 0,
         rp: 0,
-        coins: 150,
+        coins: 220,
         skin: { ...DEFAULT_SKIN },
         ownedSkins: [...DEFAULT_OWNED],
+        charLevels: { doremon: 1 },
+        charPity: {},
         redeemedCodes: [],
         friends: [],
         stats: { duelWins: 0, duelClashes: 0, arenaWins: 0, arenaSolved: 0 },
@@ -37,6 +39,11 @@
     const listeners = new Set();
     let activeRoomCtx = null;
 
+    function sanitizeSkinObj(sk) {
+        const setId = (sk && sk.set && sk.set !== 'none') ? sk.set : 'doremon';
+        return { set: setId };
+    }
+
     function loadLocal() {
         try {
             const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
@@ -44,9 +51,11 @@
                 ...EMPTY_USER,
                 ...raw,
                 rp: typeof raw.rp === 'number' ? raw.rp : Math.floor((raw.xp || 0) * 0.5),
-                coins: typeof raw.coins === 'number' ? raw.coins : 150,
-                skin: { ...DEFAULT_SKIN, ...(raw.skin || {}) },
+                coins: typeof raw.coins === 'number' ? raw.coins : 220,
+                skin: sanitizeSkinObj(raw.skin),
                 ownedSkins: Array.isArray(raw.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...raw.ownedSkins])) : [...DEFAULT_OWNED],
+                charLevels: { doremon: 1, ...(raw.charLevels && typeof raw.charLevels === 'object' ? raw.charLevels : {}) },
+                charPity: (raw.charPity && typeof raw.charPity === 'object') ? { ...raw.charPity } : {},
                 redeemedCodes: Array.isArray(raw.redeemedCodes) ? raw.redeemedCodes : [],
                 friends: Array.isArray(raw.friends) ? raw.friends : [],
                 stats: { ...EMPTY_USER.stats, ...(raw.stats || {}) },
@@ -167,8 +176,17 @@
                 user.xp = Math.max(user.xp || 0, c.xp || 0);
                 if (typeof c.rp === 'number') user.rp = Math.max(user.rp || 0, c.rp);
                 if (typeof c.coins === 'number') user.coins = Math.max(user.coins || 0, c.coins);
-                if (c.skin) user.skin = { ...DEFAULT_SKIN, ...c.skin };
-                if (Array.isArray(c.ownedSkins)) user.ownedSkins = Array.from(new Set([...user.ownedSkins, ...c.ownedSkins]));
+                if (c.skin) user.skin = sanitizeSkinObj(c.skin);
+                if (Array.isArray(c.ownedSkins)) user.ownedSkins = Array.from(new Set([...DEFAULT_OWNED, ...user.ownedSkins, ...c.ownedSkins]));
+                if (c.charLevels && typeof c.charLevels === 'object') {
+                    user.charLevels = user.charLevels || { doremon: 1 };
+                    for (const [cid, lv] of Object.entries(c.charLevels)) {
+                        user.charLevels[cid] = Math.max(user.charLevels[cid] || 1, Number(lv) || 1);
+                    }
+                }
+                if (c.charPity && typeof c.charPity === 'object') {
+                    user.charPity = { ...c.charPity, ...(user.charPity || {}) };
+                }
                 if (Array.isArray(c.redeemedCodes)) user.redeemedCodes = Array.from(new Set([...user.redeemedCodes, ...c.redeemedCodes]));
                 if (Array.isArray(c.friends)) user.friends = Array.from(new Set([...user.friends, ...c.friends]));
                 if (c.stats) {
@@ -196,6 +214,8 @@
                 coins: user.coins,
                 skin: user.skin,
                 ownedSkins: user.ownedSkins,
+                charLevels: user.charLevels || { doremon: 1 },
+                charPity: user.charPity || {},
                 redeemedCodes: user.redeemedCodes,
                 friends: user.friends || [],
                 lastSeen: Date.now(),
@@ -223,15 +243,17 @@
                 passHash,
                 xp: user.username ? 0 : (user.xp || 0),
                 coins: user.username ? 150 : (user.coins || 150),
-                skin: user.username ? { ...DEFAULT_SKIN } : { ...user.skin },
-                ownedSkins: user.username ? [...DEFAULT_OWNED] : [...user.ownedSkins],
+                skin: user.username ? { ...DEFAULT_SKIN } : sanitizeSkinObj(user.skin),
+                ownedSkins: user.username ? [...DEFAULT_OWNED] : Array.from(new Set([...DEFAULT_OWNED, ...user.ownedSkins])),
+                charLevels: user.username ? { doremon: 1 } : { doremon: 1, ...(user.charLevels || {}) },
+                charPity: user.username ? {} : { ...(user.charPity || {}) },
                 stats: user.username ? { ...EMPTY_USER.stats } : { ...user.stats },
                 history: user.username ? [] : user.history.slice(0, 12),
                 createdAt: Date.now(),
                 updatedAt: Date.now()
             };
             await db.setDoc(ref, fresh);
-            user = { username: fresh.username, name: fresh.name, xp: fresh.xp, coins: fresh.coins, skin: fresh.skin, ownedSkins: fresh.ownedSkins, stats: fresh.stats, history: fresh.history };
+            user = { ...EMPTY_USER, username: fresh.username, name: fresh.name, xp: fresh.xp, coins: fresh.coins, skin: fresh.skin, ownedSkins: fresh.ownedSkins, charLevels: fresh.charLevels, charPity: fresh.charPity, stats: fresh.stats, history: fresh.history };
             saveLocal();
             notify();
             return { ok: true };
@@ -256,8 +278,10 @@
                 name: acc.name || uname,
                 xp: acc.xp || 0,
                 coins: typeof acc.coins === 'number' ? acc.coins : 150,
-                skin: { ...DEFAULT_SKIN, ...(acc.skin || {}) },
+                skin: sanitizeSkinObj(acc.skin),
                 ownedSkins: Array.isArray(acc.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...acc.ownedSkins])) : [...DEFAULT_OWNED],
+                charLevels: { doremon: 1, ...(acc.charLevels && typeof acc.charLevels === 'object' ? acc.charLevels : {}) },
+                charPity: (acc.charPity && typeof acc.charPity === 'object') ? { ...acc.charPity } : {},
                 stats: { ...EMPTY_USER.stats, ...(acc.stats || {}) },
                 history: Array.isArray(acc.history) ? acc.history.slice(0, 12) : []
             };
@@ -303,19 +327,70 @@
         notify();
     }
 
+    function getCharLevel(charId) {
+        const id = (charId && charId !== 'none') ? charId : ((user.skin && user.skin.set) || 'doremon');
+        const lv = Number((user.charLevels && user.charLevels[id]) || 1);
+        return Math.max(1, Math.min(10, lv));
+    }
+
+    function getCharPity(charId) {
+        const id = (charId && charId !== 'none') ? charId : ((user.skin && user.skin.set) || 'doremon');
+        return Math.max(0, Math.min(24, Number((user.charPity && user.charPity[id]) || 0)));
+    }
+
+    function enhanceCharacter(charId) {
+        const id = (charId && charId !== 'none') ? charId : ((user.skin && user.skin.set) || 'doremon');
+        const key = `set:${id}`;
+        const setObj = window.MWSkins && MWSkins.findSet ? MWSkins.findSet(id) : null;
+        const isFree = setObj && setObj.price === 0 && !setObj.exclusive;
+        if (!isFree && !(user.ownedSkins || []).includes(key)) {
+            return { ok: false, error: 'Bạn cần sở hữu nhân vật này trước khi đập cấp!' };
+        }
+        const curLv = getCharLevel(id);
+        if (curLv >= 10) return { ok: false, error: 'Nhân vật đã đạt Cấp 10 Tối Thượng!' };
+        const spec = window.MWSkins && MWSkins.getUpgradeSpec ? MWSkins.getUpgradeSpec(curLv) : { from: curLv, to: curLv + 1, cost: 100 * curLv, rate: Math.max(10, 95 - curLv * 9), milestone: '' };
+        if ((user.coins || 0) < spec.cost) {
+            return { ok: false, error: `Cần ${spec.cost}🪙 Xu để đập lên Cấp ${spec.to}!` };
+        }
+        user.coins -= spec.cost;
+        user.charLevels = user.charLevels || { doremon: 1 };
+        user.charPity = user.charPity || {};
+        const pity = getCharPity(id);
+        const finalRate = Math.min(98, spec.rate + pity);
+        const roll = Math.random() * 100;
+        const success = roll < finalRate;
+
+        if (success) {
+            user.charLevels[id] = spec.to;
+            user.charPity[id] = 0;
+            const cName = setObj ? setObj.name : id;
+            recordActivity({
+                icon: spec.to >= 10 ? '👑' : '🔨',
+                text: `Đập thành công ${cName} lên Lv.${spec.to}!`,
+                xp: 12 + spec.to * 4,
+                coins: 0,
+                rp: spec.to >= 5 ? 6 : 2
+            });
+            saveLocal(); pushCloud(); notify();
+            return { ok: true, success: true, fromLv: curLv, toLv: spec.to, rate: finalRate, cost: spec.cost, milestone: spec.milestone || '', newCoins: user.coins };
+        } else {
+            const nextPity = Math.min(24, pity + 3);
+            user.charPity[id] = nextPity;
+            saveLocal(); pushCloud(); notify();
+            return { ok: true, success: false, fromLv: curLv, toLv: curLv, rate: finalRate, cost: spec.cost, nextPity, newCoins: user.coins };
+        }
+    }
+
     function buyOrEquipSkin(cat, id, price) {
-        const key = `${cat}:${id}`;
+        const key = `set:${id}`;
         if (!user.ownedSkins.includes(key)) {
             if ((user.coins || 0) < price) return { ok: false, error: 'Không đủ Xu! Chơi thêm game để tích Xu nhé.' };
             user.coins -= price;
             user.ownedSkins.push(key);
+            user.charLevels = user.charLevels || { doremon: 1 };
+            if (!user.charLevels[id]) user.charLevels[id] = 1;
         }
-        if (cat === 'set') {
-            user.skin.set = id;
-        } else {
-            user.skin.set = 'none'; // switch to custom mix-and-match when picking individual parts
-            user.skin[cat] = id;
-        }
+        user.skin = { set: id };
         saveLocal();
         pushCloud();
         notify();
@@ -1082,6 +1157,9 @@
         logout,
         recordActivity,
         buyOrEquipSkin,
+        getCharLevel,
+        getCharPity,
+        enhanceCharacter,
         redeemCode,
         loadCustomSkins,
         openModal,

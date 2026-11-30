@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js"></script>
-    <script src="auth.js"></script>
+    <script src="skins.js?v=20261201b"></script>
+    <script src="auth.js?v=20261201b"></script>
     <script src="math-quiz.js?v=20261201"></script>
     <script src="units-render.js?v=20261201"></script>
     <style>
@@ -426,25 +426,27 @@
             background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
             font-size: 0.82rem;
         }
-        @media (max-width: 720px) {
+        @media (max-width: 768px) {
+            .arena-stage { min-height: 36dvh; }
             .match-hud-top { padding: 4px 8px; gap: 4px; }
             .hud-pill { font-size: 0.68rem; padding: 3px 7px; }
             #hudIncome, #hudModeTag { display: none; }
-            .dock { grid-template-columns: 1fr; gap: 6px; padding: 6px; }
+            .dock { grid-template-columns: 1fr; gap: 6px; padding: 6px 7px max(10px, env(safe-area-inset-bottom, 10px)); }
             .math-box { padding: 7px 8px; }
-            .math-head { font-size: 0.66rem; margin-bottom: 4px; }
-            .math-q { font-size: 0.96rem; margin-bottom: 6px; }
-            .math-opts { gap: 5px; }
-            .math-opt { padding: 8px 4px; font-size: 0.88rem; }
+            .math-head { font-size: 0.64rem; margin-bottom: 3px; }
+            .math-q { font-size: 0.98rem; margin-bottom: 6px; }
+            /* 2x2 Big-Thumb Math Answer Buttons on Mobile! */
+            .math-opts { grid-template-columns: 1fr 1fr; gap: 6px; }
+            .math-opt { min-height: 44px; padding: 9px 6px; font-size: 0.95rem; border-radius: 12px; }
             .army-top-row { flex-direction: column; align-items: stretch; gap: 5px; }
-            .special-row { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
-            .sp-btn { font-size: 0.68rem; padding: 6px 6px; text-align: center; }
-            .unit-bar { gap: 5px; }
-            .unit-btn { padding: 6px 4px; }
+            .special-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+            .sp-btn { font-size: 0.60rem; padding: 7px 3px; text-align: center; min-height: 34px; }
+            .unit-bar { gap: 4px; }
+            .unit-btn { padding: 7px 2px; min-height: 54px; border-radius: 11px; }
             .u-key { display: none; }
-            .u-ico { font-size: 1.1rem; }
-            .u-name { font-size: 0.64rem; }
-            .u-cost { font-size: 0.66rem; }
+            .u-ico { font-size: 1.2rem; }
+            .u-name { font-size: 0.58rem; }
+            .u-cost { font-size: 0.64rem; }
         }
     </style>
 
