@@ -955,6 +955,7 @@
         };
         $('startOv').classList.remove('show');
         $('endOv').classList.remove('show');
+        if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
         beginWave(1);
         resizeCanvas();
         lastTick = performance.now();
@@ -992,6 +993,7 @@
         state.p.invuln = 0.8;
 
         if (w % 5 === 0 && (!coop.active || coop.isHost)) {
+            if (window.MWBgm) MWBgm.setMood('intense');
             const bossDefs = {
                 5:  { sym: 'Ω', bKind: 'sin_boss',    name: 'BOSS SÓNG SIN(x)',  col: '#00f2ff' },
                 10: { sym: 'Σ', bKind: 'matrix_boss', name: 'BOSS MA TRẬN Σ',    col: '#ff8c00' },
@@ -1011,6 +1013,7 @@
             showToast(`⚠️ ${bd.name} XUẤT HIỆN Ở ĐỢT ${w}!`);
             state.shake = 6;
         } else {
+            if (window.MWBgm) MWBgm.setMood(w > 20 ? 'intense' : 'normal');
             showToast(w > 20 ? `♾️ VÔ TẬN — ĐỢT ${w} (${ws.dur}s)!` : (coop.active ? `🤝 CO-OP ĐỢT ${w} (${ws.dur}s)!` : `⚔️ ĐỢT ${w} (${ws.dur}s)`));
         }
         updateHUD();

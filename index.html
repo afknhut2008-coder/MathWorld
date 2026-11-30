@@ -377,8 +377,20 @@ nav .l-short{display:none}
                 </div>
                 <div style="display:flex;gap:6px;flex-shrink:0">
                     <a href="character.html" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(0,255,157,0.45);background:rgba(0,255,157,0.12);color:#00ff9d;font:700 0.72rem var(--font-viet);text-decoration:none">🎨 Skin</a>
-                    <button type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(255,229,0,0.45);background:rgba(255,229,0,0.12);color:#ffe500;font:700 0.72rem var(--font-viet);cursor:pointer">🏆 Top 10</button>
+                    <button type="button" id="toggleHomeLbBtn" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(255,229,0,0.45);background:rgba(255,229,0,0.12);color:#ffe500;font:700 0.72rem var(--font-viet);cursor:pointer">🏆 Top 10</button>
                 </div>
+            </div>
+
+            <!-- ====== BẢNG XẾP HẠNG TOP 10 RP TOÀN CẦU (GỌN GÀNG TRÊN MOBILE) ====== -->
+            <div id="homeLbCard" style="max-width:640px;margin:-10px auto 18px;padding:10px 14px;border-radius:18px;background:rgba(8,14,32,0.85);border:1px solid rgba(255,229,0,0.22);text-align:left">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+                    <span style="font:800 0.78rem var(--font-orb);color:#ffe500;letter-spacing:0.5px">🏆 BẢNG XẾP HẠNG CAO THỦ RP</span>
+                    <button type="button" id="homeLbExpandBtn" style="padding:3px 9px;border-radius:99px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.05);color:#cbd5e1;font:700 0.68rem var(--font-viet);cursor:pointer">Xem Top 10 ▾</button>
+                </div>
+                <div id="homeLbTop3" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">
+                    <div style="font-size:0.72rem;color:#64748b;grid-column:1/-1;text-align:center;padding:4px">Đang tải bảng xếp hạng...</div>
+                </div>
+                <div id="homeLbRest" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);flex-direction:column;gap:5px"></div>
             </div>
 
             <!-- ====== 2 KHU: TOÁN HỌC / GIẢI TRÍ ====== -->
@@ -670,6 +682,53 @@ nav .l-short{display:none}
     b.addEventListener('click',function(e){e.stopPropagation();var o=!d.classList.contains('open');closeAll(d);d.classList.toggle('open',o);b.setAttribute('aria-expanded',o)})});
   document.addEventListener('click',function(){closeAll()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeAll()});
+})();
+
+// ===== LIVE GLOBAL TOP 10 RP LEADERBOARD ON HOMEPAGE =====
+(function(){
+  var top3El = document.getElementById('homeLbTop3');
+  var restEl = document.getElementById('homeLbRest');
+  var expBtn = document.getElementById('homeLbExpandBtn');
+  var togBtn = document.getElementById('toggleHomeLbBtn');
+  if (!top3El || !restEl) return;
+  var expanded = false;
+  function setExp(v){
+    expanded = v;
+    restEl.style.display = expanded ? 'flex' : 'none';
+    if (expBtn) expBtn.textContent = expanded ? 'Thu gọn ▴' : 'Xem Top 10 ▾';
+  }
+  if (expBtn) expBtn.addEventListener('click', function(){ setExp(!expanded); });
+  if (togBtn) togBtn.addEventListener('click', function(){
+    setExp(true);
+    var card = document.getElementById('homeLbCard');
+    if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+  function esc(s){ return String(s||'').replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  async function loadLb(){
+    if (!window.MWAuth || !MWAuth.getLeaderboard) return;
+    var rows = await MWAuth.getLeaderboard(10);
+    var meUser = (MWAuth.get && MWAuth.get().username) || '';
+    var medals = ['🥇','🥈','🥉'];
+    var cols = ['#ffe500','#e2e8f0','#f59e0b'];
+    top3El.innerHTML = rows.slice(0,3).map(function(r, i){
+      var isMe = meUser && r.username === meUser;
+      return '<div style="padding:7px 6px;border-radius:12px;background:'+(isMe?'rgba(0,242,255,0.14)':'rgba(255,255,255,0.035)')+';border:1px solid '+(isMe?'rgba(0,242,255,0.5)':'rgba(255,255,255,0.08)')+';text-align:center;min-width:0">'
+        + '<div style="font-size:0.95rem">'+medals[i]+'</div>'
+        + '<div style="font:800 0.72rem var(--font-viet);color:'+cols[i]+';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.name)+'</div>'
+        + '<div style="font:700 0.64rem var(--font-mono);color:#94a3b8;margin-top:2px">'+(r.rank?r.rank.icon:'')+' '+r.rp+' RP</div>'
+        + '</div>';
+    }).join('') || '<div style="font-size:0.74rem;color:#64748b;grid-column:1/-1;text-align:center">Chưa có dữ liệu xếp hạng</div>';
+
+    restEl.innerHTML = rows.slice(3,10).map(function(r, idx){
+      var pos = idx + 4;
+      var isMe = meUser && r.username === meUser;
+      return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:10px;background:'+(isMe?'rgba(0,242,255,0.12)':'rgba(255,255,255,0.025)')+';border:1px solid '+(isMe?'rgba(0,242,255,0.4)':'rgba(255,255,255,0.06)')+';font-size:0.74rem">'
+        + '<div style="display:flex;align-items:center;gap:8px;min-width:0"><b style="color:#94a3b8;width:20px">#'+pos+'</b><span style="font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(r.name)+'</span></div>'
+        + '<div style="font-family:var(--font-mono);color:#ffe500;font-weight:700;flex-shrink:0">'+(r.rank?r.rank.icon:'')+' '+r.rp+' RP</div>'
+        + '</div>';
+    }).join('') || '<div style="font-size:0.72rem;color:#64748b;text-align:center">Chơi ngay để lên Top 10!</div>';
+  }
+  setTimeout(loadLb, 450);
 })();
 </script>
 </body>

@@ -1034,13 +1034,49 @@
     setInterval(() => { if (user.username) pollInvites(); }, 4500);
     loadCustomSkins();
 
+    async function getLeaderboard(maxN = 10) {
+        const list = [];
+        try {
+            const db = await getDb();
+            const snap = await db.getDocs(db.collection(db.fs, 'accounts'));
+            snap.forEach(d => {
+                const v = d.data() || {};
+                const rp = Number(v.rp || 0);
+                const xp = Number(v.xp || 0);
+                const rk = getRank(rp);
+                list.push({
+                    username: d.id,
+                    name: v.name || d.id,
+                    rp,
+                    lv: Math.floor(Math.sqrt(xp / 25)) + 1,
+                    rank: rk,
+                    wave: Number((v.stats && v.stats.bestWave) || 0)
+                });
+            });
+        } catch (e) {}
+        if (!list.length && user) {
+            list.push({
+                username: user.username || 'guest',
+                name: user.name || 'Bạn',
+                rp: Number(user.rp || 0),
+                lv: getLevel(),
+                rank: getRank(user.rp || 0),
+                wave: Number((user.stats && user.stats.bestWave) || 0)
+            });
+        }
+        list.sort((a, b) => b.rp - a.rp || b.lv - a.lv);
+        return list.slice(0, maxN);
+    }
+
     window.MWAuth = {
         get: () => user,
         getLevel,
         getRank,
         addRankPoints,
+        addRP: addRankPoints,
         RANKS,
         getDb,
+        getLeaderboard,
         login,
         register,
         logout,
@@ -1055,4 +1091,101 @@
         mountNavButton,
         onChange: fn => { listeners.add(fn); return () => listeners.delete(fn); }
     };
+
+    // ================== LIGHTWEIGHT SYNTH BGM ENGINE (ZERO-LAG, 60FPS SAFE) ==================
+    (function initBgm() {
+        let ctx = null, timer = null, step = 0, mood = 'normal', playing = false;
+        let on = true;
+        try { const saved = localStorage.getItem('mwBgmOn'); if (saved === '0') on = false; } catch (e) {}
+        const NOTES_NORMAL  = [261.6, 329.6, 392.0, 493.9, 523.3, 392.0, 329.6, 293.7, 220.0, 261.6, 329.6, 392.0, 440.0, 392.0, 329.6, 261.6];
+        const NOTES_INTENSE = [293.7, 349.2, 440.0, 587.3, 523.3, 440.0, 349.2, 329.6, 261.6, 329.6, 392.0, 523.3, 493.9, 440.0, 392.0, 329.6];
+        const BASS_NORMAL   = [130.8, 130.8, 110.0, 110.0, 87.3, 87.3, 98.0, 98.0];
+        const BASS_INTENSE  = [146.8, 146.8, 130.8, 130.8, 116.5, 116.5, 130.8, 146.8];
+
+        function playTone(freq, dur, type, vol) {
+            if (!ctx || ctx.state !== 'running') return;
+            const now = ctx.currentTime;
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(vol, now + 0.012);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+            o.connect(g); g.connect(ctx.destination);
+            o.start(now); o.stop(now + dur + 0.02);
+        }
+
+        function tick() {
+            if (!on || !playing || document.hidden) return;
+            const arp = mood === 'intense' ? NOTES_INTENSE : NOTES_NORMAL;
+            const bass = mood === 'intense' ? BASS_INTENSE : BASS_NORMAL;
+            const f = arp[step % arp.length];
+            playTone(f, mood === 'intense' ? 0.13 : 0.17, 'triangle', 0.022);
+            if (step % 2 === 0) {
+                playTone(bass[Math.floor(step / 2) % bass.length], 0.28, 'sine', 0.028);
+            }
+            step++;
+        }
+
+        function ensureStart() {
+            if (!on) return;
+            try {
+                if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
+                if (ctx.state === 'suspended') ctx.resume();
+            } catch (e) { return; }
+            playing = true;
+            if (timer) clearInterval(timer);
+            timer = setInterval(tick, mood === 'intense' ? 128 : 175);
+        }
+
+        function stop() {
+            playing = false;
+            if (timer) { clearInterval(timer); timer = null; }
+        }
+
+        function setMood(nextMood) {
+            const m = nextMood === 'intense' ? 'intense' : 'normal';
+            if (mood === m) return;
+            mood = m;
+            if (playing && on) {
+                if (timer) clearInterval(timer);
+                timer = setInterval(tick, mood === 'intense' ? 128 : 175);
+            }
+        }
+
+        const btns = new Set();
+        function syncBtns() {
+            btns.forEach(b => {
+                b.textContent = on ? '🎵' : '🔇';
+                b.title = on ? 'Tắt nhạc nền' : 'Bật nhạc nền';
+                b.style.opacity = on ? '1' : '0.6';
+            });
+        }
+
+        function toggle() {
+            on = !on;
+            try { localStorage.setItem('mwBgmOn', on ? '1' : '0'); } catch (e) {}
+            if (on) ensureStart(); else stop();
+            syncBtns();
+            return on;
+        }
+
+        function mountButton() {
+            if (document.getElementById('mwBgmFloatBtn')) return;
+            const b = document.createElement('button');
+            b.id = 'mwBgmFloatBtn';
+            b.type = 'button';
+            b.style.cssText = 'position:fixed;bottom:12px;left:12px;z-index:9900;width:36px;height:36px;border-radius:50%;border:1px solid rgba(0,242,255,0.45);background:rgba(6,11,26,0.85);color:#fff;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);transition:transform 0.15s;';
+            b.addEventListener('click', () => { toggle(); });
+            document.body.appendChild(b);
+            btns.add(b);
+            syncBtns();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+            else if (!document.hidden && on && playing && ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+        });
+
+        window.MWBgm = { start: (m) => { if (m) mood = m; ensureStart(); }, stop, setMood, toggle, isOn: () => on, mountButton };
+    })();
 })();

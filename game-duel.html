@@ -1609,6 +1609,7 @@
         // ⚡ GIỜ TĂNG TỐC (Sudden Death after 75s: 2x Vàng & Lính ra nhanh hơn!)
         if (!sim.overtime && sim.time >= 75) {
             sim.overtime = true;
+            if (window.MWBgm) MWBgm.setMood('intense');
             sim.shake = 0.35;
             const om = '⚡ GIỜ TĂNG TỐC! 2× Tốc độ Vàng & Lính tràn lên gấp đôi!';
             showToast(om); sendNet({ type: 'toast', msg: om });
@@ -2001,6 +2002,7 @@
     function serializeState() {
         return {
             t: Math.round(sim.time * 10) / 10,
+            ot: sim.overtime ? 1 : 0,
             fs: sim.forceSeq || 0,
             ct: sim.clash ? Math.max(0, Math.round(sim.clash.timer * 10) / 10) : 0,
             b: sim.bases.map(b => Math.round(b.hp)),
@@ -2022,6 +2024,7 @@
         lastSnapAt = now;
 
         sim.time = s.t;
+        sim.overtime = !!s.ot;
         if (s.ct > 0) clashTimer.textContent = `⏱️ ${s.ct.toFixed(1)}s`;
         sim.bases[0].hp = s.b[0]; sim.bases[1].hp = s.b[1];
         sim.boss = s.bo ? { x: s.bo[0], y: s.bo[1], hp: s.bo[2], maxHp: s.bo[3] } : null;
@@ -2077,6 +2080,7 @@
     });
 
     function startMatchUI() {
+        if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
         if (!sim) initSim();
         document.body.classList.add('in-match');
         lobbyView.style.display = 'none';
@@ -2297,7 +2301,10 @@
         sim.bases.forEach(b => {
             ctx.save(); ctx.translate(b.x, b.y);
             ctx.strokeStyle = b.color;
-            if (glow) { ctx.shadowColor = b.color; ctx.shadowBlur = 14; }
+            // Fast 60fps halo (no shadowBlur!)
+            ctx.fillStyle = b.color; ctx.globalAlpha = 0.16;
+            ctx.beginPath(); ctx.arc(0, 0, 39, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
             ctx.lineWidth = 3;
             ctx.fillStyle = '#0c162e';
             ctx.beginPath();
@@ -2314,7 +2321,9 @@
             ctx.save(); ctx.translate(o.x, o.y + Math.sin(sim.time * 4 + o.x) * 4);
             ctx.fillStyle = 'rgba(10, 18, 38, 0.9)';
             ctx.strokeStyle = o.color;
-            if (glow) { ctx.shadowColor = o.color; ctx.shadowBlur = 12; }
+            ctx.fillStyle = o.color; ctx.globalAlpha = 0.18;
+            ctx.beginPath(); ctx.arc(0, 0, 21, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
             ctx.lineWidth = 2.5;
             ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             ctx.shadowBlur = 0;

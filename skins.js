@@ -739,7 +739,7 @@
         ctx.beginPath(); ctx.arc(0, r * 0.18, r * 0.18, 0.15, Math.PI - 0.15); ctx.stroke();
         // Badge text (J97 or M-TP)
         ctx.fillStyle = cfg.accentCol;
-        ctx.font = `900 ${Math.max(8, Math.round(r * 0.26))}px Orbitron, sans-serif`;
+        ctx.font = `900 ${Math.max(8, Math.round(r * 0.26))}px 'Chakra Petch', sans-serif`;
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText(cfg.badge, 0, r * 0.52);
 
@@ -838,7 +838,7 @@
         ctx.fillRect(-r * 0.50, r * 0.52, r * 1.00, r * 0.10);
         if (cfg.badge) {
             ctx.fillStyle = '#ffffff';
-            ctx.font = `900 ${Math.max(8, Math.round(r * 0.30))}px Orbitron, sans-serif`;
+            ctx.font = `900 ${Math.max(8, Math.round(r * 0.30))}px 'Chakra Petch', sans-serif`;
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText(cfg.badge, 0, r * 0.35);
         }

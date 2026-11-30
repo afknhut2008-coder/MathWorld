@@ -1307,6 +1307,7 @@
         // ⚡ GIỜ 2× VÀNG (Double Elixir sau 90 giây!)
         if (!sim.doubleGold && sim.time >= 90) {
             sim.doubleGold = true;
+            if (window.MWBgm) MWBgm.setMood('intense');
             const dm = '⚡ PHÚT CUỐI 2× VÀNG! Tốc độ nhận vàng gấp đôi toàn đấu trường!';
             showToast(dm); broadcast({ type: 'toast', msg: dm });
         }
@@ -1562,7 +1563,9 @@
     function serializeState() {
         return {
             t: Math.round(sim.time * 10) / 10,
-            b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '']),
+            dg: sim.doubleGold ? 1 : 0,
+            ch: sim.chest ? [Math.round(sim.chest.x), Math.round(sim.chest.y)] : null,
+            b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '', Math.ceil(b.rageCd || 0), Math.ceil(b.freezeCd || 0)]),
             u: sim.units.map(u => [u.id, u.type, u.owner, u.team, u.color, Math.round(u.x), Math.round(u.y), Math.round(u.hp), u.maxHp, u.hitFlash > 0 ? 1 : 0]),
             p: sim.projectiles.map(p => {
                 const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy) || 1;
@@ -1580,11 +1583,14 @@
         const snapDt = lastSnapAt ? Math.max(0.035, Math.min(0.25, (now - lastSnapAt) / 1000)) : 0.066;
         lastSnapAt = now;
         sim.time = s.t;
+        sim.doubleGold = !!s.dg;
+        sim.chest = s.ch ? { x: s.ch[0], y: s.ch[1], val: 55 } : null;
         sim.bases = s.b.map(a => ({
             slot: a[0], name: a[1], color: a[2], team: a[3], x: a[4], y: a[5],
             hp: a[6], maxHp: a[7], lv: a[8], gold: a[9], income: a[10],
             streak: a[11], solved: a[12], ultCd: a[13], targetSlot: a[14],
-            alive: !!a[15], emote: a[16], emoteT: a[16] ? 1 : 0
+            alive: !!a[15], emote: a[16], emoteT: a[16] ? 1 : 0,
+            rageCd: a[17] || 0, freezeCd: a[18] || 0
         }));
         const prevMap = new Map(sim.units.map(u => [u.id, u]));
         sim.units = s.u.map(a => {
@@ -1616,6 +1622,7 @@
     });
 
     function startMatchUI() {
+        if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
         document.body.classList.add('in-match');
         lobbyView.style.display = 'none';
         matchView.style.display = 'flex';
@@ -1939,7 +1946,9 @@
             ctx.save();
             ctx.rotate(sim.time * 0.7 * (b.slot % 2 === 0 ? 1 : -1));
             ctx.strokeStyle = b.color;
-            if (glow) { ctx.shadowColor = b.color; ctx.shadowBlur = 14; }
+            ctx.fillStyle = b.color; ctx.globalAlpha = 0.16;
+            ctx.beginPath(); ctx.arc(0, 0, 39, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
             ctx.lineWidth = 3;
             ctx.beginPath();
             for (let k = 0; k < 6; k++) {
