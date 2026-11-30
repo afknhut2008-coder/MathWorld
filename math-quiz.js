@@ -279,102 +279,52 @@
         return best;
     }
 
-    // ---------- 6 NEW PARAMETRIC THPT QUICK-REFLEX GENERATORS FOR GAMES ----------
-    function qOxyzQuick() {
+    // ---------- 3 NEW FAST-REFLEX MENTAL-AGILITY GENERATORS FOR GAMES ----------
+    function qQuickLogicChain() {
         const mode = ri(0, 2);
         if (mode === 0) {
-            // Tích vô hướng u·v
-            const a1 = ri(-3, 5), a2 = ri(-3, 5), a3 = ri(-2, 4);
-            const b1 = ri(-2, 4), b2 = ri(-2, 4), b3 = ri(-2, 4);
-            const ans = a1 * b1 + a2 * b2 + a3 * b3;
-            return { q: `🧭 Oxyz: u=(${a1};${a2};${a3}), v=(${b1};${b2};${b3}). Tích vô hướng u·v = ?`, ...makeNumericOpts(ans, [-4, -2, -1, 1, 2, 4, 6]) };
+            // Tư duy ngược: Nghĩ 1 số, nhân a rồi cộng b được c -> tìm số đó
+            const x = ri(3, 14), a = ri(2, 5), b = ri(3, 15);
+            const c = x * a + b;
+            return { q: `🧠 Tư duy ngược: Một số nhân ${a} rồi cộng ${b} được ${c}. Số đó là?`, ...makeNumericOpts(x, [-3, -2, -1, 1, 2, 3]) };
         }
         if (mode === 1) {
-            // Độ dài vectơ bộ số Pytago 3D
-            const triples = [[1,2,2,3],[2,3,6,7],[1,4,8,9],[2,6,9,11],[3,4,12,13],[0,3,4,5],[0,6,8,10]];
-            const [x, y, z, len] = pick(triples);
-            const sx = pick([-1,1])*x, sy = pick([-1,1])*y, sz = pick([-1,1])*z;
-            return { q: `🧭 Oxyz: Độ dài vectơ a = (${sx}; ${sy}; ${sz}) bằng?`, ...makeNumericOpts(len, [-3, -2, -1, 1, 2, 3]) };
+            // Phản xạ chẵn/lẻ & chia hết nhanh
+            const n = ri(4, 15);
+            const k = pick([3, 4, 5, 6, 9]);
+            const ans = n * k;
+            const wrongs = [ans + 1, ans - 1, ans + 2, ans - 2, ans + k - 1].filter(v => v > 0 && v % k !== 0);
+            return { q: `⚡ Phản xạ nhanh: Số nào dưới đây CHIA HẾT cho ${k}?`, ...makeChoiceOpts(String(ans), wrongs.map(String)) };
         }
-        // Hoành độ trung điểm AB
-        const x1 = ri(-6, 8) * 2, x2 = ri(-6, 8) * 2;
-        const y1 = ri(-4, 6), y2 = ri(-4, 6);
-        const ans = (x1 + x2) / 2;
-        return { q: `🧭 Oxyz: Trung điểm I của A(${x1};${y1};0) và B(${x2};${y2};2) có hoành độ x_I = ?`, ...makeNumericOpts(ans, [-4, -2, -1, 1, 2, 4]) };
+        // Tư duy tỉ lệ nhanh
+        const unit = ri(3, 9), q1 = ri(2, 5), q2 = q1 + ri(2, 5);
+        return { q: `🧠 Tư duy nhanh: ${q1} hộp có ${q1 * unit} viên bi. Hỏi ${q2} hộp có bao nhiêu viên?`, ...makeNumericOpts(q2 * unit, [-unit, unit, -4, -2, 2, 4]) };
     }
 
-    function qLogExpQuick() {
-        const mode = ri(0, 2);
-        if (mode === 0) {
-            const base = pick([2, 3, 5]);
-            const k = base === 2 ? ri(2, 6) : (base === 3 ? ri(2, 4) : ri(2, 3));
-            const val = Math.pow(base, k);
-            return { q: `⚡ Giải phương trình mũ: ${base}^x = ${val}. Nghiệm x = ?`, ...makeNumericOpts(k, [-2, -1, 1, 2, 3]) };
-        }
-        if (mode === 1) {
-            const base = pick([2, 3, 4, 5]);
-            const k = ri(2, 4);
-            const val = Math.pow(base, k);
-            return { q: `⚡ Tính giá trị: log_${base}(${val}) = ?`, ...makeNumericOpts(k, [-2, -1, 1, 2, 3]) };
-        }
-        const a = ri(2, 6), b = ri(1, 5);
-        return { q: `⚡ Nghiệm của phương trình 2^(x − ${b}) = ${Math.pow(2, a)} là x = ?`, ...makeNumericOpts(a + b, [-3, -2, -1, 1, 2, 3]) };
-    }
-
-    function qIntegralQuick() {
-        const mode = ri(0, 2);
-        if (mode === 0) {
-            const a = ri(2, 7), c = pick([2, 4, 6]);
-            const ans = (c / 2) * a * a;
-            return { q: `∫ Tính tích phân: ∫₀^${a} ${c}x dx = ?`, ...makeNumericOpts(ans, [-8, -4, -2, 2, 4, 8]) };
-        }
-        if (mode === 1) {
-            const a = ri(2, 5);
-            const ans = a * a * a;
-            return { q: `∫ Tính tích phân: ∫₀^${a} 3x² dx = ?`, ...makeNumericOpts(ans, [-9, -6, -3, 3, 6, 9]) };
-        }
-        const a = ri(1, 5), b = a + ri(2, 6), k = ri(2, 6);
-        const ans = k * (b - a);
-        return { q: `∫ Tính tích phân: ∫_${a}^${b} ${k} dx = ?`, ...makeNumericOpts(ans, [-6, -4, -2, 2, 4, 6]) };
-    }
-
-    function qSeqQuick() {
+    function qQuickMentalSq() {
         const mode = ri(0, 1);
         if (mode === 0) {
-            const u1 = ri(2, 12), d = ri(2, 7), n = ri(4, 9);
-            const ans = u1 + (n - 1) * d;
-            return { q: `📊 Cấp số cộng có u₁ = ${u1}, công sai d = ${d}. Số hạng u_${n} = ?`, ...makeNumericOpts(ans, [-d, d, -2, 2, -4, 4]) };
+            const a = ri(6, 15), b = ri(2, 5);
+            const ans = a * a - b * b;
+            return { q: `⚡ Tính nhẩm nhanh: ${a}² − ${b}² = ?`, ...makeNumericOpts(ans, [-10, -4, -2, 2, 4, 10]) };
         }
-        const u1 = ri(1, 4), q = pick([2, 3]), n = q === 2 ? ri(4, 6) : ri(3, 4);
-        const ans = u1 * Math.pow(q, n - 1);
-        return { q: `📊 Cấp số nhân có u₁ = ${u1}, công bội q = ${q}. Số hạng u_${n} = ?`, ...makeNumericOpts(ans, [-8, -4, -2, 2, 4, 8, 12]) };
+        const a = ri(3, 12);
+        const b = ri(3, 12);
+        return { q: `⚡ Phản xạ căn thức: √${a * a} + √${b * b} = ?`, ...makeNumericOpts(a + b, [-3, -2, -1, 1, 2, 3]) };
     }
 
-    function qCombQuick() {
-        const mode = ri(0, 2);
-        if (mode === 0) {
-            const n = ri(4, 8);
-            const ans = (n * (n - 1)) / 2;
-            return { q: `🎲 Tổ hợp chập 2 của ${n} phần tử: C(${n}, 2) = ?`, ...makeNumericOpts(ans, [-6, -4, -2, 2, 4, 6]) };
-        }
-        if (mode === 1) {
-            const n = ri(3, 6);
-            let f = 1; for (let i = 2; i <= n; i++) f *= i;
-            return { q: `🎲 Số hoán vị của ${n} phần tử (P_${n} = ${n}!) bằng?`, ...makeNumericOpts(f, [-12, -6, -2, 2, 6, 12, 24]) };
-        }
-        const a = ri(3, 6), b = ri(2, 5);
-        return { q: `🎲 Có ${a} áo và ${b} quần. Số cách chọn 1 bộ (1 áo + 1 quần) là?`, ...makeNumericOpts(a * b, [-4, -2, -1, 1, 2, 4, a + b - a * b]) };
-    }
-
-    function qAsymptoteQuick() {
-        const a = ri(2, 7), b = ri(1, 9), c = ri(1, 4), d = ri(1, 8);
-        const askH = Math.random() < 0.5;
-        if (askH) {
-            const num = a * c;
-            const ans = a;
-            return { q: `📈 Tiệm cận ngang của y = (${num}x + ${b}) / (${c}x − ${d}) là y = ?`, ...makeNumericOpts(ans, [-3, -2, -1, 1, 2, 3]) };
-        }
-        return { q: `📈 Tiệm cận đứng của y = (${a}x + ${b}) / (x − ${d}) là x = ?`, ...makeNumericOpts(d, [-d * 2, -2, -1, 1, 2, 3]) };
+    function qQuickMissingOp() {
+        const a = ri(4, 12), b = ri(2, 9);
+        const ops = [
+            { sym: '+', val: a + b },
+            { sym: '−', val: a - b },
+            { sym: '×', val: a * b }
+        ];
+        const chosen = pick(ops);
+        return {
+            q: `⚡ Điền dấu đúng: ${a} [ ? ] ${b} = ${chosen.val}`,
+            ...makeChoiceOpts(chosen.sym, ['+', '−', '×', '÷'])
+        };
     }
 
     const TEXT_GENS = [
@@ -383,28 +333,27 @@
         qSequencePattern,
         qFindX,
         qPowerRootLog,
-        qCalculus12,
         qPercentAndTime,
         qProbabilityLogic,
         qGeometryReflex,
-        qOxyzQuick,
-        qLogExpQuick,
-        qIntegralQuick,
-        qSeqQuick,
-        qCombQuick,
-        qAsymptoteQuick
+        qQuickLogicChain,
+        qQuickMentalSq,
+        qQuickMissingOp
     ];
 
     const VISUAL_GENS = [
         qVisualGraph,
         qVisualTriangle,
-        qVisualQuadrant
+        qVisualQuadrant,
+        qVisualRectArea,
+        qVisualCircle,
+        qVisualPythagoras
     ];
 
     function generate(opts) {
         opts = opts || {};
         const allowVisual = opts.visual !== false;
-        const res = generateUnique(() => (allowVisual && Math.random() < 0.30) ? pick(VISUAL_GENS)() : pick(TEXT_GENS)());
+        const res = generateUnique(() => (allowVisual && Math.random() < 0.32) ? pick(VISUAL_GENS)() : pick(TEXT_GENS)());
         const ansIdx = typeof res.ans === 'number' ? res.ans : 0;
         return {
             q: res.q,

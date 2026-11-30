@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-    <script src="auth.js" defer></script>
-    <script src="math-quiz.js" defer></script>
+    <script src="auth.js?v=20261130b" defer></script>
+    <script src="math-quiz.js?v=20261130b"></script>
     <style>
         :root {
             --bg: #040814;
@@ -208,6 +208,15 @@
         }
         .rev-item.wrong { border-left-color: var(--pink); }
 
+        /* CLEAN TEXTBOOK MATH TYPOGRAPHY */
+        .m-int { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 2px; }
+        .m-int-sym { font-family: Georgia, 'Times New Roman', serif; font-size: 1.45em; line-height: 1; font-weight: 400; }
+        .m-int-lim { display: inline-flex; flex-direction: column; font-size: 0.65em; line-height: 1.05; margin-left: 1px; color: var(--gold); font-weight: 700; }
+        .q-text sup, .opt-btn sup, .exp-box sup, .rev-item sup { font-size: 0.72em; line-height: 0; position: relative; top: -0.38em; }
+        .q-text sub, .opt-btn sub, .exp-box sub, .rev-item sub { font-size: 0.72em; line-height: 0; position: relative; bottom: -0.22em; }
+        .m-comb { display: inline-flex; align-items: center; vertical-align: baseline; }
+        .m-comb-lim { display: inline-flex; flex-direction: column; font-size: 0.65em; line-height: 1.05; margin-left: 1px; }
+
         @media (max-width: 640px) {
             .wrap { padding: 12px 10px; }
             .topic-grid { grid-template-columns: 1fr; gap: 10px; }
@@ -293,6 +302,28 @@ document.addEventListener('DOMContentLoaded', () => {
     let qs = [], idx = 0, correct = 0, streak = 0, answered = false;
     let timerId = null, secs = 0, maxSecs = 0;
 
+    function fmtMath(raw) {
+        let s = String(raw == null ? '' : raw)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        // Integral with limits: ∫_a^b or ∫₀^a or ∫₁⁵
+        s = s.replace(/∫_(\d+)\^(\d+)/g, '<span class="m-int"><span class="m-int-sym">∫</span><span class="m-int-lim"><span>$2</span><span>$1</span></span></span>');
+        s = s.replace(/∫₀\^(\d+)/g, '<span class="m-int"><span class="m-int-sym">∫</span><span class="m-int-lim"><span>$1</span><span>0</span></span></span>');
+        s = s.replace(/∫₁⁵/g, '<span class="m-int"><span class="m-int-sym">∫</span><span class="m-int-lim"><span>5</span><span>1</span></span></span>');
+        s = s.replace(/∫₀²/g, '<span class="m-int"><span class="m-int-sym">∫</span><span class="m-int-lim"><span>2</span><span>0</span></span></span>');
+        s = s.replace(/∫₂⁶/g, '<span class="m-int"><span class="m-int-sym">∫</span><span class="m-int-lim"><span>6</span><span>2</span></span></span>');
+        s = s.replace(/∫₀⁶/g, '<span class="m-int"><span class="m-int-sym">∫</span><span class="m-int-lim"><span>6</span><span>0</span></span></span>');
+        s = s.replace(/\[x³\]₀\^(\d+)/g, '[x³]<span class="m-int-lim"><span>$1</span><span>0</span></span>');
+        // Combinatorics C(n, k) -> C^k_n
+        s = s.replace(/C\((\d+),\s*(\d+)\)/g, '<span class="m-comb">C<span class="m-comb-lim"><span>$2</span><span>$1</span></span></span>');
+        // Parenthesized exponents: ^(x − 3), ^(2x), ^(n−1)
+        s = s.replace(/\^\(([^)]+)\)/g, '<sup>$1</sup>');
+        // Single-token exponents: ^x, ^2, ^3, ^k, ^m, ^n
+        s = s.replace(/\^([a-zA-Z0-9−\-]+)/g, '<sup>$1</sup>');
+        // Subscripts: log_2, log_a, u_n, u_5, V_nón, V_trụ
+        s = s.replace(/([a-zA-Z])_([a-zA-Z0-9àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]+)/g, '$1<sub>$2</sub>');
+        return s;
+    }
+
     function refreshWallet() {
         const w = $('walletPill');
         if (!w || !window.MWAuth) return;
@@ -304,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderTopics() {
         const grid = $('topicGrid');
-        if (!grid || !window.MWQuiz) return;
+        if (!grid || !window.MWQuiz || !Array.isArray(MWQuiz.THPT_TOPICS)) return;
         grid.innerHTML = '';
         MWQuiz.THPT_TOPICS.forEach(t => {
             const c = document.createElement('button');
@@ -368,7 +399,7 @@ document.addEventListener('DOMContentLoaded', () => {
         $('hudStreak').textContent = `🔥 x${streak}`;
         $('progFill').style.width = `${((idx) / qs.length) * 100}%`;
         $('qLevel').textContent = `Mức độ: ${q.level || 'Thông hiểu'}`;
-        $('qText').textContent = q.q;
+        $('qText').innerHTML = fmtMath(q.q);
         $('expBox').classList.remove('show');
         $('expBox').innerHTML = '';
         $('feedbackTxt').textContent = '';
@@ -379,7 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'opt-btn';
-            b.innerHTML = `<span class="opt-lbl">${LBLS[i]}</span><span>${txt}</span>`;
+            b.innerHTML = `<span class="opt-lbl">${LBLS[i]}</span><span>${fmtMath(txt)}</span>`;
             b.addEventListener('click', () => choose(i));
             grid.appendChild(b);
         });
@@ -410,11 +441,11 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             streak = 0;
             $('feedbackTxt').style.color = '#ff6b9a';
-            $('feedbackTxt').textContent = `❌ Chưa đúng! Đáp án đúng là ${LBLS[q.ansIdx]}: ${q.ans}`;
+            $('feedbackTxt').innerHTML = `❌ Chưa đúng! Đáp án đúng là ${LBLS[q.ansIdx]}: ${fmtMath(q.ans)}`;
         }
         $('hudStreak').textContent = `🔥 x${streak}`;
         if (q.exp) {
-            $('expBox').innerHTML = `<b style="color:var(--cyan)">💡 Lời giải chi tiết:</b><br>${q.exp}`;
+            $('expBox').innerHTML = `<b style="color:var(--cyan)">💡 Lời giải chi tiết:</b><br>${fmtMath(q.exp)}`;
             $('expBox').classList.add('show');
         }
         $('nextBtn').textContent = idx + 1 >= qs.length ? '📊 Xem kết quả →' : 'Câu tiếp theo →';
@@ -442,11 +473,11 @@ document.addEventListener('DOMContentLoaded', () => {
         list.innerHTML = qs.map((q, qi) => {
             const ok = q.chosen === q.ansIdx;
             return `<div class="rev-item ${ok ? '' : 'wrong'}">
-                <div><b>Câu ${qi + 1}:</b> ${q.q}</div>
+                <div><b>Câu ${qi + 1}:</b> ${fmtMath(q.q)}</div>
                 <div style="color:${ok ? '#00ff9d' : '#ff6b9a'};margin-top:3px">
-                    ${ok ? '✅ Đúng' : `❌ Bạn chọn: ${q.chosen >= 0 ? q.opts[q.chosen] : 'Bỏ trống'}`} · <b>Đáp án: ${q.ans}</b>
+                    ${ok ? '✅ Đúng' : `❌ Bạn chọn: ${q.chosen >= 0 ? fmtMath(q.opts[q.chosen]) : 'Bỏ trống'}`} · <b>Đáp án: ${fmtMath(q.ans)}</b>
                 </div>
-                ${q.exp ? `<div style="color:#94a3b8;margin-top:2px">💡 ${q.exp}</div>` : ''}
+                ${q.exp ? `<div style="color:#94a3b8;margin-top:2px">💡 ${fmtMath(q.exp)}</div>` : ''}
             </div>`;
         }).join('');
         refreshWallet();
