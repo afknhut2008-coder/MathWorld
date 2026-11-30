@@ -31,9 +31,9 @@
             display:inline-block; position:relative; margin-bottom:10px;
         }
         .ml-logo-main {
-            font-family:var(--font-orb); font-weight:900; letter-spacing:6px;
-            font-size:clamp(2rem,8vw,4.2rem); line-height:1;
-            display:flex; align-items:baseline; gap:0; position:relative;
+            font-family:var(--font-orb); font-weight:700; letter-spacing:clamp(2px, 1vw, 5px); padding-left:clamp(2px, 1vw, 5px);
+            font-size:clamp(2.1rem,8vw,4.1rem); line-height:1.05;
+            display:flex; align-items:baseline; justify-content:center; gap:0; position:relative;
         }
         .ml-math { color:#fff; text-shadow:0 0 12px rgba(255,255,255,.4),0 0 40px rgba(255,255,255,.1); }
         .ml-lab {
@@ -84,9 +84,9 @@
         }
         .category-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 25px;
-            margin: 30px 0;
+            grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+            gap: 20px;
+            margin: 24px 0;
         }
         .category-card {
             background: var(--glass);
@@ -243,7 +243,22 @@
         .badge-new { position:absolute; top:22px; right:22px; z-index:2; font:800 .62rem var(--font-orb); letter-spacing:1.5px; padding:4px 10px; border-radius:20px; color:#050816; background:linear-gradient(135deg,#ffe500,#ff9f43); box-shadow:0 0 14px rgba(255,229,0,.6); animation:pulseDot 1.8s ease infinite; }
         .burst { position:fixed; z-index:999; pointer-events:none; font-size:1.2rem; animation:burst .85s ease-out forwards; }
         @keyframes burst { from{opacity:1;transform:translate(0,0) scale(.6)} to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.4) rotate(var(--rt))} }
-        @media (max-width:700px) { .mode-switch{top:46px} .mb-txt small{display:none} .mode-btn{min-height:56px} .fun-grid{grid-template-columns:1fr} }
+        .hub-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:14px; }
+        .hub-actions .rnd-btn { margin:0 !important; display:inline-flex; align-items:center; justify-content:center; min-height:40px; padding:8px 14px; font-size:.78rem; }
+        @media (max-width:700px) {
+            .mb-txt small{display:none}
+            .mode-btn{min-height:52px;padding:10px 8px}
+            .fun-grid{grid-template-columns:1fr;gap:16px}
+            .fun-card{animation:none !important;border-color:rgba(0,242,255,.28) !important}
+            .hub-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+            .hub-actions .rnd-btn{width:100%;font-size:.74rem;padding:8px 6px}
+            .sec-head{padding:20px 14px !important}
+            .fl{display:none}
+            body nav .nav-container{padding:0 10px;gap:6px}
+            nav .nav-menu{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:2px}
+            nav .nav-menu::-webkit-scrollbar{display:none}
+            nav .nav-menu>li>a,nav .nav-menu .dd-btn{padding:0 10px;font-size:.72rem;height:32px}
+        }
         @media (prefers-reduced-motion:reduce) { .fun-card,.fl,.sec-head.fun h2,.badge-new,.mode-panel.on,.mode-panel.on .category-card,.mode-panel.on .fun-card{animation:none!important} }
     </style>
 <style id="mw-nav-css">
@@ -439,18 +454,20 @@ nav .l-short{display:none}
                     <span class="fl f1">∑</span><span class="fl f2">π</span><span class="fl f3">∞</span><span class="fl f4">♪</span><span class="fl f5">√</span>
                     <h2>🎮 Khu Giải Trí</h2>
                     <p>Chơi game, nghe đồ thị hàm số, tạo hình nền nghệ thuật từ phương trình — toán học chưa bao giờ vui đến thế!</p>
-                    <button class="rnd-btn" id="rndFun" type="button">🎲 Bất ngờ cho tôi</button>
-                    <a class="rnd-btn" href="character.html" style="margin-left:8px;border-color:rgba(0,255,157,.55);background:rgba(0,255,157,.12);color:#00ff9d;text-decoration:none;display:inline-flex;align-items:center">🎨 Nhân Vật &amp; Giftcode</a>
-                    <button class="rnd-btn" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="margin-left:8px;border-color:rgba(0,242,255,.55);background:rgba(0,242,255,.12);color:#00f2ff">👥 Bạn bè</button>
-                    <button class="rnd-btn" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="margin-left:8px;border-color:rgba(255,229,0,.55);background:rgba(255,229,0,.12);color:#ffe500">🏆 Bảng Xếp Hạng</button>
+                    <div class="hub-actions">
+                        <button class="rnd-btn" id="rndFun" type="button">🎲 Chơi ngẫu nhiên</button>
+                        <a class="rnd-btn" href="character.html" style="border-color:rgba(0,255,157,.55);background:rgba(0,255,157,.12);color:#00ff9d;text-decoration:none">🎨 Nhân Vật &amp; Code</a>
+                        <button class="rnd-btn" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="border-color:rgba(0,242,255,.55);background:rgba(0,242,255,.12);color:#00f2ff">👥 Bạn bè</button>
+                        <button class="rnd-btn" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="border-color:rgba(255,229,0,.55);background:rgba(255,229,0,.12);color:#ffe500">🏆 Bảng Xếp Hạng</button>
+                    </div>
                 </div>
                 <div class="fun-grid">
                     <a class="fun-card" href="game.html" style="--ac:#ffe500;--ac2:#ff2d78">
-                        <span class="fun-glow"></span>
+                        <span class="fun-glow"></span><span class="badge-new">HOT</span>
                         <div class="fun-top"><canvas class="fun-cv" data-kind="game"></canvas></div>
-                        <h3>🎮 GAME PHIÊU LƯU TOÁN</h3>
-                        <p>Bản đồ 4 khu, lốp xe tự bắn theo đồ thị hàm số, đánh Boss Tích phân · Tam giác · Sigma, đổi skin, nhiệm vụ ngày và chế độ thi đấu cho cả lớp.</p>
-                        <ul class="fun-tags"><li>📈 Đạn hàm số</li><li>👑 Boss</li><li>🏫 Chế độ lớp</li></ul>
+                        <h3>🥔 MATHTATO — PHIÊU LƯU TOÁN</h3>
+                        <p>Sinh tồn phong cách Brotato: 40 vũ khí Toán học, chơi Solo hoặc Co-op 2–4 bạn bè, tiến hóa Vũ Khí Độc Quyền, Rương Toán &amp; Thước Hình Học!</p>
+                        <ul class="fun-tags"><li>🤝 Co-op 2–4P</li><li>🎨 Skin Chibi</li><li>📏 Thước Hình Học</li></ul>
                         <span class="fun-cta">CHƠI NGAY →</span>
                     </a>
                     <a class="fun-card" href="game-online.html" style="--ac:#00ff9d;--ac2:#00f2ff">

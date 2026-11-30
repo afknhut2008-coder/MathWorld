@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="skins.js"></script>
@@ -55,7 +55,7 @@
         }
         .brand {
             display: flex; align-items: center; gap: 10px;
-            font-family: 'Orbitron', monospace; font-weight: 900;
+            font-family: 'Chakra Petch', monospace; font-weight: 900;
             font-size: clamp(0.8rem, 2.2vw, 1.05rem);
             letter-spacing: 1.5px; color: #fff; text-decoration: none;
         }
@@ -71,7 +71,7 @@
             border: 1px solid var(--border-soft);
             background: rgba(0, 242, 255, 0.08);
             color: var(--cyan); text-decoration: none;
-            font: 700 0.72rem 'Orbitron', monospace;
+            font: 700 0.72rem 'Chakra Petch', monospace;
             cursor: pointer; transition: 0.2s;
         }
         .pill-btn:hover { background: rgba(0, 242, 255, 0.18); transform: translateY(-1px); }
@@ -96,11 +96,11 @@
             display: inline-flex; align-items: center; gap: 8px;
             padding: 5px 14px; border-radius: 999px;
             background: rgba(255,229,0,0.12); border: 1px solid rgba(255,229,0,0.35);
-            color: var(--gold); font: 700 0.7rem 'Orbitron', monospace; letter-spacing: 1.5px;
+            color: var(--gold); font: 700 0.7rem 'Chakra Petch', monospace; letter-spacing: 1.5px;
             margin-bottom: 10px;
         }
         .lobby-hero h1 {
-            margin: 0 0 6px; font-family: 'Orbitron', monospace;
+            margin: 0 0 6px; font-family: 'Chakra Petch', monospace;
             font-size: clamp(1.3rem, 4vw, 2rem); letter-spacing: 2px;
             background: linear-gradient(90deg, #fff, var(--cyan), var(--gold));
             -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
@@ -127,7 +127,7 @@
             border-radius: 18px; padding: 16px;
         }
         .box h3 {
-            margin: 0 0 12px; font-family: 'Orbitron', monospace;
+            margin: 0 0 12px; font-family: 'Chakra Petch', monospace;
             font-size: 0.85rem; letter-spacing: 1px; color: var(--cyan);
             display: flex; align-items: center; gap: 8px;
         }
@@ -150,7 +150,7 @@
 
         .btn {
             width: 100%; padding: 12px 16px; border-radius: 14px; border: none;
-            font: 800 0.85rem 'Orbitron', monospace; letter-spacing: 1px;
+            font: 800 0.85rem 'Chakra Petch', monospace; letter-spacing: 1px;
             cursor: pointer; transition: 0.2s; display: inline-flex;
             align-items: center; justify-content: center; gap: 8px;
         }
@@ -415,7 +415,7 @@
             text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.7);
         }
         .modal-box h2 {
-            margin: 0 0 6px; font-family: 'Orbitron', monospace;
+            margin: 0 0 6px; font-family: 'Chakra Petch', monospace;
             font-size: 1.45rem; color: var(--gold);
         }
         .rank-list { text-align: left; margin: 14px 0 18px; display: flex; flex-direction: column; gap: 8px; }
@@ -1742,7 +1742,7 @@
         for (let x = 0; x <= WORLD_W; x += 50) { bx.beginPath(); bx.moveTo(x, 0); bx.lineTo(x, WORLD_H); bx.stroke(); }
         for (let y = 0; y <= WORLD_H; y += 50) { bx.beginPath(); bx.moveTo(0, y); bx.lineTo(WORLD_W, y); bx.stroke(); }
         bx.strokeStyle = 'rgba(0, 242, 255, 0.25)'; bx.lineWidth = 2; bx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
-        bx.fillStyle = 'rgba(0, 242, 255, 0.045)'; bx.font = '900 120px Orbitron, sans-serif';
+        bx.fillStyle = 'rgba(0, 242, 255, 0.045)'; bx.font = '900 120px Chakra Petch, sans-serif';
         bx.textAlign = 'center'; bx.textBaseline = 'middle'; bx.fillText('∑ ∫ π', WORLD_W / 2, WORLD_H / 2);
     })();
 

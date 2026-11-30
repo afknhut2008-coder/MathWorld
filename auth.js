@@ -334,7 +334,7 @@
             .mw-auth-bg.open{display:flex}
             .mw-auth-box{width:100%;max-width:430px;max-height:90vh;overflow-y:auto;background:#0a1226;border:1px solid rgba(0,242,255,.45);border-radius:22px;padding:20px;color:#e2e8f0;font-family:'Be Vietnam Pro',sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.7)}
             .mw-auth-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-            .mw-auth-top h3{margin:0;font-family:'Orbitron',monospace;font-size:.98rem;color:#00f2ff}
+            .mw-auth-top h3{margin:0;font-family:'Chakra Petch',monospace;font-size:.98rem;color:#00f2ff}
             .mw-auth-x{background:rgba(255,255,255,.08);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:800}
             .mw-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
             .mw-tab{padding:9px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#94a3b8;font:700 .78rem 'Be Vietnam Pro',sans-serif;cursor:pointer}
@@ -343,7 +343,7 @@
             .mw-f label{display:block;font-size:.72rem;color:#94a3b8;margin-bottom:4px;font-weight:600}
             .mw-f input{width:100%;padding:10px 12px;border-radius:11px;border:1px solid rgba(0,242,255,.3);background:#020617;color:#fff;font:600 .86rem 'Be Vietnam Pro',sans-serif;outline:none;box-sizing:border-box}
             .mw-f input:focus{border-color:#00f2ff}
-            .mw-sub{width:100%;padding:11px;border-radius:12px;border:none;background:linear-gradient(135deg,#00f2ff,#10b981);color:#020617;font:800 .84rem 'Orbitron',monospace;cursor:pointer;margin-top:4px}
+            .mw-sub{width:100%;padding:11px;border-radius:12px;border:none;background:linear-gradient(135deg,#00f2ff,#10b981);color:#020617;font:800 .84rem 'Chakra Petch',monospace;cursor:pointer;margin-top:4px}
             .mw-sub:disabled{opacity:.5;cursor:wait}
             .mw-msg{min-height:18px;font-size:.74rem;text-align:center;margin:8px 0 4px}
             .mw-msg.err{color:#ff6b9a}
@@ -964,7 +964,7 @@
             inviteBannerEl = document.createElement('div');
             inviteBannerEl.className = 'mw-inv-toast';
             inviteBannerEl.innerHTML = `
-                <div style="font:900 .86rem 'Orbitron',sans-serif;color:#00f2ff;margin-bottom:4px">🎮 LỜI MỜI CHƠI GAME!</div>
+                <div style="font:900 .86rem 'Chakra Petch',sans-serif;color:#00f2ff;margin-bottom:4px">🎮 LỜI MỜI CHƠI GAME!</div>
                 <div style="font-size:.82rem;line-height:1.45;margin-bottom:10px"><b>${inv.fromName || inv.fromUser}</b> mời bạn vào <b>${inv.gameName}</b> (Mã phòng: <b style="color:#ffe500">${inv.roomCode}</b>)</div>
                 <div style="display:flex;gap:8px">
                     <button id="mwInvAccept" type="button" style="flex:1;padding:8px;border-radius:10px;border:none;background:linear-gradient(135deg,#00ff9d,#00f2ff);color:#020617;font:800 .78rem 'Be Vietnam Pro',sans-serif;cursor:pointer">✅ Chấp nhận</button>

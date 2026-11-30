@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="logo.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="skins.js"></script>
@@ -53,7 +53,7 @@
         .bar-row { display: flex; justify-content: space-between; font: 700 0.68rem 'JetBrains Mono', monospace; }
         .bar-bg { width: 120px; height: 9px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
         .bar-fill { height: 100%; transition: width 0.1s; }
-        .wave-center { text-align: center; font-family: 'Orbitron', monospace; }
+        .wave-center { text-align: center; font-family: 'Chakra Petch', monospace; }
         .wave-lbl { font-size: 0.72rem; color: var(--cyan); font-weight: 800; letter-spacing: 1px; }
         .wave-tmr { font-size: 1.1rem; font-weight: 900; color: #fff; font-family: 'JetBrains Mono', monospace; line-height: 1.1; }
         .hud-right { display: flex; align-items: center; gap: 6px; }
@@ -65,7 +65,7 @@
         .icon-btn {
             padding: 5px 9px; border-radius: 10px;
             border: 1px solid rgba(0,242,255,0.28); background: rgba(0,242,255,0.08);
-            color: var(--cyan); font: 700 0.7rem 'Orbitron', monospace; cursor: pointer;
+            color: var(--cyan); font: 700 0.7rem 'Chakra Petch', monospace; cursor: pointer;
             text-decoration: none;
         }
         .icon-btn:hover { background: rgba(0,242,255,0.2); }
@@ -105,7 +105,7 @@
         #comboPill {
             position:absolute; top:12px; right:12px; padding:4px 10px; border-radius:999px;
             background:rgba(255,140,0,0.2); border:1px solid #ffe500; color:#ffe500;
-            font:900 0.78rem 'Orbitron',monospace; display:none; z-index:18; pointer-events:none;
+            font:900 0.78rem 'Chakra Petch',monospace; display:none; z-index:18; pointer-events:none;
         }
         .dq-box { background:rgba(255,229,0,0.06); border:1px solid rgba(255,229,0,0.28); border-radius:14px; padding:9px 11px; margin-bottom:10px; }
         .dq-row { display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:0.73rem; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.06); }
@@ -127,7 +127,7 @@
             box-shadow: 0 20px 60px rgba(0,0,0,0.75);
         }
         .panel h1, .panel h2 {
-            margin: 0 0 6px; font-family: 'Orbitron', monospace; text-align: center;
+            margin: 0 0 6px; font-family: 'Chakra Petch', monospace; text-align: center;
         }
         .title-grad {
             background: linear-gradient(90deg, #fff, var(--gold), var(--cyan));
@@ -144,14 +144,14 @@
             border-radius: 16px; padding: 10px 8px; text-align: center; cursor: pointer; transition: 0.18s;
         }
         .char-card.on { border-color: var(--cc, var(--cyan)); background: rgba(0,242,255,0.12); box-shadow: 0 0 18px rgba(0,242,255,0.2); }
-        .char-sym { font: 900 1.6rem 'Orbitron', monospace; color: var(--cc, var(--cyan)); }
+        .char-sym { font: 900 1.6rem 'Chakra Petch', monospace; color: var(--cc, var(--cyan)); }
         .char-card b { display: block; font-size: 0.8rem; color: #fff; margin: 3px 0; }
         .char-card small { display: block; font-size: 0.66rem; color: #94a3b8; line-height: 1.35; }
 
         /* BUTTONS */
         .btn {
             padding: 11px 16px; border-radius: 13px; border: none;
-            font: 800 0.82rem 'Orbitron', monospace; letter-spacing: 0.8px;
+            font: 800 0.82rem 'Chakra Petch', monospace; letter-spacing: 0.8px;
             cursor: pointer; transition: 0.18s; display: inline-flex;
             align-items: center; justify-content: center; gap: 6px;
         }
@@ -287,7 +287,7 @@
     <main class="stage">
         <canvas id="gameCanvas"></canvas>
         <div id="bossBarWrap">
-            <div style="display:flex;justify-content:space-between;font:800 0.7rem 'Orbitron',monospace;color:#ff6b9a;margin-bottom:3px">
+            <div style="display:flex;justify-content:space-between;font:800 0.7rem 'Chakra Petch',monospace;color:#ff6b9a;margin-bottom:3px">
                 <span id="bossName">👑 BOSS TOÁN HỌC</span><span id="bossHpTxt">0/0</span>
             </div>
             <div class="bar-bg" style="width:100%;height:8px"><div class="bar-fill" id="bossHpFill" style="width:100%;background:linear-gradient(90deg,#ff2d78,#ffe500)"></div></div>
@@ -303,7 +303,7 @@
             <h1 class="title-grad">🥔 MATHTATO — PHIÊU LƯU TOÁN</h1>
             <div class="sub">Sinh tồn phong cách <b>Brotato</b>: <b>40 vũ khí Toán học</b> · <b>5 Hệ Bộ Tộc</b> · Ghép Cấp 4 Huyền Thoại · Giải Toán Trực Quan (đồ thị, hình học, phản xạ) nhận Siêu Buff &amp; Hồi Sinh!</div>
 
-            <div style="font:700 0.74rem 'Orbitron',monospace;color:var(--gold);margin-bottom:6px">🎭 CHỌN NHÂN VẬT KHỞI ĐẦU</div>
+            <div style="font:700 0.74rem 'Chakra Petch',monospace;color:var(--gold);margin-bottom:6px">🎭 CHỌN NHÂN VẬT KHỞI ĐẦU</div>
             <div class="char-grid" id="charGrid"></div>
 
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
@@ -324,7 +324,7 @@
 
                 <!-- CO-OP 2-4P PANEL -->
                 <div style="background:rgba(0,255,157,0.06);border:1px solid rgba(0,255,157,0.3);border-radius:14px;padding:10px">
-                    <div style="font:800 0.76rem 'Orbitron',monospace;color:var(--green);margin-bottom:8px;text-align:center">🤝 CHƠI CÙNG BẠN BÈ (CO-OP 2–4 NGƯỜI CÙNG ĐÁNH QUÁI)</div>
+                    <div style="font:800 0.76rem 'Chakra Petch',monospace;color:var(--green);margin-bottom:8px;text-align:center">🤝 CHƠI CÙNG BẠN BÈ (CO-OP 2–4 NGƯỜI CÙNG ĐÁNH QUÁI)</div>
                     <div id="coopEntry" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
                         <button class="btn btn-cyan" id="coopCreateBtn" type="button" style="padding:9px;font-size:0.74rem;color:#020617">🌐 Tạo phòng Co-op</button>
                         <div style="display:flex;gap:4px">
@@ -377,7 +377,7 @@
 
             <div class="cards-4" id="shopCards"></div>
 
-            <div style="font:700 0.72rem 'Orbitron',monospace;color:var(--cyan);margin-bottom:6px">⚔️ KHO VŨ KHÍ ĐANG MANG (<span id="wCount">0</span>/6)</div>
+            <div style="font:700 0.72rem 'Chakra Petch',monospace;color:var(--cyan);margin-bottom:6px">⚔️ KHO VŨ KHÍ ĐANG MANG (<span id="wCount">0</span>/6)</div>
             <div class="wslots" id="wSlots"></div>
             <div class="wslot-menu" id="wSlotMenu"></div>
             <div class="syn-strip" id="synStrip"></div>
@@ -1987,7 +1987,7 @@
             sp = document.createElement('canvas'); sp.width = box; sp.height = box;
             const sx = sp.getContext('2d');
             sx.fillStyle = color;
-            sx.font = `900 ${s}px Orbitron, sans-serif`;
+            sx.font = `900 ${s}px Chakra Petch, sans-serif`;
             sx.textAlign = 'center'; sx.textBaseline = 'middle';
             sx.fillText(sym, box / 2, box / 2 + 1);
             spriteCache.set(key, sp);
@@ -2035,14 +2035,14 @@
                 c.strokeStyle = '#cbd5e1'; c.lineWidth = 2.6;
                 c.beginPath(); c.moveTo(-15, 0); c.lineTo(8, 0); c.stroke();
                 c.fillStyle = tCol; c.beginPath(); c.arc(11, 0, 6.5, 0, Math.PI * 2); c.fill();
-                c.fillStyle = '#020617'; c.font = '900 9px Orbitron,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillStyle = '#020617'; c.font = '900 9px Chakra Petch,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
                 c.fillText(kind === 'chain' ? '⚡' : '∫', 11, 0.5);
             } else {
                 // Math-Core Blaster Cannon stamped with ∑ / π / ∞!
                 c.fillStyle = '#0f172a'; c.strokeStyle = tCol; c.lineWidth = 2.2;
                 c.fillRect(-12, -6, 22, 12); c.strokeRect(-12, -6, 22, 12);
                 c.fillStyle = tCol; c.fillRect(10, -3.5, 6, 7);
-                c.fillStyle = '#fff'; c.font = '900 9px Orbitron,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillStyle = '#fff'; c.font = '900 9px Chakra Petch,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
                 c.fillText(tagSym, -1, 0.5);
             }
             spriteCache.set(key, sp);
@@ -2456,7 +2456,7 @@
     function renderDailyQuests() {
         const box = $('dailyQuestBox');
         if (!box) return;
-        box.innerHTML = `<div style="font:800 0.72rem 'Orbitron',monospace;color:#ffe500;margin-bottom:5px">📅 NHIỆM VỤ NGÀY (KIẾM XU MUA SKIN)</div>` +
+        box.innerHTML = `<div style="font:800 0.72rem 'Chakra Petch',monospace;color:#ffe500;margin-bottom:5px">📅 NHIỆM VỤ NGÀY (KIẾM XU MUA SKIN)</div>` +
             DQ_DEFS.map(q => {
                 const cur = Math.min(q.target, dqData[q.id] || 0);
                 const done = cur >= q.target;
