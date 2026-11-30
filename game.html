@@ -1091,7 +1091,7 @@
         // Enemy spawn waves (only Host spawns in Co-op!)
         if (!coop.active || coop.isHost) {
             state.spawnTimer -= dt;
-            if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < 28 + state.wave * 3) {
+            if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < Math.min(72, 28 + state.wave * 3)) {
                 const batch = Math.min(6, 1 + Math.floor(state.wave / 3) + (coop.active ? coop.mates.size : 0));
                 for (let i = 0; i < batch; i++) spawnEnemyMarker();
                 state.spawnTimer = Math.max(0.42, 1.55 - state.wave * 0.055);

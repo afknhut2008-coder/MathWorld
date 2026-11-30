@@ -105,17 +105,15 @@
         },
         {
             id: 'j97', name: 'Đom Đóm J97', ico: '✨', price: 520,
-            desc: 'Tóc vàng nâu vuốt dựng, kính râm đen, áo hoodie J97 & micro đom đóm',
+            desc: 'Tóc mullet vàng khói, kính râm gọng vàng, áo khoác J97, micro & đàn đom đóm bay quanh',
             aura: '#ffe500',
-            spriteUrl: 'j97-chibi.png',
             weapon: { id: 'sig_j97', name: 'Mic Đom Đóm', ico: '🎤', kind: 'sin', tag: 'trig', dmg: 19, cd: 0.78, range: 270, pierce: 2, cost: 20, desc: 'Vũ khí độc quyền: Bắn sóng âm hình sin(x) lấp lánh!' },
             skill: { type: 'fire_ring', name: '✨ Bùng Nổ Đom Đóm', desc: 'Tỏa vòng sáng vàng đom đóm đốt cháy quái ở gần', color: '#ffe500' }
         },
         {
             id: 'sontung', name: 'Sếp Tùng M-TP', ico: '🕶️', price: 650,
-            desc: 'Tóc bạch kim rẽ ngôi, vest hồng-đỏ cực cháy, kính ngôi sao & micro',
+            desc: 'Tóc dấu phẩy bạch kim 6/4, vest đỏ-hồng cổ lọ đen, khuyên tai & micro siêu sao',
             aura: '#ff2d78',
-            spriteUrl: 'sontung-chibi.png',
             weapon: { id: 'sig_sontung', name: 'Guitar Sân Khấu', ico: '🎸', kind: 'ranged', tag: 'trig', dmg: 22, cd: 0.72, range: 290, pierce: 3, cost: 20, desc: 'Vũ khí độc quyền: Phóng sóng nhạc xuyên thủng 3 quái!' },
             skill: { type: 'star_nova', name: '🌟 Hào Quang Sân Khấu', desc: 'Bắn 6 ngôi sao hồng rực xuyên qua quái vật', color: '#ff2d78' }
         },
@@ -515,6 +513,194 @@
         ctx.stroke();
     }
 
+    function drawJackJ97(ctx, r, walk, wave, t) {
+        const lw = Math.max(1.5, r * 0.08);
+        // Back Mullet Hair Layer (signature wavy ash-blonde mullet behind neck!)
+        ctx.fillStyle = '#c89b3c'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.62, -r * 0.15);
+        ctx.lineTo(-r * 0.74, r * 0.28);
+        ctx.lineTo(-r * 0.42, r * 0.18);
+        ctx.lineTo(r * 0.42, r * 0.18);
+        ctx.lineTo(r * 0.74, r * 0.28);
+        ctx.lineTo(r * 0.62, -r * 0.15);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Animated Walking Street Jeans + Black-Gold High-Top Sneakers
+        ctx.fillStyle = '#111827'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        roundRectPath(ctx, -r * 0.34, r * 0.60, r * 0.26, r * 0.36 + walk * 0.55, r * 0.09); ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, r * 0.08, r * 0.60, r * 0.26, r * 0.36 - walk * 0.55, r * 0.09); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.ellipse(-r * 0.21, r * 0.97 + walk * 0.55, r * 0.19, r * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(r * 0.21, r * 0.97 - walk * 0.55, r * 0.19, r * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Animated Swinging Arms (Left arm pumps, Right arm holds glowing Golden Firefly Mic!)
+        ctx.strokeStyle = '#111827'; ctx.lineWidth = r * 0.25; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-r * 0.50, r * 0.26); ctx.lineTo(-r * 0.88, r * 0.44 + wave * 0.85); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r * 0.50, r * 0.26); ctx.lineTo(r * 0.88, r * 0.14 - wave * 0.85); ctx.stroke();
+        // Gold sleeve stripes
+        ctx.strokeStyle = '#ffe500'; ctx.lineWidth = Math.max(1.5, r * 0.07);
+        ctx.beginPath(); ctx.moveTo(-r * 0.72, r * 0.36 + wave * 0.55); ctx.lineTo(-r * 0.82, r * 0.41 + wave * 0.75); ctx.stroke();
+        ctx.fillStyle = '#fde0b6'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.arc(-r * 0.90, r * 0.46 + wave * 0.85, r * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(r * 0.90, r * 0.12 - wave * 0.85, r * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Glowing Golden Stage Mic in Right Hand
+        ctx.save();
+        ctx.translate(r * 0.90, r * 0.08 - wave * 0.85);
+        ctx.rotate(-0.35 + wave * 0.06);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(-r * 0.05, -r * 0.22, r * 0.10, r * 0.34);
+        ctx.fillStyle = '#ffe500'; ctx.beginPath(); ctx.arc(0, -r * 0.28, r * 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Oversized Black-Gold Varsity Streetwear Hoodie + White Tee + Gold Chain + J97
+        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        roundRectPath(ctx, -r * 0.56, r * 0.10, r * 1.12, r * 0.60, r * 0.22); ctx.fill(); ctx.stroke();
+        // Gold jacket trim + White inner tee
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath(); ctx.moveTo(-r * 0.18, r * 0.10); ctx.lineTo(r * 0.18, r * 0.10); ctx.lineTo(0, r * 0.44); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#ffe500'; ctx.lineWidth = Math.max(1.8, r * 0.08);
+        ctx.beginPath(); ctx.arc(0, r * 0.18, r * 0.20, 0.18, Math.PI - 0.18); ctx.stroke();
+        // J97 Gold Emblem
+        ctx.fillStyle = '#ffe500';
+        ctx.font = `900 ${Math.max(8, Math.round(r * 0.28))}px "Chakra Petch", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('J97', 0, r * 0.54);
+
+        // Ears (with tiny silver stud on left ear) + Chibi Head
+        ctx.fillStyle = '#fde0b6'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.arc(-r * 0.66, -r * 0.30, r * 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(r * 0.66, -r * 0.30, r * 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffe500'; ctx.beginPath(); ctx.arc(-r * 0.68, -r * 0.22, r * 0.05, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fde0b6';
+        roundRectPath(ctx, -r * 0.66, -r * 0.90, r * 1.32, r * 1.12, r * 0.50); ctx.fill(); ctx.stroke();
+
+        // Iconic Wavy Ash-Blonde / Brown Mullet Bangs!
+        const hairG = ctx.createLinearGradient(0, -r * 1.15, 0, -r * 0.35);
+        hairG.addColorStop(0, '#f3d27a'); hairG.addColorStop(0.65, '#c89b3c'); hairG.addColorStop(1, '#5c3d12');
+        ctx.fillStyle = hairG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.74, -r * 0.34);
+        ctx.quadraticCurveTo(-r * 0.80, -r * 1.05, -r * 0.18, -r * 1.10);
+        ctx.lineTo(0, -r * 1.22);
+        ctx.quadraticCurveTo(r * 0.45, -r * 1.14, r * 0.72, -r * 0.84);
+        ctx.quadraticCurveTo(r * 0.80, -r * 0.56, r * 0.72, -r * 0.32);
+        ctx.lineTo(r * 0.44, -r * 0.58);
+        ctx.lineTo(r * 0.20, -r * 0.40);
+        ctx.lineTo(-r * 0.06, -r * 0.62);
+        ctx.lineTo(-r * 0.34, -r * 0.40);
+        ctx.lineTo(-r * 0.54, -r * 0.56);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Cool Gold-Rimmed Dark Shades + Confident Smirk
+        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#ffe500'; ctx.lineWidth = Math.max(1.5, r * 0.07);
+        roundRectPath(ctx, -r * 0.54, -r * 0.47, r * 0.46, r * 0.25, r * 0.08); ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, r * 0.08, -r * 0.47, r * 0.46, r * 0.25, r * 0.08); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-r * 0.08, -r * 0.36); ctx.lineTo(r * 0.08, -r * 0.36); ctx.stroke();
+        ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = Math.max(1.5, r * 0.07);
+        ctx.beginPath(); ctx.arc(r * 0.04, -r * 0.14, r * 0.16, 0.2, Math.PI - 0.15); ctx.stroke();
+
+        // 3 Orbiting Glowing Golden Fireflies (Đom Đóm!)
+        for (let k = 0; k < 3; k++) {
+            const fa = t * 2.6 + k * 2.094;
+            const fx = Math.cos(fa) * r * 1.12, fy = -r * 0.35 + Math.sin(fa * 1.4) * r * 0.45;
+            ctx.fillStyle = '#ffe500'; ctx.globalAlpha = 0.75 + Math.sin(t * 9 + k) * 0.25;
+            ctx.beginPath(); ctx.arc(fx, fy, Math.max(2, r * 0.09), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+    }
+
+    function drawSonTungMTP(ctx, r, walk, wave, t) {
+        const lw = Math.max(1.5, r * 0.08);
+        // Animated Walking Slim Black Trousers + White Luxury Sneakers
+        ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        roundRectPath(ctx, -r * 0.32, r * 0.60, r * 0.24, r * 0.36 + walk * 0.55, r * 0.08); ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, r * 0.08, r * 0.60, r * 0.24, r * 0.36 - walk * 0.55, r * 0.08); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.ellipse(-r * 0.20, r * 0.97 + walk * 0.55, r * 0.19, r * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(r * 0.20, r * 0.97 - walk * 0.55, r * 0.19, r * 0.09, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Animated Superstar Arms (Crimson-Pink Blazer Sleeves + Singing Silver Mic!)
+        ctx.strokeStyle = '#e11d48'; ctx.lineWidth = r * 0.24; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-r * 0.50, r * 0.24); ctx.lineTo(-r * 0.88, r * 0.38 + wave * 0.85); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r * 0.50, r * 0.24); ctx.lineTo(r * 0.88, r * 0.12 - wave * 0.85); ctx.stroke();
+        ctx.fillStyle = '#ffe4d6'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.arc(-r * 0.90, r * 0.40 + wave * 0.85, r * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(r * 0.90, r * 0.10 - wave * 0.85, r * 0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Sleek Silver Superstar Mic
+        ctx.save();
+        ctx.translate(r * 0.90, r * 0.06 - wave * 0.85);
+        ctx.rotate(-0.32 + wave * 0.05);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-r * 0.045, -r * 0.22, r * 0.09, r * 0.34);
+        ctx.fillStyle = '#ff2d78'; ctx.beginPath(); ctx.arc(0, -r * 0.28, r * 0.11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+
+        // Luxury Crimson/Hot-Pink Designer Blazer over Black Turtleneck + Silver Chain
+        const suitG = ctx.createLinearGradient(-r * 0.5, r * 0.1, r * 0.5, r * 0.7);
+        suitG.addColorStop(0, '#ff2d78'); suitG.addColorStop(1, '#be123c');
+        ctx.fillStyle = suitG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        roundRectPath(ctx, -r * 0.56, r * 0.10, r * 1.12, r * 0.60, r * 0.20); ctx.fill(); ctx.stroke();
+        // Black turtleneck V + Sharp Blazer Lapels
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.moveTo(-r * 0.22, r * 0.10); ctx.lineTo(r * 0.22, r * 0.10); ctx.lineTo(0, r * 0.50); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#fbcfe8'; ctx.lineWidth = Math.max(1.4, r * 0.06);
+        ctx.beginPath(); ctx.moveTo(-r * 0.22, r * 0.10); ctx.lineTo(-r * 0.34, r * 0.34); ctx.lineTo(0, r * 0.50); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r * 0.22, r * 0.10); ctx.lineTo(r * 0.34, r * 0.34); ctx.lineTo(0, r * 0.50); ctx.stroke();
+        // Silver Necklace + M-TP Badge
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = Math.max(1.5, r * 0.065);
+        ctx.beginPath(); ctx.arc(0, r * 0.16, r * 0.15, 0.15, Math.PI - 0.15); ctx.stroke();
+        ctx.fillStyle = '#ffe500';
+        ctx.font = `900 ${Math.max(7, Math.round(r * 0.23))}px "Chakra Petch", sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('M-TP', 0, r * 0.56);
+
+        // Ears + Silver Hoop Earring + Fair Chibi Head
+        ctx.fillStyle = '#ffe4d6'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.arc(-r * 0.66, -r * 0.30, r * 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(r * 0.66, -r * 0.30, r * 0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(-r * 0.69, -r * 0.18, r * 0.07, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#ffe4d6'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        roundRectPath(ctx, -r * 0.66, -r * 0.90, r * 1.32, r * 1.12, r * 0.52); ctx.fill(); ctx.stroke();
+
+        // Iconic Voluminous Platinum-White 6/4 Comma Idol Hair!
+        const platG = ctx.createLinearGradient(0, -r * 1.18, 0, -r * 0.35);
+        platG.addColorStop(0, '#ffffff'); platG.addColorStop(0.65, '#e2e8f0'); platG.addColorStop(1, '#94a3b8');
+        ctx.fillStyle = platG; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = lw;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.74, -r * 0.36);
+        ctx.quadraticCurveTo(-r * 0.80, -r * 1.10, -r * 0.14, -r * 1.16);
+        // Iconic 6/4 part notch
+        ctx.lineTo(r * 0.06, -r * 0.96);
+        ctx.quadraticCurveTo(r * 0.36, -r * 1.20, r * 0.72, -r * 0.90);
+        ctx.quadraticCurveTo(r * 0.82, -r * 0.62, r * 0.72, -r * 0.34);
+        // Comma swoop bangs!
+        ctx.quadraticCurveTo(r * 0.42, -r * 0.66, r * 0.12, -r * 0.42);
+        ctx.quadraticCurveTo(r * 0.14, -r * 0.68, -r * 0.06, -r * 0.74);
+        ctx.quadraticCurveTo(-r * 0.34, -r * 0.40, -r * 0.56, -r * 0.58);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+
+        // Tinted Pink-Gold Designer Shades + Superstar Smile
+        ctx.fillStyle = 'rgba(225,29,72,0.82)'; ctx.strokeStyle = '#ffe500'; ctx.lineWidth = Math.max(1.5, r * 0.07);
+        roundRectPath(ctx, -r * 0.54, -r * 0.46, r * 0.46, r * 0.24, r * 0.09); ctx.fill(); ctx.stroke();
+        roundRectPath(ctx, r * 0.08, -r * 0.46, r * 0.46, r * 0.24, r * 0.09); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-r * 0.08, -r * 0.35); ctx.lineTo(r * 0.08, -r * 0.35); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-r * 0.44, -r * 0.42); ctx.lineTo(-r * 0.32, -r * 0.28); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(r * 0.18, -r * 0.42); ctx.lineTo(r * 0.30, -r * 0.28); ctx.stroke();
+        ctx.strokeStyle = '#9f1239'; ctx.lineWidth = Math.max(1.5, r * 0.07);
+        ctx.beginPath(); ctx.arc(0, -r * 0.14, r * 0.16, 0.15, Math.PI - 0.15); ctx.stroke();
+
+        // Floating Superstar Sparkles
+        for (let k = 0; k < 2; k++) {
+            const sa = t * 2.8 + k * Math.PI;
+            const sx = Math.cos(sa) * r * 1.10, sy = -r * 0.55 + Math.sin(sa * 1.5) * r * 0.35;
+            ctx.fillStyle = k ? '#ffe500' : '#ff2d78';
+            ctx.beginPath(); ctx.arc(sx, sy, Math.max(2, r * 0.085), 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
     function drawIdolChibi(ctx, r, walk, wave, cfg) {
         // Generic Chibi base customized for Idol (Jack J97 / Son Tung M-TP)
         const strokeCol = '#0f172a';
@@ -882,15 +1068,9 @@
         } else if (s.set === 'pika') {
             drawPikachu(ctx, r, walk, wave);
         } else if (s.set === 'j97') {
-            drawIdolChibi(ctx, r, walk, wave, {
-                skinCol: '#fde0b6', hairCol: '#d97706', shirtCol: '#111827', innerCol: '#1f2937',
-                accentCol: '#ffe500', pantsCol: '#0f172a', glassCol: '#0f172a', glassRim: '#ffe500', badge: 'J97'
-            });
+            drawJackJ97(ctx, r, walk, wave, t);
         } else if (s.set === 'sontung') {
-            drawIdolChibi(ctx, r, walk, wave, {
-                skinCol: '#ffe4d0', hairCol: '#e2e8f0', shirtCol: '#e11d48', innerCol: '#0f172a',
-                accentCol: '#fbcfe8', pantsCol: '#111827', glassCol: '#be123c', glassRim: '#ffe500', badge: 'M-TP'
-            });
+            drawSonTungMTP(ctx, r, walk, wave, t);
         } else if (s.set === 'ninja') {
             drawStandardChibi(ctx, r, walk, wave, {
                 setId: 'ninja', skinCol: '#fde0b6', shirtCol: '#0f172a', accentCol: '#ef4444',
