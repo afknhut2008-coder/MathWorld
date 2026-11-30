@@ -22,6 +22,7 @@
         username: '',
         name: '',
         xp: 0,
+        rp: 0,
         coins: 150,
         skin: { ...DEFAULT_SKIN },
         ownedSkins: [...DEFAULT_OWNED],
@@ -42,6 +43,7 @@
             return {
                 ...EMPTY_USER,
                 ...raw,
+                rp: typeof raw.rp === 'number' ? raw.rp : Math.floor((raw.xp || 0) * 0.5),
                 coins: typeof raw.coins === 'number' ? raw.coins : 150,
                 skin: { ...DEFAULT_SKIN, ...(raw.skin || {}) },
                 ownedSkins: Array.isArray(raw.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...raw.ownedSkins])) : [...DEFAULT_OWNED],
@@ -163,6 +165,7 @@
                 const c = snap.data();
                 user.name = c.name || user.name;
                 user.xp = Math.max(user.xp || 0, c.xp || 0);
+                if (typeof c.rp === 'number') user.rp = Math.max(user.rp || 0, c.rp);
                 if (typeof c.coins === 'number') user.coins = Math.max(user.coins || 0, c.coins);
                 if (c.skin) user.skin = { ...DEFAULT_SKIN, ...c.skin };
                 if (Array.isArray(c.ownedSkins)) user.ownedSkins = Array.from(new Set([...user.ownedSkins, ...c.ownedSkins]));
@@ -189,6 +192,7 @@
             await db.setDoc(db.doc(db.fs, 'accounts', user.username), {
                 name: user.name,
                 xp: user.xp,
+                rp: user.rp || 0,
                 coins: user.coins,
                 skin: user.skin,
                 ownedSkins: user.ownedSkins,
@@ -274,7 +278,11 @@
     function recordActivity(entry) {
         const gain = Number(entry.xp || 0);
         const coinGain = typeof entry.coins === 'number' ? entry.coins : Math.max(10, Math.round(gain * 0.8));
+        const rpGain = typeof entry.rp === 'number' ? entry.rp
+            : (entry.statsDelta && (entry.statsDelta.duelWins || entry.statsDelta.arenaWins)) ? 45
+            : Math.round(gain * 0.25);
         user.xp = (user.xp || 0) + gain;
+        user.rp = Math.max(0, (user.rp || 0) + rpGain);
         user.coins = (user.coins || 0) + coinGain;
         if (entry.statsDelta) {
             for (const [k, v] of Object.entries(entry.statsDelta)) {
@@ -319,18 +327,35 @@
     }
 
     const RANKS = [
-        { id: 'bronze',  minXp: 0,    name: 'Đồng',      ico: '🥉', col: '#cd7f32', title: 'Tân Binh' },
-        { id: 'silver',  minXp: 150,  name: 'Bạc',       ico: '🥈', col: '#cbd5e1', title: 'Học Giả' },
-        { id: 'gold',    minXp: 450,  name: 'Vàng',      ico: '🥇', col: '#ffe500', title: 'Chiến Binh' },
-        { id: 'diamond', minXp: 1000, name: 'Kim Cương', ico: '💎', col: '#00f2ff', title: 'Bậc Thầy' },
-        { id: 'master',  minXp: 2000, name: 'Cao Thủ',   ico: '🔥', col: '#ff2d78', title: 'Cao Thủ Toán' },
-        { id: 'god',     minXp: 3800, name: 'Thần Toán', ico: '👑', col: '#c084fc', title: 'Thần Toán' }
+        { id: 'bronze',  minRp: 0,    nextRp: 300,  name: 'Đồng',      ico: '🥉', col: '#cd7f32', title: 'Tân Binh' },
+        { id: 'silver',  minRp: 300,  nextRp: 800,  name: 'Bạc',       ico: '🥈', col: '#cbd5e1', title: 'Học Giả' },
+        { id: 'gold',    minRp: 800,  nextRp: 1600, name: 'Vàng',      ico: '🥇', col: '#ffe500', title: 'Chiến Binh' },
+        { id: 'diamond', minRp: 1600, nextRp: 3000, name: 'Kim Cương', ico: '💎', col: '#00f2ff', title: 'Bậc Thầy' },
+        { id: 'master',  minRp: 3000, nextRp: 5000, name: 'Cao Thủ',   ico: '🔥', col: '#ff2d78', title: 'Cao Thủ Toán' },
+        { id: 'god',     minRp: 5000, nextRp: 5000, name: 'Thần Toán', ico: '👑', col: '#c084fc', title: 'Thần Toán' }
     ];
-    function getRank(xp) {
-        const val = typeof xp === 'number' ? xp : (user.xp || 0);
+    function getRank(rpIn) {
+        const val = typeof rpIn === 'number' ? rpIn : (user.rp || 0);
         let cur = RANKS[0];
-        for (const r of RANKS) if (val >= r.minXp) cur = r;
-        return cur;
+        for (const r of RANKS) if (val >= r.minRp) cur = r;
+        // Sub-tier III -> II -> I for Bronze..Diamond!
+        let sub = '';
+        if (cur.id !== 'master' && cur.id !== 'god') {
+            const span = Math.max(1, cur.nextRp - cur.minRp);
+            const pct = (val - cur.minRp) / span;
+            sub = pct >= 0.66 ? ' I' : pct >= 0.33 ? ' II' : ' III';
+        }
+        const progress = cur.id === 'god' ? 100 : Math.min(100, Math.max(0, Math.round(((val - cur.minRp) / (cur.nextRp - cur.minRp)) * 100)));
+        return { ...cur, fullName: cur.name + sub, rp: val, progress };
+    }
+    function addRankPoints(delta) {
+        const prev = getRank(user.rp || 0);
+        user.rp = Math.max(0, (user.rp || 0) + Math.round(delta));
+        const next = getRank(user.rp);
+        saveLocal();
+        notify();
+        pushCloud();
+        return { prev, next, promoted: next.id !== prev.id && next.minRp > prev.minRp };
     }
 
     // ================== CLEAN MODAL UI ==================
@@ -901,8 +926,8 @@
 
         modalEl.querySelector('#mwaAv').textContent = (user.name || 'M')[0].toUpperCase();
         modalEl.querySelector('#mwaName').textContent = `${user.name} (@${user.username})`;
-        const rk = getRank(user.xp || 0);
-        modalEl.querySelector('#mwaLv').textContent = `${rk.ico} Hạng ${rk.name} · Cấp ${getLevel()} · ${user.xp || 0} XP`;
+        const rk = getRank(user.rp || 0);
+        modalEl.querySelector('#mwaLv').textContent = `${rk.ico} ${rk.fullName} (${rk.rp} RP) · Cấp ${getLevel()}`;
         modalEl.querySelector('#mwaDuelW').textContent = user.stats.duelWins || 0;
         modalEl.querySelector('#mwaClashW').textContent = user.stats.duelClashes || 0;
         modalEl.querySelector('#mwaArenaW').textContent = user.stats.arenaWins || 0;
@@ -1013,6 +1038,7 @@
         get: () => user,
         getLevel,
         getRank,
+        addRankPoints,
         RANKS,
         getDb,
         login,

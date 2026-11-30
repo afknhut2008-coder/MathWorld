@@ -342,6 +342,28 @@ nav .l-short{display:none}
                 <p class="hero-sub">📚 Toán học: Xác suất · Tích phân · Oxyz &nbsp;|&nbsp; 🎮 Giải trí: Game · Synth · Art 4K </p>
             </div>
 
+            <!-- ====== THẺ RANK & NHÂN VẬT NGAY TRANG CHỦ ====== -->
+            <div id="homeRankCard" style="max-width:640px;margin:0 auto 18px;padding:12px 16px;border-radius:20px;background:rgba(10,16,36,0.82);border:1px solid rgba(0,242,255,0.28);display:flex;align-items:center;gap:14px;text-align:left;flex-wrap:wrap">
+                <canvas id="homeRankCv" width="96" height="96" style="width:66px;height:66px;border-radius:14px;background:radial-gradient(circle,rgba(0,242,255,0.12),#020617);flex-shrink:0;cursor:pointer" onclick="location.href='character.html'"></canvas>
+                <div style="flex:1;min-width:170px">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                        <span id="hrName" style="font:700 0.92rem var(--font-orb);color:#fff">🥉 Đồng III · Tân Binh</span>
+                        <span id="hrCoins" style="font:700 0.78rem var(--font-mono);color:#ffe500;background:rgba(255,229,0,0.12);padding:2px 8px;border-radius:99px;border:1px solid rgba(255,229,0,0.35)">🪙 150</span>
+                    </div>
+                    <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:#94a3b8;margin:5px 0 4px">
+                        <span id="hrRpTxt">0 / 300 RP</span>
+                        <span id="hrNextTxt">Hạng kế: 🥈 Bạc</span>
+                    </div>
+                    <div style="width:100%;height:7px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden">
+                        <div id="hrBar" style="height:100%;width:4%;background:linear-gradient(90deg,#00f2ff,#ffe500);border-radius:99px;transition:width 0.3s"></div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0">
+                    <a href="character.html" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(0,255,157,0.45);background:rgba(0,255,157,0.12);color:#00ff9d;font:700 0.72rem var(--font-viet);text-decoration:none">🎨 Skin</a>
+                    <button type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="padding:7px 11px;border-radius:10px;border:1px solid rgba(255,229,0,0.45);background:rgba(255,229,0,0.12);color:#ffe500;font:700 0.72rem var(--font-viet);cursor:pointer">🏆 Top 10</button>
+                </div>
+            </div>
+
             <!-- ====== 2 KHU: TOÁN HỌC / GIẢI TRÍ ====== -->
             <div class="mode-switch" role="tablist" aria-label="Chọn khu vực">
                 <button class="mode-btn on" data-mode="math" role="tab" aria-selected="true">
@@ -527,7 +549,42 @@ nav .l-short{display:none}
     <script src="script.js"></script>
     <script src="skins.js"></script>
     <script src="auth.js"></script>
-    <script>if (window.MWAuth) MWAuth.mountNavButton('nav .nav-menu');</script>
+    <script>
+        if (window.MWAuth) MWAuth.mountNavButton('nav .nav-menu');
+        // Render Homepage Rank Showcase Card + Live Chibi Foot-Aura!
+        (function initHomeRank() {
+            function refresh() {
+                if (!window.MWAuth || !MWAuth.getRank) return;
+                const u = MWAuth.get();
+                const rk = MWAuth.getRank(u.rp || 0);
+                const idx = MWAuth.RANKS.findIndex(x => x.id === rk.id);
+                const nextRk = MWAuth.RANKS[idx + 1];
+                const nm = document.getElementById('hrName');
+                const cn = document.getElementById('hrCoins');
+                const rp = document.getElementById('hrRpTxt');
+                const nx = document.getElementById('hrNextTxt');
+                const br = document.getElementById('hrBar');
+                if (nm) nm.innerHTML = `${rk.ico} <span style="color:${rk.col}">${rk.fullName}</span> · ${u.name || 'Khách'}`;
+                if (cn) cn.textContent = `🪙 ${u.coins || 0}`;
+                if (rp) rp.textContent = rk.id === 'god' ? `${rk.rp} RP (Đỉnh cao!)` : `${rk.rp} / ${rk.nextRp} RP`;
+                if (nx) nx.textContent = nextRk ? `Tiếp theo: ${nextRk.ico} ${nextRk.name}` : '👑 Hạng tối đa!';
+                if (br) { br.style.width = Math.max(4, rk.progress) + '%'; br.style.background = `linear-gradient(90deg, ${rk.col}, #00f2ff)`; }
+            }
+            const cv = document.getElementById('homeRankCv');
+            if (cv) {
+                const cx = cv.getContext('2d');
+                setInterval(() => {
+                    if (document.hidden || !window.MWSkins || !window.MWAuth) return;
+                    const u = MWAuth.get();
+                    const rk = MWAuth.getRank ? MWAuth.getRank(u.rp || 0) : { id: 'bronze' };
+                    cx.clearRect(0, 0, cv.width, cv.height);
+                    MWSkins.drawCharacter(cx, 48, 52, 23, u.skin, { time: performance.now() / 1000, moving: true, rankId: rk.id });
+                }, 60);
+            }
+            if (window.MWAuth) MWAuth.onChange(refresh);
+            refresh();
+        })();
+    </script>
     <script>
         // Hàm chuyển trang với khả năng chuyển đến tab cụ thể
         function goToPage(page, tabId = null) {
