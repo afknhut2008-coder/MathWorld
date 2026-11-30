@@ -1284,6 +1284,44 @@
                         aoe: def.aoe || 0, color: pCol, hitIds: new Set()
                     });
                 }
+                // EXCLUSIVE CHARACTER WEAPON SPECIAL EVOLVED ATTACK EFFECTS (Tier 2 -> 3 -> 4!)
+                if (def.exclusive && wObj.tier >= 2) {
+                    const exCol = TIER_COLORS[wObj.tier - 1] || '#ffe500';
+                    if (wObj.tier === 2) {
+                        // Tier 2 (Lam Tinh): Fires 1 bonus piercing math orb!
+                        state.projs.push({
+                            kind: 'star', x: wObj.wx, y: wObj.wy, ox: wObj.wx, oy: wObj.wy,
+                            ang: wObj.ang + 0.16, speed: 500, t: 0, maxT: 1.0,
+                            dmg: Math.round(dmg * 0.55), crit: isCrit, frost: false,
+                            pierce: 2, aoe: 0, color: '#38bdf8', hitIds: new Set()
+                        });
+                    } else if (wObj.tier === 3) {
+                        // Tier 3 (Tử Quang): Fires twin angled purple math stars + mini shockwave!
+                        [-0.22, 0.22].forEach(off => {
+                            state.projs.push({
+                                kind: 'star', x: wObj.wx, y: wObj.wy, ox: wObj.wx, oy: wObj.wy,
+                                ang: wObj.ang + off, speed: 520, t: 0, maxT: 1.05,
+                                dmg: Math.round(dmg * 0.6), crit: isCrit, frost: false,
+                                pierce: 2, aoe: 0, color: '#c084fc', hitIds: new Set()
+                            });
+                        });
+                        state.effects.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 58, color: '#c084fc', life: 0.25, max: 0.25 });
+                    } else if (wObj.tier >= 4) {
+                        // Tier 4 (👑 THẦN THOẠI): 3-way golden piercing burst + AoE Sacred Math Shockwave!
+                        [-0.26, 0, 0.26].forEach(off => {
+                            state.projs.push({
+                                kind: 'star', x: wObj.wx, y: wObj.wy, ox: wObj.wx, oy: wObj.wy,
+                                ang: wObj.ang + off, speed: 560, t: 0, maxT: 1.15,
+                                dmg: Math.round(dmg * 0.7), crit: true, frost: false,
+                                pierce: 3, aoe: 0, color: '#ffe500', hitIds: new Set()
+                            });
+                        });
+                        state.effects.push({ kind: 'ring', x: tgt.x, y: tgt.y, r: 88, color: exCol, life: 0.34, max: 0.34 });
+                        state.enemies.forEach(o => {
+                            if (o !== tgt && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= 88 + o.r) hitEnemy(o, Math.round(dmg * 0.5), false, 60, Math.atan2(o.y - tgt.y, o.x - tgt.x));
+                        });
+                    }
+                }
             }
         });
 
@@ -1742,9 +1780,11 @@
             const el = document.createElement('div');
             if (w) {
                 const def = WEAPONS[w.id];
+                const isEx = !!def.exclusive;
                 el.className = 'wslot';
-                el.style.setProperty('--tc', TIER_COLORS[w.tier - 1]);
-                el.innerHTML = `<span class="wi">${def.ico}</span><b>${def.name}</b><div class="wt">Cấp ${w.tier}</div>`;
+                el.style.setProperty('--tc', isEx ? '#ffe500' : TIER_COLORS[w.tier - 1]);
+                if (isEx) el.style.background = 'rgba(255,229,0,0.09)';
+                el.innerHTML = `<span class="wi">${def.ico}</span><b>${def.name}</b><div class="wt">${isEx ? '👑 Độc quyền · ' : ''}Cấp ${w.tier}</div>`;
                 el.addEventListener('click', () => { state.selectedSlot = (state.selectedSlot === i ? -1 : i); renderShop(); });
             } else {
                 el.className = 'wslot empty';
@@ -1753,32 +1793,55 @@
             slots.appendChild(el);
         }
 
-        // Selected weapon merge / sell menu
+        // Selected weapon merge / exclusive upgrade / sell menu
         const menu = $('wSlotMenu');
+        const EX_UP_COSTS = [0, 45, 95, 180]; // Premium upgrade costs for Exclusive Character Weapon (Tier 1->2, 2->3, 3->4)
+        const EX_TIER_LABELS = ['', 'Cấp 1 · Gốc', 'Cấp 2 · Lam Tinh', 'Cấp 3 · Tử Quang', 'Cấp 4 · 👑 THẦN THOẠI'];
         if (state.selectedSlot >= 0 && p.weapons[state.selectedSlot]) {
             const w = p.weapons[state.selectedSlot], def = WEAPONS[w.id];
-            const dupIdx = p.weapons.findIndex((o, k) => k !== state.selectedSlot && o.id === w.id && o.tier === w.tier && w.tier < 4);
+            const isEx = !!def.exclusive;
+            const dupIdx = !isEx ? p.weapons.findIndex((o, k) => k !== state.selectedSlot && o.id === w.id && o.tier === w.tier && w.tier < 4) : -1;
             const sellVal = Math.round(def.cost * Math.pow(1.5, w.tier - 1) * 0.5);
             menu.className = 'wslot-menu show';
-            menu.innerHTML = `<span><b>${def.ico} ${def.name} (Cấp ${w.tier})</b></span>` +
-                (dupIdx >= 0 ? `<button class="btn btn-cyan" id="mrgBtn" type="button" style="padding:5px 10px;font-size:0.7rem">⬆️ Ghép lên Cấp ${w.tier + 1}</button>` : '') +
-                (p.weapons.length > 1 ? `<button class="btn btn-pink" id="sellBtn" type="button" style="padding:5px 10px;font-size:0.7rem">💰 Bán (+${sellVal}🪙)</button>` : '');
-            if (dupIdx >= 0) {
-                menu.querySelector('#mrgBtn').addEventListener('click', () => {
-                    w.tier++;
-                    p.weapons.splice(dupIdx, 1);
-                    state.selectedSlot = -1;
-                    beep(1040, 0.1, 'triangle', 0.09);
-                    renderShop();
-                });
-            }
-            if (p.weapons.length > 1) {
-                menu.querySelector('#sellBtn').addEventListener('click', () => {
-                    p.mat += sellVal;
-                    p.weapons.splice(state.selectedSlot, 1);
-                    state.selectedSlot = -1;
-                    renderShop();
-                });
+
+            if (isEx) {
+                const upCost = w.tier < 4 ? EX_UP_COSTS[w.tier] : 0;
+                const canUp = w.tier < 4 && p.mat >= upCost;
+                menu.innerHTML = `<span><b>👑 ${def.ico} ${def.name} (${EX_TIER_LABELS[w.tier]})</b> · <small style="color:#94a3b8">🔒 Không thể bán</small></span>` +
+                    (w.tier < 4
+                        ? `<button class="btn btn-gold" id="exUpBtn" type="button" ${canUp ? '' : 'disabled'} style="padding:6px 12px;font-size:0.72rem;color:#020617">✨ Tiến hóa ${EX_TIER_LABELS[w.tier + 1]} (${upCost}🪙)</button>`
+                        : `<span style="color:#ffe500;font-weight:800;font-size:0.74rem">👑 ĐÃ ĐẠT SKIN THẦN THOẠI TỐI ĐA!</span>`);
+                if (w.tier < 4 && canUp) {
+                    menu.querySelector('#exUpBtn').addEventListener('click', () => {
+                        p.mat -= upCost;
+                        w.tier++;
+                        beep(1040, 0.1, 'triangle', 0.09);
+                        setTimeout(() => beep(1380, 0.12, 'sine', 0.08), 80);
+                        showToast(`✨ ${def.name} tiến hóa lên ${EX_TIER_LABELS[w.tier]} — Mở khóa Skin & Chiêu mới!`);
+                        renderShop();
+                    });
+                }
+            } else {
+                menu.innerHTML = `<span><b>${def.ico} ${def.name} (Cấp ${w.tier})</b></span>` +
+                    (dupIdx >= 0 ? `<button class="btn btn-cyan" id="mrgBtn" type="button" style="padding:5px 10px;font-size:0.7rem;color:#020617">⬆️ Ghép lên Cấp ${w.tier + 1}</button>` : '') +
+                    (p.weapons.length > 1 ? `<button class="btn btn-pink" id="sellBtn" type="button" style="padding:5px 10px;font-size:0.7rem">💰 Bán (+${sellVal}🪙)</button>` : '');
+                if (dupIdx >= 0) {
+                    menu.querySelector('#mrgBtn').addEventListener('click', () => {
+                        w.tier++;
+                        p.weapons.splice(dupIdx, 1);
+                        state.selectedSlot = -1;
+                        beep(1040, 0.1, 'triangle', 0.09);
+                        renderShop();
+                    });
+                }
+                if (p.weapons.length > 1) {
+                    menu.querySelector('#sellBtn').addEventListener('click', () => {
+                        p.mat += sellVal;
+                        p.weapons.splice(state.selectedSlot, 1);
+                        state.selectedSlot = -1;
+                        renderShop();
+                    });
+                }
             }
         } else {
             menu.className = 'wslot-menu';
@@ -1932,6 +1995,61 @@
         ctx.drawImage(sp, x - sp.width / 2, y - sp.height / 2);
     }
 
+    // Offscreen Bitmap Cache for Brotato-Style Secondary Math Weapons (60fps, zero lag!)
+    function drawMathWeaponSprite(kind, tag, tier) {
+        const tCol = TIER_COLORS[Math.min(3, Math.max(0, (tier || 1) - 1))] || '#38bdf8';
+        const key = 'mw|' + kind + '|' + tag + '|' + tier;
+        let sp = spriteCache.get(key);
+        if (!sp) {
+            sp = document.createElement('canvas'); sp.width = 48; sp.height = 48;
+            const c = sp.getContext('2d');
+            c.translate(24, 24);
+            c.lineCap = 'round'; c.lineJoin = 'round';
+            const tagSym = tag === 'geo' ? '△' : tag === 'calc' ? '∫' : tag === 'trig' ? 'sin' : tag === 'prob' ? '∞' : '∑';
+            if (kind === 'melee' || kind === 'sweep') {
+                // Neon Laser Ruler / Geometric Blade!
+                c.fillStyle = '#0f172a'; c.strokeStyle = tCol; c.lineWidth = 2.2;
+                c.beginPath(); c.moveTo(-14, -4); c.lineTo(14, -4); c.lineTo(19, 0); c.lineTo(14, 4); c.lineTo(-14, 4); c.closePath();
+                c.fill(); c.stroke();
+                // Ruler tick marks
+                c.strokeStyle = '#fff'; c.lineWidth = 1.2;
+                for (let x = -8; x <= 10; x += 4.5) { c.beginPath(); c.moveTo(x, -4); c.lineTo(x, -1); c.stroke(); }
+            } else if (kind === 'sniper') {
+                // Vector Railgun Barrel (→)
+                c.fillStyle = '#0f172a'; c.strokeStyle = tCol; c.lineWidth = 2.2;
+                c.fillRect(-16, -3.5, 28, 7); c.strokeRect(-16, -3.5, 28, 7);
+                c.fillStyle = tCol;
+                c.beginPath(); c.moveTo(18, 0); c.lineTo(10, -6); c.lineTo(10, 6); c.closePath(); c.fill();
+            } else if (kind === 'sin') {
+                // Curved Sine-Wave Bow (~)
+                c.strokeStyle = tCol; c.lineWidth = 2.8;
+                c.beginPath(); c.arc(-4, 0, 12, -1.1, 1.1); c.stroke();
+                c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+                c.beginPath(); c.moveTo(-6, 0); c.lineTo(14, 0); c.stroke();
+            } else if (kind === 'boomerang') {
+                // Spinning Geometric Triangle Blade (△)
+                c.fillStyle = 'rgba(15,23,42,0.9)'; c.strokeStyle = tCol; c.lineWidth = 2.4;
+                c.beginPath(); c.moveTo(14, 0); c.lineTo(-10, -10); c.lineTo(-10, 10); c.closePath(); c.fill(); c.stroke();
+            } else if (kind === 'frost' || kind === 'chain') {
+                // Integral / Derivative Math Staff (∫ / ⚡)
+                c.strokeStyle = '#cbd5e1'; c.lineWidth = 2.6;
+                c.beginPath(); c.moveTo(-15, 0); c.lineTo(8, 0); c.stroke();
+                c.fillStyle = tCol; c.beginPath(); c.arc(11, 0, 6.5, 0, Math.PI * 2); c.fill();
+                c.fillStyle = '#020617'; c.font = '900 9px Orbitron,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText(kind === 'chain' ? '⚡' : '∫', 11, 0.5);
+            } else {
+                // Math-Core Blaster Cannon stamped with ∑ / π / ∞!
+                c.fillStyle = '#0f172a'; c.strokeStyle = tCol; c.lineWidth = 2.2;
+                c.fillRect(-12, -6, 22, 12); c.strokeRect(-12, -6, 22, 12);
+                c.fillStyle = tCol; c.fillRect(10, -3.5, 6, 7);
+                c.fillStyle = '#fff'; c.font = '900 9px Orbitron,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                c.fillText(tagSym, -1, 0.5);
+            }
+            spriteCache.set(key, sp);
+        }
+        ctx.drawImage(sp, -24, -24);
+    }
+
     const bgCache = document.createElement('canvas');
     bgCache.width = WORLD_W; bgCache.height = WORLD_H;
     (function buildBg() {
@@ -2011,62 +2129,73 @@
             }
         });
 
-        // Helper: Weapon Tier 1 -> 4 Skin Evolution Renderer (used for Player & Co-op Teammates!)
-        function drawWeaponTierSkin(tx, ty, ico, tier, ang, idx) {
+        // Helper: Weapon Tier 1 -> 4 Skin Evolution Renderer (Exclusive Character Skins + Math-Shaped Secondary Weapons!)
+        function drawWeaponTierSkin(tx, ty, ico, tier, ang, idx, meta) {
             const tCol = TIER_COLORS[Math.min(3, Math.max(0, (tier || 1) - 1))] || '#e2e8f0';
+            const isEx = !!(meta && meta.exclusive);
             ctx.save();
             ctx.translate(tx, ty);
             // Tiny ground shadow
             ctx.fillStyle = 'rgba(0,0,0,0.3)';
             ctx.beginPath(); ctx.ellipse(0, 13, 8 + tier, 3, 0, 0, Math.PI * 2); ctx.fill();
 
-            // Tier Skin Evolution Visuals!
+            // Tier Skin Evolution Visuals! (Exclusive weapons get extra-dramatic Skins per tier!)
             if (tier === 2) {
-                // Tier 2 (Lam Tinh): Neon Cyan Aura + Orbiting Spark
-                ctx.fillStyle = tCol; ctx.globalAlpha = 0.24;
-                ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
-                ctx.globalAlpha = 0.9;
+                ctx.fillStyle = tCol; ctx.globalAlpha = isEx ? 0.3 : 0.22;
+                ctx.beginPath(); ctx.arc(0, 0, isEx ? 16 : 14, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 0.92;
                 const sa = nowSec * 4 + idx;
-                ctx.beginPath(); ctx.arc(Math.cos(sa) * 14, Math.sin(sa) * 14, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(Math.cos(sa) * 15, Math.sin(sa) * 15, 2.8, 0, Math.PI * 2); ctx.fill();
+                if (isEx) {
+                    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
+                    ctx.beginPath(); ctx.arc(0, 0, 15, sa, sa + Math.PI); ctx.stroke();
+                }
                 ctx.globalAlpha = 1;
             } else if (tier === 3) {
-                // Tier 3 (Tử Quang): Rotating Purple Geometric Diamond Rune!
                 ctx.save();
                 ctx.rotate(nowSec * 2.6 + idx);
-                ctx.strokeStyle = tCol; ctx.lineWidth = 1.8; ctx.globalAlpha = 0.75;
-                ctx.strokeRect(-11, -11, 22, 22);
+                ctx.strokeStyle = tCol; ctx.lineWidth = isEx ? 2.1 : 1.8; ctx.globalAlpha = 0.82;
+                const d = isEx ? 13 : 11;
+                ctx.strokeRect(-d, -d, d * 2, d * 2);
                 ctx.rotate(Math.PI / 4);
-                ctx.strokeRect(-11, -11, 22, 22);
+                ctx.strokeRect(-d, -d, d * 2, d * 2);
                 ctx.restore();
-                ctx.fillStyle = tCol; ctx.globalAlpha = 0.22;
-                ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = tCol; ctx.globalAlpha = 0.24;
+                ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
                 ctx.globalAlpha = 1;
             } else if (tier >= 4) {
-                // Tier 4 (👑 Huyền Thoại): Spinning Golden 6-Point Math Seal + Flame Sparks!
                 ctx.save();
                 ctx.rotate(nowSec * 3.2 + idx);
-                ctx.strokeStyle = '#ffe500'; ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
+                ctx.strokeStyle = '#ffe500'; ctx.lineWidth = 2.2; ctx.globalAlpha = 0.9;
+                const sr = isEx ? 21 : 18;
                 for (let k = 0; k < 2; k++) {
                     ctx.beginPath();
                     for (let v = 0; v < 3; v++) {
                         const a = (v * Math.PI * 2) / 3 + k * (Math.PI / 3);
-                        const px = Math.cos(a) * 18, py = Math.sin(a) * 18;
+                        const px = Math.cos(a) * sr, py = Math.sin(a) * sr;
                         v ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
                     }
                     ctx.closePath(); ctx.stroke();
                 }
                 ctx.restore();
-                ctx.fillStyle = '#ffe500'; ctx.globalAlpha = 0.28;
-                ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffe500'; ctx.globalAlpha = 0.3;
+                ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill();
                 ctx.globalAlpha = 1;
+                if (isEx) drawSprite('👑', 14, 0, -20);
             }
 
-            // Weapon Sprite (grows with Tier Skin!)
-            const sz = 21 + (tier - 1) * 3.5;
+            // Draw weapon body: Exclusive Character Weapon keeps iconic prop; Secondary Weapons use Math-Shaped Brotato Silhouettes!
             const aimLeft = Math.cos(ang) < 0;
             ctx.rotate(ang);
             if (aimLeft) ctx.scale(1, -1);
-            drawSprite(ico || '🗡️', sz, 0, 0);
+            if (!isEx && meta && meta.kind) {
+                const sc = 0.92 + (tier - 1) * 0.14;
+                ctx.scale(sc, sc);
+                drawMathWeaponSprite(meta.kind, meta.tag || 'alg', tier);
+            } else {
+                const sz = 22 + (tier - 1) * 4;
+                drawSprite(ico || '🗡️', sz, 0, 0);
+            }
             ctx.restore();
         }
 
@@ -2138,7 +2267,7 @@
             const bob = Math.sin(nowSec * 5 + idx * 1.3) * 2.5;
             const tx = w.wx + Math.cos(w.ang) * (w.thrust * 30);
             const ty = w.wy + Math.sin(w.ang) * (w.thrust * 30) + bob;
-            drawWeaponTierSkin(tx, ty, def.ico, w.tier, w.ang, idx);
+            drawWeaponTierSkin(tx, ty, def.ico, w.tier, w.ang, idx, def);
         });
 
         // Math-Themed Unique Projectiles & Trails!

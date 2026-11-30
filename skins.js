@@ -220,13 +220,14 @@
         if (!s.set) return null;
         const setObj = findSet(s.set);
         if (!setObj) return null;
-        if (setObj.weapon) return setObj.weapon;
+        if (setObj.weapon) return { ...setObj.weapon, exclusive: true };
         if (setObj.isCustom) {
             return {
                 id: 'sig_' + setObj.id,
                 name: 'Vũ Khí ' + setObj.name,
                 ico: setObj.ico || '🌟',
                 kind: 'ranged', tag: 'alg', dmg: 20, cd: 0.8, range: 270, pierce: 2, cost: 20,
+                exclusive: true,
                 desc: 'Vũ khí độc quyền của trang phục AI!'
             };
         }
