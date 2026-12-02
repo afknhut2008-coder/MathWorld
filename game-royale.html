@@ -12,9 +12,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="mathtato-data.js"></script>
-    <script src="skins.js?v=20261201d"></script>
-    <script src="math-quiz.js?v=20261201"></script>
-    <script src="auth.js?v=20261201c"></script>
+    <script src="skins.js"></script>
+    <script src="math-quiz.js?v=20261130b"></script>
+    <script src="auth.js"></script>
     <style>
         :root {
             --bg: #040814;
@@ -154,39 +154,33 @@
         }
         .toast.show { opacity: 1; }
 
-        /* MOBA RADIAL THUMB PAD (BRAWL STARS / WILD RIFT ERGONOMICS!) */
+        /* QUICK UPGRADE & SKILL BAR (BOTTOM RIGHT - THUMB FRIENDLY) */
         .act-pad {
-            position: fixed; bottom: max(16px, env(safe-area-inset-bottom, 16px)); right: 14px; z-index: 25;
-            width: 196px; height: 186px; pointer-events: none;
+            position: fixed; bottom: 14px; right: 14px; z-index: 25;
+            display: grid; grid-template-columns: repeat(2, auto); gap: 8px;
+            align-items: end;
         }
         .abtn {
-            position: absolute; pointer-events: auto;
-            border-radius: 50%; border: 2.5px solid rgba(255,255,255,0.28);
-            background: rgba(6, 12, 30, 0.88); color: #fff;
-            font: 800 0.68rem 'Chakra Petch', sans-serif;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-            cursor: pointer; touch-action: manipulation; transition: transform 0.1s;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.55);
+            min-width: 72px; height: 56px; padding: 6px 10px; border-radius: 16px;
+            border: 2px solid rgba(255,255,255,0.22); background: rgba(6, 12, 30, 0.86);
+            color: #fff; font: 800 0.72rem 'Chakra Petch', sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            cursor: pointer; backdrop-filter: blur(8px); transition: transform 0.1s;
         }
-        .abtn:active { transform: scale(0.9); }
-        .abtn:disabled { opacity: 0.42; }
-        /* Big Primary Ultimate/Skill Button right under right thumb */
-        .abtn.skill { right: 0; bottom: 0; width: 84px; height: 84px; border-color: var(--pink); color: #ff85b3; background: radial-gradient(circle, rgba(255,45,120,0.28), rgba(6,12,30,0.92)); font-size: 0.78rem; }
-        /* Dash button to the left of Skill */
-        .abtn.dash  { right: 94px; bottom: 6px; width: 66px; height: 66px; border-color: var(--cyan); color: var(--cyan); }
-        /* Upgrade weapon button above-left of Skill */
-        .abtn.upg   { right: 80px; bottom: 84px; width: 62px; height: 62px; border-color: var(--gold); color: var(--gold); }
-        /* Buy weapon button directly above Skill */
-        .abtn.buy   { right: 8px; bottom: 96px; width: 62px; height: 62px; border-color: var(--green); color: var(--green); }
-        .abtn small { font: 700 0.58rem 'JetBrains Mono', monospace; color: #cbd5e1; }
+        .abtn:active { transform: scale(0.92); }
+        .abtn:disabled { opacity: 0.45; }
+        .abtn.dash { border-color: var(--cyan); color: var(--cyan); }
+        .abtn.skill { border-color: var(--pink); color: #ff85b3; }
+        .abtn.upg { border-color: var(--gold); color: var(--gold); }
+        .abtn.buy { border-color: var(--green); color: var(--green); }
+        .abtn small { font: 700 0.62rem 'JetBrains Mono', monospace; color: #cbd5e1; }
 
-        /* FLOATING VIRTUAL JOYSTICK (LEFT HALF OF SCREEN!) */
+        /* VIRTUAL JOYSTICK (BOTTOM LEFT) */
         .joy-zone {
-            position: fixed; bottom: max(20px, env(safe-area-inset-bottom, 20px)); left: 18px; z-index: 24;
-            width: 118px; height: 118px; border-radius: 50%;
-            background: rgba(0, 242, 255, 0.08); border: 2px solid rgba(0, 242, 255, 0.34);
+            position: fixed; bottom: 16px; left: 16px; z-index: 24;
+            width: 124px; height: 124px; border-radius: 50%;
+            background: rgba(0, 242, 255, 0.08); border: 2px solid rgba(0, 242, 255, 0.3);
             touch-action: none; display: flex; align-items: center; justify-content: center;
-            pointer-events: none;
         }
         .joy-knob {
             width: 48px; height: 48px; border-radius: 50%;
@@ -199,7 +193,7 @@
 
         /* MATH CHEST QUIZ POPUP */
         .ov {
-            position: fixed; inset: 0; z-index: 120; display: none;
+            position: fixed; inset: 0; z-index: 60; display: none;
             background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
             align-items: center; justify-content: center; padding: 14px;
         }
@@ -211,16 +205,10 @@
         }
         .q-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
         .q-opt {
-            position: relative; padding: 11px 8px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
+            padding: 11px 8px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
             background: rgba(255,255,255,0.06); color: #fff;
             font: 800 0.9rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
         }
-        .q-opt .kcap {
-            position: absolute; top: 5px; left: 6px; padding: 1px 6px; border-radius: 6px;
-            background: rgba(2,6,23,0.75); border: 1px solid rgba(0,242,255,0.4);
-            color: #00f2ff; font: 800 0.65rem 'JetBrains Mono', monospace; pointer-events: none;
-        }
-        @media (pointer: coarse) { .q-opt .kcap { display: none; } }
         .q-opt:hover { border-color: var(--cyan); background: rgba(0,242,255,0.14); }
         .spect-banner {
             display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
@@ -231,9 +219,8 @@
         @media (max-width: 640px) {
             .slots-grid { grid-template-columns: repeat(2, 1fr); }
             .rules-grid { grid-template-columns: 1fr; }
-            .hud-top { top: max(6px, env(safe-area-inset-top, 6px)); }
-            .hpill { font-size: 0.66rem; padding: 4px 7px; }
-            .q-opt { min-height: 52px; font-size: 0.95rem; }
+            .hpill { font-size: 0.68rem; padding: 4px 8px; }
+            .abtn { min-width: 64px; height: 50px; font-size: 0.66rem; }
         }
     </style>
 </head>
@@ -306,7 +293,7 @@
 
         <div class="hud-top">
             <div class="hud-group">
-                <span class="hpill pink">❤️ <b id="hudHp">340</b>/<span id="hudMaxHp">340</span></span>
+                <span class="hpill pink">❤️ <b id="hudHp">150</b>/<span id="hudMaxHp">150</span></span>
                 <span class="hpill gold">🪙 <b id="hudGold">20</b></span>
                 <span class="hpill cyan">⚔️ <b id="hudKills">0</b></span>
             </div>
@@ -322,8 +309,8 @@
         <div class="joy-zone" id="joyZone"><div class="joy-knob" id="joyKnob"></div></div>
 
         <div class="act-pad" id="actPad">
-            <button class="abtn upg" id="upgSigBtn" type="button"><span>⬆️ NÂNG VK</span><small id="upgCostLbl">40🪙 · T1</small></button>
-            <button class="abtn buy" id="buyWpBtn" type="button"><span>🎲 +VŨ KHÍ</span><small id="buyCostLbl">35🪙 · 2/6</small></button>
+            <button class="abtn upg" id="upgSigBtn" type="button"><span>⬆️ NÂNG</span><small id="upgCostLbl">40🪙 T1→2</small></button>
+            <button class="abtn buy" id="buyWpBtn" type="button"><span>🎲 +VK</span><small id="buyCostLbl">35🪙 2/6</small></button>
             <button class="abtn dash" id="dashBtn" type="button"><span>⚡ LƯỚT</span><small id="dashCdLbl">SPACE</small></button>
             <button class="abtn skill" id="skillBtn" type="button"><span>✨ CHIÊU</span><small id="skillCdLbl">PHÍM E</small></button>
         </div>
@@ -348,8 +335,8 @@
                 <div id="resSub" style="font-size:0.82rem;color:var(--muted);margin-bottom:12px"></div>
                 <div id="resRankList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;text-align:left"></div>
                 <div class="row" style="justify-content:center">
-                    <button class="btn btn-gold" id="rematchBtn" type="button" style="flex:1;min-width:140px">🔄 CHƠI LẠI</button>
-                    <button class="btn btn-ghost" id="exitResBtn" type="button" style="flex:1;min-width:130px">🚪 THOÁT TRẬN</button>
+                    <button class="btn btn-gold" id="rematchBtn" type="button">🔄 VỀ PHÒNG CHỜ</button>
+                    <button class="btn btn-ghost" id="exitResBtn" type="button">🏠 SẢNH CHÍNH</button>
                 </div>
             </div>
         </div>
@@ -368,7 +355,7 @@
     const MATCH_LIMIT = 300; // 5 minutes max!
     const PLAYER_COLS = ['#00f2ff', '#ff2d78', '#00ff9d', '#ffe500', '#bf5fff', '#ff8c00'];
     const TIER_COLORS = ['#94a3b8', '#38bdf8', '#c084fc', '#ffe500'];
-    const BOT_SKINS = ['goku', 'naruto', 'luffy', 'spiderman', 'ironman', 'conan', 'capybara', 'gojo', 'j97', 'sontung', 'doremon', 'pika', 'ninja', 'tungtung'];
+    const BOT_SKINS = ['j97', 'sontung', 'doremon', 'pika', 'ninja', 'tungtung', 'cyber', 'goku'];
     const BOT_NAMES = ['Bot Jack', 'Bot Tùng', 'Bot Nobita', 'Bot Euler', 'Bot Gauss', 'Bot Ninja'];
 
     // Shared weapon pool from mathtato-data.js
@@ -386,12 +373,16 @@
         WEAPONS.sqrt_shot  = { id: 'sqrt_shot',  name: 'Tia Căn √',   ico: '√',  kind: 'sniper', dmg: 22, cd: 1.05, range: 320 };
     }
 
-    // 8 Stealth Bushes (Brawl Stars style!)
+    // 8 Stealth Bushes (Brawl Stars style!) & 2 Jump Pads ⏫
     const BUSHES = [
         { x: 340, y: 280, r: 78 }, { x: 1340, y: 280, r: 78 },
         { x: 340, y: 980, r: 78 }, { x: 1340, y: 980, r: 78 },
         { x: 840, y: 260, r: 72 }, { x: 840, y: 1000, r: 72 },
         { x: 480, y: 630, r: 74 }, { x: 1200, y: 630, r: 74 }
+    ];
+    const JUMPPADS = [
+        { x: 260, y: 630, dx: 1, dy: 0 },
+        { x: 1420, y: 630, dx: -1, dy: 0 }
     ];
 
     // ================== AUDIO (WebAudio SFX) ==================
@@ -411,9 +402,7 @@
 
     // ================== SKIN HELPERS ==================
     function getMySkin() {
-        const sk = (window.MWAuth && MWAuth.get().skin) ? MWAuth.get().skin : { set: 'doremon' };
-        const lv = (window.MWAuth && MWAuth.getCharLevel) ? MWAuth.getCharLevel(sk.set) : 1;
-        return { set: (sk.set && sk.set !== 'none') ? sk.set : 'doremon', lv };
+        return (window.MWAuth && MWAuth.get().skin) ? MWAuth.get().skin : { set: 'doremon' };
     }
     function getMyName() {
         const inp = ($('nameInp').value || '').trim();
@@ -478,7 +467,7 @@
 
     let mq = null, isHost = true, isOffline = true, roomCode = '', mySlot = 0;
     let pubTopic = '', subTopic = '', joinRetry = null, joinTimeout = null;
-    let room = null, sim = null, rafId = null, lastTick = 0, netAcc = 0, hudAcc = 0, resultShown = false;
+    let room = null, sim = null, rafId = null, lastTick = 0, netAcc = 0, hudAcc = 0;
 
     function cleanupNet() {
         clearInterval(joinRetry); clearTimeout(joinTimeout);
@@ -602,8 +591,6 @@
                     broadcast({ type: 'welcome', to: d.id, slot: sl, room });
                     broadcast({ type: 'lobby', room });
                     renderRoomUI();
-                } else if (d.type === 'rematch_req') {
-                    showToast(`🔔 ${(d.name || 'Đồng đội').slice(0, 16)} muốn chơi ván mới!`);
                 } else if (d.type === 'act') {
                     const pl = room.players.find(x => x.id === d.from);
                     if (pl) handleClientMsg(pl.slot, d);
@@ -698,19 +685,9 @@
     const keys = {};
     let joyVec = { dx: 0, dy: 0 }, joyId = null;
     window.addEventListener('keydown', e => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         const k = e.key.toLowerCase();
         keys[k] = true;
-        if ($('quizOv').classList.contains('show')) {
-            const num = ['1', '2', '3', '4'].includes(e.key) ? e.key : (e.code && e.code.startsWith('Numpad') ? e.code.slice(6) : '');
-            if (['1', '2', '3', '4'].includes(num)) {
-                e.preventDefault();
-                const btn = $('quizOpts').querySelector(`.q-opt[data-idx="${num}"]`);
-                if (btn && !btn.disabled) btn.click();
-            }
-            return;
-        }
-        if (!sim || sim.ended) return;
+        if (!sim || sim.ended || $('quizOv').classList.contains('show')) return;
         if (e.code === 'Space') { e.preventDefault(); sendToHost({ type: 'act', action: 'dash' }); }
         else if (k === 'e') sendToHost({ type: 'act', action: 'skill' });
         else if (k === 'q') sendToHost({ type: 'act', action: 'upg' });
@@ -718,35 +695,22 @@
     });
     window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 
-    const joyZone = $('joyZone'), joyKnob = $('joyKnob'), matchCv = $('gameCanvas');
-    let joyOrig = { x: 0, y: 0 };
-    matchCv.addEventListener('pointerdown', e => {
-        if (joyId !== null || $('quizOv').classList.contains('show')) return;
-        if (e.clientX > window.innerWidth * 0.58) return;
-        joyId = e.pointerId;
-        matchCv.setPointerCapture(e.pointerId);
-        joyOrig = { x: e.clientX, y: e.clientY };
-        joyZone.style.left = clamp(e.clientX - 59, 6, window.innerWidth - 124) + 'px';
-        joyZone.style.top = clamp(e.clientY - 59, 46, window.innerHeight - 124) + 'px';
-        joyZone.style.bottom = 'auto';
-        joyKnob.style.transform = 'translate(0,0)';
-    });
-    matchCv.addEventListener('pointermove', e => {
-        if (e.pointerId !== joyId) return;
-        let dx = e.clientX - joyOrig.x, dy = e.clientY - joyOrig.y;
-        const maxR = 42, d = Math.hypot(dx, dy);
+    const joyZone = $('joyZone'), joyKnob = $('joyKnob');
+    function updateJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+        const maxR = r.width * 0.36;
+        let dx = cx - mx, dy = cy - my;
+        const d = Math.hypot(dx, dy);
         if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
         joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
         joyVec = { dx: dx / maxR, dy: dy / maxR };
-    });
-    const resetJoy = e => {
-        if (e.pointerId !== joyId) return;
-        joyId = null; joyKnob.style.transform = ''; joyVec = { dx: 0, dy: 0 };
-        joyZone.style.left = '18px'; joyZone.style.top = 'auto';
-        joyZone.style.bottom = 'max(20px, env(safe-area-inset-bottom, 20px))';
-    };
-    matchCv.addEventListener('pointerup', resetJoy);
-    matchCv.addEventListener('pointercancel', resetJoy);
+    }
+    joyZone.addEventListener('pointerdown', e => { joyId = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+    joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyId) updateJoy(e.clientX, e.clientY); });
+    const resetJoy = e => { if (e.pointerId === joyId) { joyId = null; joyKnob.style.transform = ''; joyVec = { dx: 0, dy: 0 }; } };
+    joyZone.addEventListener('pointerup', resetJoy);
+    joyZone.addEventListener('pointercancel', resetJoy);
 
     function getMoveInput() {
         let dx = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
@@ -775,8 +739,8 @@
                 slot: pl.slot, name: pl.name, color: PLAYER_COLS[pl.slot], skin: pl.skin || { set: 'doremon' },
                 isBot: !!pl.isBot, alive: true, elimOrder: 0,
                 x: sp[0], y: sp[1], vx: 0, vy: 0, ang: 0, mv: 0,
-                hp: 340 + Math.round(((pl.skin && pl.skin.lv ? pl.skin.lv : 1) - 1) * 18), maxHp: 340 + Math.round(((pl.skin && pl.skin.lv ? pl.skin.lv : 1) - 1) * 18), shield: 0, gold: 25, kills: 0, dmgDealt: 0,
-                dashCd: 0, invuln: 0, skillCd: 0, furyT: 0, slowT: 0, inBush: false,
+                hp: 420, maxHp: 420, shield: 0, gold: 30, cubes: 0, kills: 0, dmgDealt: 0,
+                dashCd: 0, invuln: 0, skillCd: 0, furyT: 0, slowT: 0, hurtT: 5, padCd: 0, inBush: false,
                 inp: { dx: 0, dy: 0 }, botAiT: 0,
                 weapons: [
                     { id: sig.id, tier: 1, cd: 0, ang: 0, sig: true },
@@ -786,13 +750,45 @@
         });
         sim = {
             time: 0, peaceT: 15, stormR: 1060, targetStormR: 1060,
-            airdropT: 48, airdrop: null, mobT: 1.5, chestT: 6,
+            airdropT: 48, airdrop: null, mobT: 1.5, chestT: 6, bossSpawned: false,
             elimCount: 0, ended: false, nextId: 1,
-            fighters, mobs: [], chests: [], projs: [], effects: []
+            fighters, mobs: [], crates: [], loots: [], chests: [], projs: [], effects: []
         };
-        // Seed initial neutral Math Mobs & Chests
-        for (let i = 0; i < 10; i++) spawnMob();
+        // Seed initial neutral Math Mobs, Destructible Power Crates, Ground Weapon Drops & Math Chests
+        for (let i = 0; i < 12; i++) spawnMob();
+        for (let i = 0; i < 10; i++) spawnCrate();
+        for (let i = 0; i < 6; i++) spawnWeaponLoot(WORLD_W / 2 + ri(-580, 580), WORLD_H / 2 + ri(-400, 400), 1);
         for (let i = 0; i < 4; i++) spawnChest();
+    }
+
+    function spawnCrate() {
+        if (!sim || sim.crates.length >= 12) return;
+        const a = Math.random() * Math.PI * 2;
+        const d = ri(130, Math.max(180, Math.floor(sim.stormR * 0.75)));
+        sim.crates.push({
+            id: sim.nextId++,
+            x: clamp(WORLD_W / 2 + Math.cos(a) * d, 95, WORLD_W - 95),
+            y: clamp(WORLD_H / 2 + Math.sin(a) * d, 95, WORLD_H - 95),
+            hp: 120, maxHp: 120
+        });
+    }
+
+    function spawnWeaponLoot(x, y, tier) {
+        if (!sim || sim.loots.length >= 22) return;
+        const wid = SECONDARY_POOL[ri(0, SECONDARY_POOL.length - 1)];
+        const def = WEAPONS[wid] || WEAPONS[SECONDARY_POOL[0]];
+        sim.loots.push({
+            id: sim.nextId++, kind: 'wp', wid, ico: def.ico || '⚔️', tier: clamp(tier || 1, 1, 4),
+            x: clamp(x, 60, WORLD_W - 60), y: clamp(y, 60, WORLD_H - 60)
+        });
+    }
+
+    function spawnCubeLoot(x, y) {
+        if (!sim || sim.loots.length >= 24) return;
+        sim.loots.push({
+            id: sim.nextId++, kind: 'cube', wid: '', ico: '⚡', tier: 4,
+            x: clamp(x, 60, WORLD_W - 60), y: clamp(y, 60, WORLD_H - 60)
+        });
     }
 
     function spawnMob() {
@@ -876,8 +872,8 @@
                 sim.projs.push({ owner: f.slot, kind: pKind, x: f.x, y: f.y, ang: a, spd: 370, dmg: 26, col, t: 0, maxT: 1.35, phase: k });
             }
         } else if (sk.type === 'shield_heal') {
-            f.shield = Math.min(180, f.shield + 100);
-            f.hp = Math.min(f.maxHp, f.hp + 80);
+            f.shield = Math.min(100, f.shield + 65);
+            f.hp = Math.min(f.maxHp, f.hp + 40);
         } else if (sk.type === 'frost_nova') {
             sim.fighters.forEach(o => {
                 if (o !== f && o.alive && Math.hypot(o.x - f.x, o.y - f.y) < 220) {
@@ -911,17 +907,21 @@
             target.shield -= abs; finalD -= abs;
         }
         target.hp -= finalD;
+        target.hurtT = 0;
         if (attacker) attacker.dmgDealt += finalD;
         if (target.hp <= 0) {
             target.hp = 0; target.alive = false;
             sim.elimCount++; target.elimOrder = sim.elimCount;
             sim.effects.push({ kind: 'ring', x: target.x, y: target.y, r: 95, col: '#ff2d78', life: 0.65, max: 0.65 });
+            // Drop Power Cubes & a high-tier weapon on death!
+            spawnCubeLoot(target.x - 18, target.y);
+            spawnWeaponLoot(target.x + 18, target.y, Math.min(4, Math.max(2, target.weapons[0]?.tier || 2)));
             // Check bounty king bonus
             if (attacker && attacker.alive) {
                 attacker.kills++;
-                attacker.gold += 45;
+                attacker.gold += 55;
                 attacker.hp = Math.min(attacker.maxHp, attacker.hp + Math.round(attacker.maxHp * 0.35));
-                const m = `💀 ${attacker.name} hạ gục ${target.name} (+45🪙 & Hồi máu)!`;
+                const m = `💀 ${attacker.name} hạ gục ${target.name} (+55🪙 & Rơi Vũ khí + Ngọc Sức Mạnh)!`;
                 showToast(m); broadcast({ type: 'toast', msg: m });
             } else {
                 const m = `🌀 ${target.name} bị Vòng Bo Toán Học nuốt chửng!`;
@@ -961,11 +961,23 @@
             sim.airdrop.dropT = Math.max(0, sim.airdrop.dropT - dt);
         }
 
+        // Mid-game Neutral Mini-Boss ∫ at 1:40 (100s) for massive loot!
+        if (!sim.bossSpawned && sim.time >= 100) {
+            sim.bossSpawned = true;
+            sim.mobs.push({
+                id: sim.nextId++, sym: '∫', col: '#bf5fff', r: 34, val: 90, boss: true,
+                x: WORLD_W / 2, y: WORLD_H / 2, hp: 850, maxHp: 850, vx: 18, vy: -18, t: 0
+            });
+            sim.effects.push({ kind: 'ring', x: WORLD_W / 2, y: WORLD_H / 2, r: 160, col: '#bf5fff', life: 0.7, max: 0.7 });
+            const bm = '👹 BOSS RỒNG TÍCH PHÂN ∫ xuất hiện giữa sân! Hạ gục rơi 3 Ngọc Sức Mạnh & VK Bậc 4!';
+            showToast(bm); broadcast({ type: 'toast', msg: bm });
+        }
+
         // Respawn mobs & chests while storm is still large
         sim.mobT -= dt;
-        if (sim.mobT <= 0 && sim.stormR > 350) { sim.mobT = 4.2; spawnMob(); }
+        if (sim.mobT <= 0 && sim.stormR > 350) { sim.mobT = 3.8; spawnMob(); }
         sim.chestT -= dt;
-        if (sim.chestT <= 0 && sim.stormR > 320) { sim.chestT = 13; spawnChest(); }
+        if (sim.chestT <= 0 && sim.stormR > 320) { sim.chestT = 12; spawnChest(); }
 
         // Move neutral mobs gently
         sim.mobs.forEach(m => {
@@ -983,6 +995,12 @@
             if (f.skillCd > 0) f.skillCd = Math.max(0, f.skillCd - dt);
             if (f.furyT > 0) f.furyT = Math.max(0, f.furyT - dt);
             if (f.slowT > 0) f.slowT = Math.max(0, f.slowT - dt);
+            if (f.padCd > 0) f.padCd = Math.max(0, f.padCd - dt);
+            f.hurtT = (f.hurtT || 0) + dt;
+            // Brawl Stars Out-of-Combat Regeneration (+22 HP/s after 4s safe!)
+            if (f.hurtT >= 4.0 && f.hp < f.maxHp && Math.hypot(f.x - WORLD_W / 2, f.y - WORLD_H / 2) <= sim.stormR) {
+                f.hp = Math.min(f.maxHp, f.hp + 22 * dt);
+            }
 
             // Bot AI
             if (f.isBot) {
@@ -1038,20 +1056,63 @@
             f.mv = Math.hypot(f.inp.dx, f.inp.dy) > 0.08 ? 1 : 0;
             if (f.mv) f.ang = Math.atan2(f.inp.dy, f.inp.dx);
 
-            // Check stealth bush
+            // Check stealth bush & Jump Pads ⏫
             f.inBush = BUSHES.some(b => Math.hypot(f.x - b.x, f.y - b.y) < b.r - 8);
+            if (f.padCd <= 0) {
+                for (const jp of JUMPPADS) {
+                    if (Math.hypot(f.x - jp.x, f.y - jp.y) < 30) {
+                        f.padCd = 4.0; f.invuln = 0.55;
+                        f.vx += jp.dx * 920; f.vy += jp.dy * 920;
+                        sim.effects.push({ kind: 'ring', x: jp.x, y: jp.y, r: 64, col: '#00f2ff', life: 0.4, max: 0.4 });
+                        if (f.slot === mySlot) { beep(640, 0.12, 'sine', 0.08); showToast('⏫ BỆ PHÓNG TĂNG TỐC!'); }
+                        break;
+                    }
+                }
+            }
 
-            // Storm damage outside safe circle (scaled for boosted Royale HP)
+            // Pick up Ground Weapon Drops & Power Cubes ⚡!
+            for (let li = sim.loots.length - 1; li >= 0; li--) {
+                const lt = sim.loots[li];
+                if (Math.hypot(f.x - lt.x, f.y - lt.y) < 32) {
+                    sim.loots.splice(li, 1);
+                    if (lt.kind === 'cube') {
+                        f.cubes = (f.cubes || 0) + 1;
+                        f.maxHp += 30;
+                        f.hp = Math.min(f.maxHp, f.hp + 45);
+                        sim.effects.push({ kind: 'ring', x: f.x, y: f.y, r: 48, col: '#ffe500', life: 0.35, max: 0.35 });
+                        if (f.slot === mySlot) { beep(880, 0.08, 'triangle', 0.07); showToast(`⚡ +1 Ngọc Sức Mạnh (${f.cubes} · +30 MaxHP & +10% Dame)!`); }
+                    } else if (lt.kind === 'wp') {
+                        if (f.weapons.length < 6) {
+                            f.weapons.push({ id: lt.wid, tier: lt.tier, cd: 0, ang: 0, sig: false });
+                            if (f.slot === mySlot) { beep(760, 0.09, 'sine', 0.07); showToast(`⚔️ Nhặt vũ khí: ${WEAPONS[lt.wid]?.name || lt.wid} (Bậc ${lt.tier})!`); }
+                        } else {
+                            // Auto-upgrade lowest-tier secondary weapon or grant +30 Gold!
+                            let low = null;
+                            for (let wi = 1; wi < f.weapons.length; wi++) {
+                                if (!low || f.weapons[wi].tier < low.tier) low = f.weapons[wi];
+                            }
+                            if (low && low.tier < 4) {
+                                low.tier = Math.min(4, Math.max(low.tier + 1, lt.tier));
+                                if (f.slot === mySlot) { beep(820, 0.09, 'triangle', 0.07); showToast(`⬆️ Hợp nhất vũ khí lên Bậc ${low.tier}!`); }
+                            } else {
+                                f.gold += 30;
+                                if (f.slot === mySlot) { beep(700, 0.07, 'sine', 0.06); showToast('🪙 Đã đủ 6 vũ khí tối đa → Quy đổi +30🪙!'); }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Storm damage outside safe circle
             if (Math.hypot(f.x - WORLD_W / 2, f.y - WORLD_H / 2) > sim.stormR) {
-                damageFighter(null, f, (sim.time > 200 ? 32 : 22) * dt);
+                damageFighter(null, f, 16 * dt);
             }
 
             // Pick up Airdrop ∞
             if (sim.airdrop && sim.airdrop.dropT <= 0 && Math.hypot(f.x - sim.airdrop.x, f.y - sim.airdrop.y) < 38) {
                 sim.airdrop = null; sim.airdropT = 55;
                 if (f.weapons[0] && f.weapons[0].tier < 4) f.weapons[0].tier++;
-                f.shield = Math.min(200, f.shield + 130);
-                f.hp = Math.min(f.maxHp, f.hp + 60);
+                f.shield = Math.min(110, f.shield + 80);
                 f.furyT = Math.max(f.furyT, 12);
                 f.gold += 35;
                 const m = `👑 ${f.name} chiếm được HÒM THÍNH VÔ CỰC ∞ (Nâng VK + Khiên + Cuồng Nộ)!`;
@@ -1067,7 +1128,7 @@
                         openChestQuiz();
                     } else {
                         f.gold += 30;
-                        f.hp = Math.min(f.maxHp, f.hp + 60);
+                        f.hp = Math.min(f.maxHp, f.hp + 25);
                     }
                 }
             }
@@ -1098,11 +1159,19 @@
                         if (d < bestD) { bestD = d; tgt = m; }
                     }
                 }
+                if (!tgt) {
+                    for (const cr of sim.crates) {
+                        if (cr.hp <= 0) continue;
+                        const d = Math.hypot(cr.x - wx, cr.y - wy);
+                        if (d < bestD) { bestD = d; tgt = cr; }
+                    }
+                }
                 if (tgt) {
                     w.ang = Math.atan2(tgt.y - wy, tgt.x - wx);
                     if (w.cd <= 0 && sim.projs.length < 68) {
                         w.cd = Math.max(0.28, (def.cd || 0.85) * (f.furyT > 0 ? 0.72 : 1) * (1 - (w.tier - 1) * 0.08));
-                        const dmg = Math.round((def.dmg || 16) * (1 + (w.tier - 1) * 0.34) * (f.furyT > 0 ? 1.3 : 1));
+                        const cubeMul = 1 + (f.cubes || 0) * 0.10;
+                        const dmg = Math.round((def.dmg || 16) * (1 + (w.tier - 1) * 0.34) * (f.furyT > 0 ? 1.3 : 1) * cubeMul);
                         const pCol = TIER_COLORS[w.tier - 1] || f.color;
                         if (def.kind === 'firefly') {
                             const cnt = Math.min(4, 1 + w.tier);
@@ -1158,7 +1227,7 @@
                     }
                 }
             }
-            // Hit neutral mobs
+            // Hit neutral mobs (and Mini-Boss ∫!)
             if (!hit) {
                 for (let mi = sim.mobs.length - 1; mi >= 0; mi--) {
                     const m = sim.mobs[mi];
@@ -1166,8 +1235,36 @@
                         m.hp -= p.dmg; hit = true;
                         if (m.hp <= 0) {
                             if (atk && atk.alive) atk.gold += m.val;
-                            sim.effects.push({ kind: 'ring', x: m.x, y: m.y, r: 28, col: m.col, life: 0.3, max: 0.3 });
+                            sim.effects.push({ kind: 'ring', x: m.x, y: m.y, r: m.boss ? 110 : 28, col: m.col, life: 0.4, max: 0.4 });
+                            if (m.boss) {
+                                if (atk && atk.alive) atk.shield = Math.min(120, atk.shield + 100);
+                                spawnCubeLoot(m.x - 24, m.y); spawnCubeLoot(m.x + 24, m.y); spawnCubeLoot(m.x, m.y - 24);
+                                spawnWeaponLoot(m.x, m.y + 24, 4);
+                                const bm = `🏆 ${atk ? atk.name : 'Chiến binh'} hạ gục BOSS ∫! Rơi 3 Ngọc Sức Mạnh & VK Bậc 4!`;
+                                showToast(bm); broadcast({ type: 'toast', msg: bm });
+                            } else if (Math.random() < 0.35) {
+                                spawnCubeLoot(m.x, m.y);
+                            } else if (Math.random() < 0.25) {
+                                spawnWeaponLoot(m.x, m.y, sim.time > 90 ? 2 : 1);
+                            }
                             sim.mobs.splice(mi, 1);
+                        }
+                        break;
+                    }
+                }
+            }
+            // Hit Destructible Power Crates 📦
+            if (!hit) {
+                for (let ci = sim.crates.length - 1; ci >= 0; ci--) {
+                    const cr = sim.crates[ci];
+                    if (Math.hypot(cr.x - p.x, cr.y - p.y) < 24) {
+                        cr.hp -= p.dmg; hit = true;
+                        if (cr.hp <= 0) {
+                            if (atk && atk.alive) atk.gold += 22;
+                            sim.effects.push({ kind: 'ring', x: cr.x, y: cr.y, r: 42, col: '#ffe500', life: 0.35, max: 0.35 });
+                            spawnCubeLoot(cr.x - 10, cr.y);
+                            if (Math.random() < 0.65) spawnWeaponLoot(cr.x + 12, cr.y, sim.time > 100 ? 2 : 1);
+                            sim.crates.splice(ci, 1);
                         }
                         break;
                     }
@@ -1191,8 +1288,6 @@
                 .map(f => ({ slot: f.slot, name: f.name, color: f.color, alive: f.alive, kills: f.kills, dmg: Math.round(f.dmgDealt) }));
             const res = { duration: Math.round(sim.time), ranking };
             broadcast({ type: 'end', res });
-            setTimeout(() => { if (sim && sim.ended) broadcast({ type: 'end', res }); }, 450);
-            setTimeout(() => { if (sim && sim.ended) broadcast({ type: 'end', res }); }, 1100);
             showResult(res);
         }
     }
@@ -1204,28 +1299,32 @@
             pt: Math.round(sim.peaceT * 10) / 10,
             sr: Math.round(sim.stormR),
             ad: sim.airdrop ? [Math.round(sim.airdrop.x), Math.round(sim.airdrop.y), Math.round(sim.airdrop.dropT * 10) / 10] : null,
-            f: sim.fighters.map(f => [f.slot, f.name, f.color, f.skin?.set || 'doremon', f.alive ? 1 : 0, Math.round(f.x), Math.round(f.y), Math.round(f.ang * 100) / 100, f.mv, Math.round(f.hp), f.maxHp, Math.round(f.shield), Math.floor(f.gold), f.kills, Math.ceil(f.dashCd), Math.ceil(f.skillCd), f.inBush ? 1 : 0, f.weapons[0]?.tier || 1, f.weapons.length, f.skin?.lv || 1]),
-            m: sim.mobs.map(m => [m.sym, m.col, m.r, Math.round(m.x), Math.round(m.y), Math.round(m.hp), m.maxHp]),
+            f: sim.fighters.map(f => [f.slot, f.name, f.color, f.skin?.set || 'doremon', f.alive ? 1 : 0, Math.round(f.x), Math.round(f.y), Math.round(f.ang * 100) / 100, f.mv, Math.round(f.hp), f.maxHp, Math.round(f.shield), Math.floor(f.gold), f.kills, Math.ceil(f.dashCd), Math.ceil(f.skillCd), f.inBush ? 1 : 0, f.weapons[0]?.tier || 1, f.weapons.length, f.cubes || 0]),
+            m: sim.mobs.map(m => [m.sym, m.col, m.r, Math.round(m.x), Math.round(m.y), Math.round(m.hp), m.maxHp, m.boss ? 1 : 0]),
+            cr: sim.crates.map(c => [Math.round(c.x), Math.round(c.y), Math.round(c.hp), c.maxHp]),
+            lt: sim.loots.map(l => [l.kind, l.ico, l.tier, Math.round(l.x), Math.round(l.y)]),
             c: sim.chests.map(c => [Math.round(c.x), Math.round(c.y)]),
             p: sim.projs.map(p => [p.kind, Math.round(p.x), Math.round(p.y), Math.round(p.ang * 100) / 100, p.col]),
             e: sim.effects.map(e => [e.kind, Math.round(e.x), Math.round(e.y), e.r, e.col, Math.round(e.life * 100) / 100, e.max])
         };
     }
     function applyRemoteState(s) {
-        if (!sim) sim = { time: 0, peaceT: 0, stormR: 1060, airdrop: null, fighters: [], mobs: [], chests: [], projs: [], effects: [], ended: false };
+        if (!sim) sim = { time: 0, peaceT: 0, stormR: 1060, airdrop: null, fighters: [], mobs: [], crates: [], loots: [], chests: [], projs: [], effects: [], ended: false };
         sim.time = s.t; sim.peaceT = s.pt; sim.stormR = s.sr;
         sim.airdrop = s.ad ? { x: s.ad[0], y: s.ad[1], dropT: s.ad[2] } : null;
         const prev = new Map(sim.fighters.map(x => [x.slot, x]));
         sim.fighters = s.f.map(a => {
             const old = prev.get(a[0]);
             return {
-                slot: a[0], name: a[1], color: a[2], skin: { set: a[3], lv: a[19] || 1 }, alive: !!a[4],
+                slot: a[0], name: a[1], color: a[2], skin: { set: a[3] }, alive: !!a[4],
                 x: old ? old.x : a[5], y: old ? old.y : a[6], tx: a[5], ty: a[6],
                 ang: a[7], mv: a[8], hp: a[9], maxHp: a[10], shield: a[11], gold: a[12], kills: a[13],
-                dashCd: a[14], skillCd: a[15], inBush: !!a[16], sigTier: a[17], wpCount: a[18]
+                dashCd: a[14], skillCd: a[15], inBush: !!a[16], sigTier: a[17], wpCount: a[18], cubes: a[19] || 0
             };
         });
-        sim.mobs = s.m.map(a => ({ sym: a[0], col: a[1], r: a[2], x: a[3], y: a[4], hp: a[5], maxHp: a[6] }));
+        sim.mobs = s.m.map(a => ({ sym: a[0], col: a[1], r: a[2], x: a[3], y: a[4], hp: a[5], maxHp: a[6], boss: !!a[7] }));
+        sim.crates = (s.cr || []).map(a => ({ x: a[0], y: a[1], hp: a[2], maxHp: a[3] }));
+        sim.loots = (s.lt || []).map(a => ({ kind: a[0], ico: a[1], tier: a[2], x: a[3], y: a[4] }));
         sim.chests = s.c.map(a => ({ x: a[0], y: a[1] }));
         sim.projs = s.p.map(a => ({ kind: a[0], x: a[1], y: a[2], ang: a[3], col: a[4] }));
         sim.effects = s.e.map(a => ({ kind: a[0], x: a[1], y: a[2], r: a[3], col: a[4], life: a[5], max: a[6] }));
@@ -1240,9 +1339,7 @@
         const box = $('quizOpts'); box.innerHTML = '';
         q.opts.forEach((opt, i) => {
             const b = document.createElement('button');
-            b.type = 'button'; b.className = 'q-opt'; b.dataset.idx = String(i + 1);
-            b.innerHTML = `<span class="kcap">${i + 1}</span>`;
-            const sp = document.createElement('span'); sp.textContent = String(opt); b.appendChild(sp);
+            b.type = 'button'; b.className = 'q-opt'; b.textContent = opt;
             b.addEventListener('click', () => {
                 $('quizOv').classList.remove('show');
                 if (i === q.ansIdx) {
@@ -1313,13 +1410,42 @@
         for (let gy = 0; gy <= WORLD_H; gy += 80) { ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); }
         ctx.stroke();
 
-        // Stealth Bushes 🌿
+        // Stealth Bushes 🌿 & Jump Pads ⏫
         BUSHES.forEach(b => {
             ctx.fillStyle = 'rgba(16, 185, 129, 0.22)';
             ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
             ctx.strokeStyle = 'rgba(0, 255, 157, 0.38)'; ctx.lineWidth = 2;
             ctx.stroke();
             drawGlyph('🌿', 22, '#00ff9d', b.x, b.y);
+        });
+        JUMPPADS.forEach(jp => {
+            ctx.fillStyle = 'rgba(0, 242, 255, 0.2)';
+            ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(jp.x, jp.y, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawGlyph('⏫', 22, '#00f2ff', jp.x, jp.y);
+        });
+
+        // Destructible Power Crates 📦 (Shoot to farm!)
+        (sim.crates || []).forEach(cr => {
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.25)';
+            ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.4;
+            ctx.fillRect(cr.x - 18, cr.y - 18, 36, 36);
+            ctx.strokeRect(cr.x - 18, cr.y - 18, 36, 36);
+            drawGlyph('⚡', 18, '#ffe500', cr.x, cr.y);
+            ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(cr.x - 18, cr.y - 25, 36, 4);
+            ctx.fillStyle = '#ffe500'; ctx.fillRect(cr.x - 18, cr.y - 25, 36 * clamp(cr.hp / cr.maxHp, 0, 1), 4);
+        });
+
+        // Ground Weapon Drops & Power Cubes ⚡!
+        (sim.loots || []).forEach((lt, idx) => {
+            const bob = Math.sin(nowSec * 6 + idx) * 3;
+            const col = lt.kind === 'cube' ? '#ffe500' : (TIER_COLORS[(lt.tier || 1) - 1] || '#00f2ff');
+            ctx.fillStyle = col; ctx.globalAlpha = 0.22;
+            ctx.beginPath(); ctx.arc(lt.x, lt.y + bob, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.strokeStyle = col; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(lt.x, lt.y + bob, 14, 0, Math.PI * 2); ctx.stroke();
+            drawGlyph(lt.ico || '⚔️', 16, '#fff', lt.x, lt.y + bob);
         });
 
         // Math Chests 📦
@@ -1339,26 +1465,14 @@
             drawGlyph(ad.dropT > 0 ? '🎯' : '👑', 26, '#ffe500', ad.x, ad.y);
         }
 
-        // Neutral Math Mobs (with cute animated running legs & eyes!)
-        sim.mobs.forEach((m, mi) => {
-            const st = Math.sin(nowSec * 12 + mi * 1.9);
-            const bob = Math.abs(Math.cos(nowSec * 12 + mi * 1.9)) * 2;
-            const my = m.y - bob;
-            ctx.fillStyle = 'rgba(0,0,0,0.35)';
-            ctx.beginPath(); ctx.ellipse(m.x, m.y + m.r + 2, m.r * 0.8, 4, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.strokeStyle = m.col; ctx.lineWidth = 3; ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(m.x - m.r * 0.4, my + m.r * 0.7); ctx.lineTo(m.x - m.r * 0.4 + st * 4, m.y + m.r + 3);
-            ctx.moveTo(m.x + m.r * 0.4, my + m.r * 0.7); ctx.lineTo(m.x + m.r * 0.4 - st * 4, m.y + m.r + 3);
-            ctx.stroke();
-            ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-            ctx.strokeStyle = m.col; ctx.lineWidth = 2.4;
-            ctx.beginPath(); ctx.arc(m.x, my, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-            ctx.fillStyle = '#fff';
-            ctx.beginPath(); ctx.arc(m.x - 4.5, my - 5, 2.2, 0, Math.PI * 2); ctx.arc(m.x + 4.5, my - 5, 2.2, 0, Math.PI * 2); ctx.fill();
-            drawGlyph(m.sym, 14, m.col, m.x, my + 3);
-            ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(m.x - 16, my - m.r - 8, 32, 4);
-            ctx.fillStyle = m.col; ctx.fillRect(m.x - 16, my - m.r - 8, 32 * clamp(m.hp / m.maxHp, 0, 1), 4);
+        // Neutral Math Mobs
+        sim.mobs.forEach(m => {
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeStyle = m.col; ctx.lineWidth = 2.2;
+            ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawGlyph(m.sym, 16, m.col, m.x, m.y);
+            ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(m.x - 16, m.y - m.r - 8, 32, 4);
+            ctx.fillStyle = m.col; ctx.fillRect(m.x - 16, m.y - m.r - 8, 32 * clamp(m.hp / m.maxHp, 0, 1), 4);
         });
 
         // Find current Bounty King (highest kills > 0)
@@ -1380,13 +1494,6 @@
 
             if (window.MWSkins && MWSkins.drawCharacter) {
                 MWSkins.drawCharacter(ctx, f.x, f.y, 20, f.skin, nowSec, !!f.mv, f.ang);
-                if (MWSkins.drawWeaponSkin) {
-                    const sigMeta = getSigWeaponForSkin(f.skin);
-                    const sigTier = isHost ? (f.weapons && f.weapons[0] ? f.weapons[0].tier : 1) : (f.sigTier || 1);
-                    const sigAng = (isHost && f.weapons && f.weapons[0]) ? (f.weapons[0].ang || f.ang || 0) : (f.ang || 0);
-                    const oa = nowSec * 1.4 + f.slot;
-                    MWSkins.drawWeaponSkin(ctx, f.x + Math.cos(oa) * 34, f.y + Math.sin(oa) * 34, sigMeta, sigTier, sigAng, nowSec, f.slot);
-                }
             } else {
                 ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, 18, 0, Math.PI * 2); ctx.fill();
             }
@@ -1435,22 +1542,38 @@
             ctx.globalAlpha = 1;
         });
 
-        // Showdown Math Storm Circle + Safe-Zone Guide Arrow if outside storm!
+        // Showdown Math Storm Circle (Safe Zone Boundary)
         ctx.strokeStyle = sim.peaceT > 0 ? '#00ff9d' : '#ff2d78';
         ctx.lineWidth = 5;
         ctx.beginPath();
         ctx.arc(WORLD_W / 2, WORLD_H / 2, sim.stormR, 0, Math.PI * 2);
         ctx.stroke();
-        if (me && me.alive && Math.hypot(me.x - WORLD_W / 2, me.y - WORLD_H / 2) > sim.stormR - 18) {
-            const angC = Math.atan2(WORLD_H / 2 - me.y, WORLD_W / 2 - me.x);
-            ctx.save();
-            ctx.translate(me.x + Math.cos(angC) * 44, me.y + Math.sin(angC) * 44);
-            ctx.rotate(angC);
-            ctx.fillStyle = '#00ff9d';
-            ctx.beginPath(); ctx.moveTo(12, 0); ctx.lineTo(-6, -8); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill();
-            ctx.restore();
-        }
 
+        ctx.restore();
+
+        // Lightweight Minimap Radar (top-right below BGM button, 88x66px, zero lag!)
+        const mw = 88, mh = 66, mx = W - mw - 10, my = 94;
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 10, 26, 0.78)';
+        ctx.strokeStyle = 'rgba(0, 242, 255, 0.4)'; ctx.lineWidth = 1.2;
+        ctx.fillRect(mx, my, mw, mh); ctx.strokeRect(mx, my, mw, mh);
+        const sx = mw / WORLD_W, sy = mh / WORLD_H;
+        // Storm ring on minimap
+        ctx.strokeStyle = 'rgba(255, 45, 120, 0.8)'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(mx + WORLD_W / 2 * sx, my + WORLD_H / 2 * sy, Math.max(4, sim.stormR * sx), 0, Math.PI * 2); ctx.stroke();
+        // Airdrop dot
+        if (sim.airdrop) {
+            ctx.fillStyle = '#ffe500';
+            ctx.fillRect(mx + sim.airdrop.x * sx - 2, my + sim.airdrop.y * sy - 2, 4, 4);
+        }
+        // Fighters on minimap
+        sim.fighters.forEach(f => {
+            if (!f.alive) return;
+            const isMe = f.slot === mySlot;
+            if (!isMe && f.inBush) return;
+            ctx.fillStyle = isMe ? '#00ff9d' : '#ff2d78';
+            ctx.beginPath(); ctx.arc(mx + f.x * sx, my + f.y * sy, isMe ? 3 : 2.2, 0, Math.PI * 2); ctx.fill();
+        });
         ctx.restore();
     }
 
@@ -1470,7 +1593,7 @@
         $('hudKills').textContent = me.kills;
 
         $('spectBanner').style.display = me.alive ? 'none' : 'block';
-        $('actPad').style.display = me.alive ? 'block' : 'none';
+        $('actPad').style.display = me.alive ? 'grid' : 'none';
 
         const sigT = isHost ? (me.weapons[0]?.tier || 1) : (me.sigTier || 1);
         const wpCnt = isHost ? me.weapons.length : (me.wpCount || 2);
@@ -1478,9 +1601,9 @@
         const buyCost = 35 + (wpCnt - 2) * 15;
 
         $('upgSigBtn').disabled = !me.alive || sigT >= 4 || me.gold < upgCost;
-        $('upgCostLbl').textContent = sigT >= 4 ? '👑 MAX T4' : `${upgCost}🪙 · T${sigT}→${sigT + 1}`;
+        $('upgCostLbl').textContent = sigT >= 4 ? '👑 MAX' : `${upgCost}🪙 T${sigT}→${sigT + 1}`;
         $('buyWpBtn').disabled = !me.alive || wpCnt >= 6 || me.gold < buyCost;
-        $('buyCostLbl').textContent = wpCnt >= 6 ? 'MAX 6/6' : `${buyCost}🪙 · ${wpCnt}/6`;
+        $('buyCostLbl').textContent = wpCnt >= 6 ? 'FULL 6/6' : `${buyCost}🪙 ${wpCnt}/6`;
         $('dashBtn').disabled = !me.alive || me.dashCd > 0;
         $('dashCdLbl').textContent = me.dashCd > 0 ? `${Math.ceil(me.dashCd)}s` : 'SPACE';
         $('skillBtn').disabled = !me.alive || me.skillCd > 0;
@@ -1529,8 +1652,6 @@
         if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
         $('lobbyView').style.display = 'none';
         $('matchView').style.display = 'block';
-        resultShown = false;
-        if (sim) sim.ended = false;
         $('resOv').classList.remove('show');
         resize();
         lastTick = performance.now();
@@ -1548,79 +1669,35 @@
     });
 
     function showResult(res) {
-        if (resultShown) return;
-        resultShown = true;
-        if (sim) sim.ended = true;
-        try { if (window.MWBgm) MWBgm.stop(); } catch (e) {}
-        $('quizOv').classList.remove('show');
-
-        const ranking = (res && Array.isArray(res.ranking)) ? res.ranking : [];
-        const rawIdx = ranking.findIndex(r => r.slot === mySlot);
-        const myPos = rawIdx >= 0 ? rawIdx + 1 : ranking.length || 1;
-        const myRow = ranking[rawIdx] || null;
+        if (window.MWBgm) MWBgm.stop();
+        const myPos = res.ranking.findIndex(r => r.slot === mySlot) + 1;
+        const myRow = res.ranking.find(r => r.slot === mySlot);
         const isWin = myPos === 1;
+        $('resEmoji').textContent = isWin ? '👑' : (myPos <= 3 ? '🏅' : '💀');
+        $('resTitle').textContent = isWin ? '🏆 TOP 1 — VUA SINH TỒN!' : `HẠNG #${myPos} / ${res.ranking.length}`;
         const rpDelta = isWin ? 35 : (myPos === 2 ? 18 : (myPos === 3 ? 8 : -6));
         const coinsEarn = isWin ? 60 : (myPos <= 3 ? 30 : 12);
-
-        try {
-            $('resEmoji').textContent = isWin ? '👑' : (myPos <= 3 ? '🏅' : '💀');
-            $('resTitle').textContent = isWin ? '🏆 TOP 1 — VUA SINH TỒN!' : `HẠNG #${myPos} / ${ranking.length || 1}`;
-            const dur = Math.max(0, Number(res && res.duration) || 0);
-            $('resSub').textContent = `Thời gian: ${Math.floor(dur / 60)}p ${dur % 60}s · Thưởng +${coinsEarn}🪙 & ${rpDelta >= 0 ? '+' : ''}${rpDelta} RP`;
-            $('resRankList').innerHTML = ranking.map((r, i) => `
-                <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${i === 0 ? '#ffe500' : 'rgba(255,255,255,0.08)'};font-size:0.78rem">
-                    <span><b style="color:${r.color}">#${i + 1} ${r.name}</b> ${r.alive ? '👑' : '💀'}</span>
-                    <span style="font-family:'JetBrains Mono',monospace;color:#cbd5e1">⚔️ ${r.kills || 0} · 💥 ${r.dmg || 0}</span>
-                </div>
-            `).join('');
-        } catch (err) {
-            console.error('[Royale result render guard]', err);
+        if (window.MWAuth) {
+            const u = MWAuth.get();
+            u.coins = (u.coins || 0) + coinsEarn;
+            MWAuth.recordActivity({ icon: isWin ? '👑' : '⚔️', text: `Hạng #${myPos} MathTato Royale (${myRow ? myRow.kills : 0} hạ gục)`, xp: isWin ? 65 : 25 });
+            if (MWAuth.addRP) MWAuth.addRP(rpDelta, 'MathTato Royale');
         }
-
-        const rmBtn = $('rematchBtn');
-        const exBtn = $('exitResBtn');
-        if (rmBtn) {
-            rmBtn.style.display = 'inline-flex';
-            rmBtn.disabled = false;
-            rmBtn.textContent = isOffline
-                ? '🔄 CHƠI LẠI NGAY'
-                : (isHost ? '🔄 VỀ PHÒNG CHỜ' : '🔔 XIN CHƠI LẠI');
-        }
-        if (exBtn) {
-            exBtn.style.display = 'inline-flex';
-            exBtn.disabled = false;
-        }
+        $('resSub').textContent = `Thời gian: ${Math.floor(res.duration / 60)}p ${res.duration % 60}s · Thưởng +${coinsEarn}🪙 & ${rpDelta >= 0 ? '+' : ''}${rpDelta} RP`;
+        $('resRankList').innerHTML = res.ranking.map((r, i) => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid ${i === 0 ? '#ffe500' : 'rgba(255,255,255,0.08)'};font-size:0.78rem">
+                <span><b style="color:${r.color}">#${i + 1} ${r.name}</b> ${r.alive ? '👑' : '💀'}</span>
+                <span style="font-family:'JetBrains Mono',monospace;color:#cbd5e1">⚔️ ${r.kills} · 💥 ${r.dmg}</span>
+            </div>
+        `).join('');
+        $('rematchBtn').style.display = isHost && !isOffline ? 'inline-flex' : 'none';
         $('resOv').classList.add('show');
-
-        try {
-            if (window.MWAuth) {
-                const u = MWAuth.get();
-                u.coins = (u.coins || 0) + coinsEarn;
-                MWAuth.recordActivity({ icon: isWin ? '👑' : '⚔️', text: `Hạng #${myPos} MathTato Royale (${myRow ? myRow.kills : 0} hạ gục)`, xp: isWin ? 65 : 25 });
-                if (MWAuth.addRP) MWAuth.addRP(rpDelta, 'MathTato Royale');
-            }
-        } catch (err) {
-            console.error('[Royale MWAuth guard]', err);
-        }
     }
 
     $('rematchBtn').addEventListener('click', () => {
-        if (isOffline && room) {
-            initSim();
-            startMatchUI();
-            return;
-        }
-        if (!isHost) {
-            if (mq && mq.connected && pubTopic) {
-                try { mq.publish(pubTopic, JSON.stringify({ type: 'rematch_req', from: myClientId, name: getMyName() }), { qos: 0 }); } catch (e) {}
-            }
-            showToast('🔔 Đã gửi yêu cầu chơi lại tới chủ phòng!');
-            return;
-        }
-        if (!room) return;
+        if (!isHost || !room) return;
         room.status = 'lobby';
         broadcast({ type: 'lobby', room });
-        setTimeout(() => broadcast({ type: 'lobby', room }), 350);
         backToRoom();
     });
     $('exitResBtn').addEventListener('click', () => exitToLobby(''));
