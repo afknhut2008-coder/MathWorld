@@ -780,6 +780,7 @@ nav .l-short{display:none}
     }).join('') || '<div style="font-size:0.72rem;color:#64748b;text-align:center">Chơi ngay để lên Top 10!</div>';
   }
   setTimeout(loadLb, 450);
+  setTimeout(function(){ if(window.MWAuth && MWAuth.mountGlobalChat) MWAuth.mountGlobalChat(); }, 600);
 })();
 </script>
 </body>

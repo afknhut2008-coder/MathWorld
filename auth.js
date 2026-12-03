@@ -415,6 +415,8 @@
         }
         if (cat === 'set') {
             user.skin.set = id;
+        } else if (cat === 'pet') {
+            user.skin.pet = id;
         } else {
             user.skin.set = 'none'; // switch to custom mix-and-match when picking individual parts
             user.skin[cat] = id;
@@ -1174,11 +1176,140 @@
         return list.slice(0, maxN);
     }
 
+    // ================== ACHIEVEMENT TITLES (DANH HIỆU PHÁT SÁNG) ==================
+    const TITLES = [
+        { id: 'rookie',      ico: '🧮', name: 'Tân Binh Toán',     col: '#94a3b8', cond: 'Mặc định',                          check: () => true },
+        { id: 'rich_skins',  ico: '💎', name: 'Đại Gia Skin',      col: '#00f2ff', cond: 'Sở hữu từ 5 Skin trở lên',          check: u => (u.ownedSkins || []).filter(k => k.startsWith('set:') && k !== 'set:none').length >= 5 },
+        { id: 'pet_lover',   ico: '🐾', name: 'Bậc Thầy Thú Cưng', col: '#00ff9d', cond: 'Sở hữu ít nhất 1 Thú Cưng',         check: u => (u.ownedSkins || []).some(k => k.startsWith('pet:') && k !== 'pet:none') },
+        { id: 'thpt_pro',    ico: '🎓', name: 'Thủ Khoa THPT',     col: '#ffe500', cond: 'Đạt ≥ 9.0/10 Đề Thi Thử THPT',      check: u => (u.history || []).some(h => /Đạt (9\.|10\.0)\/10/.test(h.text || '')) || (u.rp || 0) >= 800 },
+        { id: 'royale_king', ico: '👑', name: 'Vua Vòng Bo',       col: '#ff2d78', cond: 'Đạt Top 1 MathTato Royale',         check: u => (u.history || []).some(h => /Hạng #1 MathTato Royale/.test(h.text || '')) },
+        { id: 'endless_god', ico: '♾️', name: 'Chiến Thần Vô Cực', col: '#c084fc', cond: 'Đạt Hạng Cao Thủ (≥ 3000 RP)',      check: u => (u.rp || 0) >= 3000 }
+    ];
+    function getUnlockedTitles(uIn) {
+        const u = uIn || user;
+        return TITLES.filter(t => { try { return t.check(u); } catch (e) { return false; } });
+    }
+    function getActiveTitle(uIn) {
+        const u = uIn || user;
+        const unlocked = getUnlockedTitles(u);
+        const curId = (u.skin && u.skin.title) || 'rookie';
+        return unlocked.find(t => t.id === curId) || unlocked[0] || TITLES[0];
+    }
+    function equipTitle(id) {
+        const unlocked = getUnlockedTitles(user);
+        if (!unlocked.some(t => t.id === id)) return { ok: false, error: 'Chưa mở khóa danh hiệu này!' };
+        user.skin.title = id;
+        saveLocal(); pushCloud(); notify();
+        return { ok: true };
+    }
+
+    // ================== GLOBAL LOBBY CHAT WIDGET (COLLAPSIBLE, LIGHTWEIGHT) ==================
+    function mountGlobalChat() {
+        if (document.getElementById('mwChatFab')) return;
+        const fab = document.createElement('button');
+        fab.id = 'mwChatFab';
+        fab.type = 'button';
+        fab.innerHTML = '💬 Chat';
+        fab.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9700;padding:10px 15px;border-radius:99px;border:1.5px solid rgba(0,242,255,0.55);background:rgba(6,12,30,0.92);color:#00f2ff;font:800 0.8rem "Chakra Petch",sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,0.5);backdrop-filter:blur(10px);';
+
+        const box = document.createElement('div');
+        box.id = 'mwChatBox';
+        box.style.cssText = 'position:fixed;bottom:64px;right:14px;z-index:9700;width:min(340px,92vw);height:390px;display:none;flex-direction:column;border-radius:20px;background:rgba(8,14,32,0.96);border:1.5px solid rgba(0,242,255,0.45);box-shadow:0 16px 40px rgba(0,0,0,0.65);backdrop-filter:blur(14px);overflow:hidden;font-family:"Be Vietnam Pro",sans-serif;';
+        box.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid rgba(255,255,255,0.1);background:rgba(0,242,255,0.08)">
+                <b style="font:800 0.82rem 'Chakra Petch',sans-serif;color:#00f2ff">💬 SẢNH CHAT THẾ GIỚI</b>
+                <div style="display:flex;gap:6px">
+                    <button id="mwChatRoomBtn" type="button" style="padding:3px 8px;border-radius:8px;border:1px solid rgba(255,229,0,0.5);background:rgba(255,229,0,0.14);color:#ffe500;font:700 0.68rem 'Be Vietnam Pro',sans-serif;cursor:pointer">📣 Rủ phòng</button>
+                    <button id="mwChatClose" type="button" style="background:none;border:none;color:#94a3b8;font-size:1rem;cursor:pointer">✕</button>
+                </div>
+            </div>
+            <div id="mwChatList" style="flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px;font-size:0.78rem">
+                <div style="color:#64748b;text-align:center;margin-top:20px">Đang tải tin nhắn...</div>
+            </div>
+            <div style="display:flex;gap:6px;padding:8px;border-top:1px solid rgba(255,255,255,0.1);background:rgba(2,6,23,0.8)">
+                <input id="mwChatInp" maxlength="120" placeholder="Nhắn gì đó với mọi người..." style="flex:1;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;font-size:0.78rem;outline:none">
+                <button id="mwChatSend" type="button" style="padding:8px 12px;border-radius:10px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 0.76rem 'Chakra Petch',sans-serif;cursor:pointer">Gửi</button>
+            </div>
+        `;
+        document.body.appendChild(fab);
+        document.body.appendChild(box);
+
+        let open = false, pollId = null;
+        const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+        async function loadMsgs() {
+            if (!open) return;
+            try {
+                const db = await getDb();
+                const snap = await db.getDocs(db.collection(db.fs, 'global_chat'));
+                const rows = [];
+                snap.forEach(d => rows.push({ id: d.id, ...(d.data() || {}) }));
+                rows.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                const recent = rows.slice(-25);
+                const listEl = document.getElementById('mwChatList');
+                listEl.innerHTML = recent.map(m => {
+                    const joinHtml = m.joinUrl ? `<div style="margin-top:4px"><a href="${esc(m.joinUrl)}" style="display:inline-block;padding:3px 9px;border-radius:8px;background:linear-gradient(135deg,#ffe500,#ff8c00);color:#020617;font:800 0.7rem 'Chakra Petch',sans-serif;text-decoration:none">🎮 Bấm Vào Phòng →</a></div>` : '';
+                    return `<div style="padding:7px 9px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07)">
+                        <div style="font-size:0.7rem;margin-bottom:2px"><span style="color:${esc(m.tCol || '#ffe500')};font-weight:700">${esc(m.title || '')}</span> <b style="color:#00f2ff">${esc(m.name || 'Khách')}</b></div>
+                        <div style="color:#e2e8f0;line-height:1.4;word-break:break-word">${esc(m.text)}</div>
+                        ${joinHtml}
+                    </div>`;
+                }).join('') || '<div style="color:#64748b;text-align:center;margin-top:24px">Chưa có tin nhắn nào. Hãy mở lời đầu tiên!</div>';
+                listEl.scrollTop = listEl.scrollHeight;
+            } catch (e) {}
+        }
+
+        async function sendMsg(text, joinUrl) {
+            const clean = String(text || '').trim().slice(0, 120);
+            if (!clean) return;
+            const rk = getRank(user.rp || 0);
+            const tt = getActiveTitle(user);
+            try {
+                const db = await getDb();
+                const id = String(Date.now()) + '_' + Math.random().toString(36).slice(2, 6);
+                await db.setDoc(db.doc(db.fs, 'global_chat', id), {
+                    name: user.name || user.username || 'Khách',
+                    title: `${rk.ico} ${tt.ico}${tt.name}`,
+                    tCol: tt.col,
+                    text: clean,
+                    joinUrl: joinUrl || '',
+                    ts: Date.now()
+                });
+                loadMsgs();
+            } catch (e) {}
+        }
+
+        fab.addEventListener('click', () => {
+            open = !open;
+            box.style.display = open ? 'flex' : 'none';
+            if (open) { loadMsgs(); pollId = setInterval(loadMsgs, 4500); }
+            else if (pollId) { clearInterval(pollId); pollId = null; }
+        });
+        box.querySelector('#mwChatClose').addEventListener('click', () => { open = false; box.style.display = 'none'; if (pollId) { clearInterval(pollId); pollId = null; } });
+        const inp = box.querySelector('#mwChatInp');
+        const doSend = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; sendMsg(v, ''); };
+        box.querySelector('#mwChatSend').addEventListener('click', doSend);
+        inp.addEventListener('keydown', e => { if (e.key === 'Enter') doSend(); });
+        box.querySelector('#mwChatRoomBtn').addEventListener('click', () => {
+            const code = prompt('Nhập mã phòng 4 số bạn muốn rủ mọi người vào (VD: 4821):');
+            if (!code || !/^\d{4}$/.test(code.trim())) return;
+            const mode = prompt('Chọn chế độ:\n1 = MathTato Royale (2-6P)\n2 = Đấu Trường Online (2-4P)\n3 = MathTato Co-op', '1');
+            const map = { '1': ['game-royale.html', '👑 MathTato Royale 2–6P'], '2': ['game-online.html', '🏰 Đấu Trường 2–4P'], '3': ['game.html', '🥔 MathTato Co-op'] };
+            const pickM = map[mode] || map['1'];
+            sendMsg(`📣 Ai vào ${pickM[1]} mã phòng ${code.trim()} chiến cùng mình nào!`, `${pickM[0]}?join=${code.trim()}`);
+        });
+    }
+
     window.MWAuth = {
         get: () => user,
         getServerConfig: () => serverCfg,
         isX2Active,
         getSkinTier,
+        TITLES,
+        getUnlockedTitles,
+        getActiveTitle,
+        equipTitle,
+        mountGlobalChat,
         loadServerConfig,
         getLevel,
         getRank,

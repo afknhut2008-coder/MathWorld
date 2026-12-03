@@ -961,6 +961,19 @@
         };
         $('startOv').classList.remove('show');
         $('endOv').classList.remove('show');
+        // Apply equipped Math Pet passive bonus!
+        try {
+            const petId = getMySkin().pet;
+            const petObj = (window.MWSkins && MWSkins.PETS) ? MWSkins.PETS.find(x => x.id === petId) : null;
+            if (petObj && petObj.stat) {
+                if (petObj.stat.pickup) state.p.pickup += petObj.stat.pickup;
+                if (petObj.stat.regen) state.p.regen += petObj.stat.regen;
+                if (petObj.stat.spdPct) state.p.spdPct += petObj.stat.spdPct;
+                if (petObj.stat.atkPct) state.p.atkPct += petObj.stat.atkPct;
+                if (petObj.stat.crit) state.p.crit += petObj.stat.crit;
+                if (petObj.stat.dmgPct) state.p.dmgPct += petObj.stat.dmgPct;
+            }
+        } catch (e) {}
         if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
         beginWave(1);
         resizeCanvas();

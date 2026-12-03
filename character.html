@@ -214,6 +214,8 @@
 
         <div class="cats">
             <button class="cat-btn on" data-cat="set" type="button">🎁 Cả Bộ</button>
+            <button class="cat-btn" data-cat="pet" type="button">🐾 Thú Cưng</button>
+            <button class="cat-btn" data-cat="title" type="button">🏅 Danh Hiệu</button>
             <button class="cat-btn" data-cat="body" type="button">🥔 Da</button>
             <button class="cat-btn" data-cat="hair" type="button">💇 Tóc</button>
             <button class="cat-btn" data-cat="shirt" type="button">👕 Áo</button>
@@ -352,9 +354,20 @@
         const btn = $('buyEquipBtn');
         if (!previewPick) { btn.style.display = 'none'; return; }
         const { cat, item } = previewPick;
+        if (cat === 'title') {
+            const unlocked = window.MWAuth && MWAuth.getUnlockedTitles ? MWAuth.getUnlockedTitles(acc).some(t => t.id === item.id) : false;
+            const eq = ((acc.skin && acc.skin.title) || 'rookie') === item.id;
+            btn.style.display = 'inline-block';
+            if (eq) { btn.textContent = '✓ ĐANG ĐEO'; btn.style.background = 'rgba(0,255,157,0.18)'; btn.style.color = '#00ff9d'; btn.disabled = true; }
+            else if (unlocked) { btn.textContent = '🏅 ĐEO DANH HIỆU'; btn.style.background = 'linear-gradient(135deg,#00f2ff,#00ff9d)'; btn.style.color = '#020617'; btn.disabled = false; }
+            else { btn.textContent = '🔒 CHƯA MỞ KHÓA'; btn.style.background = 'rgba(148,163,184,0.2)'; btn.style.color = '#94a3b8'; btn.disabled = true; }
+            return;
+        }
         const key = `${cat}:${item.id}`;
         const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
-        const equipped = (cat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[cat] || 'none') === item.id));
+        const equipped = (cat === 'set' ? (acc.skin.set || 'none') === item.id
+            : cat === 'pet' ? (acc.skin.pet || 'none') === item.id
+            : ((acc.skin.set || 'none') === 'none' && (acc.skin[cat] || 'none') === item.id));
         const isGiftOnly = !!item.exclusive && !owned;
 
         btn.style.display = 'inline-block';
@@ -377,9 +390,9 @@
         if (!previewPick) return;
         const { cat, item } = previewPick;
         const msg = $('shopMsg');
-        const r = MWAuth.buyOrEquipSkin(cat, item.id, item.price || 0);
+        const r = cat === 'title' ? MWAuth.equipTitle(item.id) : MWAuth.buyOrEquipSkin(cat, item.id, item.price || 0);
         msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
-        msg.textContent = r.ok ? `✅ Đã sở hữu & trang bị ${item.name}!` : ('❌ ' + r.error);
+        msg.textContent = r.ok ? `✅ Đã trang bị ${item.name}!` : ('❌ ' + r.error);
         if (r.ok) { skillDemoProg = 0.01; sfx(880, 0.1, 'triangle', 0.08); }
         renderWardrobe();
     });
@@ -395,13 +408,17 @@
         }
         updatePreviewCard(acc);
 
-        const map = { set: MWSkins.getAllSets(), body: MWSkins.BODIES, hair: MWSkins.HAIRS, shirt: MWSkins.SHIRTS, pants: MWSkins.PANTS };
+        const map = { set: MWSkins.getAllSets(), pet: MWSkins.PETS || [], title: (window.MWAuth && MWAuth.TITLES) ? MWAuth.TITLES : [], body: MWSkins.BODIES, hair: MWSkins.HAIRS, shirt: MWSkins.SHIRTS, pants: MWSkins.PANTS };
         const list = map[curCat] || [];
         const grid = $('skinGrid'); grid.innerHTML = '';
+        const unlockedTIds = new Set((window.MWAuth && MWAuth.getUnlockedTitles ? MWAuth.getUnlockedTitles(acc) : []).map(t => t.id));
         list.forEach(item => {
             const key = `${curCat}:${item.id}`;
-            const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
-            const equipped = (curCat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[curCat] || 'none') === item.id));
+            const owned = curCat === 'title' ? unlockedTIds.has(item.id) : ((item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key));
+            const equipped = curCat === 'set' ? (acc.skin.set || 'none') === item.id
+                : curCat === 'pet' ? (acc.skin.pet || 'none') === item.id
+                : curCat === 'title' ? ((acc.skin && acc.skin.title) || 'rookie') === item.id
+                : ((acc.skin.set || 'none') === 'none' && (acc.skin[curCat] || 'none') === item.id);
             const isGiftOnly = !!item.exclusive && !owned;
             const isSelected = previewPick && previewPick.cat === curCat && previewPick.item.id === item.id;
 
@@ -409,15 +426,19 @@
             el.type = 'button';
             el.className = 'item' + (equipped ? ' eq' : '') + (item.exclusive ? ' vip' : '');
             if (isSelected) el.style.boxShadow = '0 0 0 2px #ffe500';
+            const tierVal = (curCat === 'set' && owned && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(item.id) : 1;
+            const tierTag = tierVal > 1 ? ` <span style="color:#ffe500;font-size:.66rem">(${tierVal === 4 ? '👑T4' : '⭐T' + tierVal})</span>` : '';
             const badgeHtml = equipped ? '<span class="badge on">✓ Mặc</span>'
                 : owned ? '<span class="badge own">Đã có</span>'
+                : curCat === 'title' ? '<span class="badge gift">🔒 Khóa</span>'
                 : isGiftOnly ? '<span class="badge gift">🎁 Code</span>'
                 : `<span class="badge buy">🪙${item.price}</span>`;
             const wpHtml = item.weapon ? `<div style="margin-top:3px;font-size:.67rem;color:#00ff9d;font-weight:700">🗡️ ${item.weapon.ico} ${item.weapon.name}</div>` : '';
             const skillHtml = item.skill ? `<div style="margin-top:2px;font-size:.67rem;color:#00f2ff;font-weight:700">${item.skill.name}</div>` : '';
+            const extraDesc = curCat === 'pet' ? (item.bonus || '') : (curCat === 'title' ? `Điều kiện: ${item.cond}` : (item.desc || 'Trang bị phối tự do cho Chibi.'));
             el.innerHTML = `
-                <div class="item-top"><span class="item-name">${item.ico ? item.ico + ' ' : ''}${item.name}</span>${badgeHtml}</div>
-                <div class="item-desc">${item.desc || 'Trang bị phối tự do cho Chibi.'}</div>
+                <div class="item-top"><span class="item-name" style="${curCat === 'title' ? 'color:' + item.col : ''}">${item.ico ? item.ico + ' ' : ''}${item.name}${tierTag}</span>${badgeHtml}</div>
+                <div class="item-desc">${extraDesc}</div>
                 ${wpHtml}${skillHtml}
             `;
             el.addEventListener('click', () => {
