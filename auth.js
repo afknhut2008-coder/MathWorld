@@ -26,6 +26,7 @@
         coins: 150,
         skin: { ...DEFAULT_SKIN },
         ownedSkins: [...DEFAULT_OWNED],
+        skinTiers: {},
         redeemedCodes: [],
         friends: [],
         stats: { duelWins: 0, duelClashes: 0, arenaWins: 0, arenaSolved: 0 },
@@ -47,6 +48,7 @@
                 coins: typeof raw.coins === 'number' ? raw.coins : 150,
                 skin: { ...DEFAULT_SKIN, ...(raw.skin || {}) },
                 ownedSkins: Array.isArray(raw.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...raw.ownedSkins])) : [...DEFAULT_OWNED],
+                skinTiers: (raw.skinTiers && typeof raw.skinTiers === 'object') ? { ...raw.skinTiers } : {},
                 redeemedCodes: Array.isArray(raw.redeemedCodes) ? raw.redeemedCodes : [],
                 friends: Array.isArray(raw.friends) ? raw.friends : [],
                 stats: { ...EMPTY_USER.stats, ...(raw.stats || {}) },
@@ -124,7 +126,10 @@
                 const key = `set:${gc.skinId}`;
                 if (!user.ownedSkins.includes(key)) user.ownedSkins.push(key);
                 user.skin.set = gc.skinId;
-                rewards.push(`Trang phục ${gc.skinName || gc.skinId} 🎁`);
+                const tier = Math.max(1, Math.min(4, Number(gc.skinTier || 1)));
+                if (!user.skinTiers || typeof user.skinTiers !== 'object') user.skinTiers = {};
+                if (tier > (user.skinTiers[gc.skinId] || 1)) user.skinTiers[gc.skinId] = tier;
+                rewards.push(`Trang phục ${gc.skinName || gc.skinId}${tier > 1 ? ` (Bậc ${tier}⭐)` : ''} 🎁`);
             }
             user.redeemedCodes.push(code);
             await db.setDoc(ref, { usedCount: used + 1 }, { merge: true });
@@ -177,6 +182,13 @@
                 if (typeof c.coins === 'number') user.coins = Math.max(user.coins || 0, c.coins);
                 if (c.skin) user.skin = { ...DEFAULT_SKIN, ...c.skin };
                 user.ownedSkins = mergedSkins;
+                const mergedTiers = { ...(user.skinTiers || {}) };
+                if (c.skinTiers && typeof c.skinTiers === 'object') {
+                    for (const [k, v] of Object.entries(c.skinTiers)) {
+                        mergedTiers[k] = Math.max(Number(mergedTiers[k] || 1), Number(v || 1));
+                    }
+                }
+                user.skinTiers = mergedTiers;
                 user.redeemedCodes = mergedCodes;
                 user.friends = mergedFriends;
                 if (c.stats) {
@@ -203,7 +215,7 @@
             const db = await getDb();
             const ref = db.doc(db.fs, 'accounts', user.username);
             // Safe 2-way union before writing so 2 active devices NEVER overwrite each other's skins!
-            let cloudSkins = [], cloudCodes = [], cloudFriends = [];
+            let cloudSkins = [], cloudCodes = [], cloudFriends = [], cloudTiers = {};
             try {
                 const snap = await db.getDoc(ref);
                 if (snap.exists()) {
@@ -211,9 +223,17 @@
                     if (Array.isArray(c.ownedSkins)) cloudSkins = c.ownedSkins;
                     if (Array.isArray(c.redeemedCodes)) cloudCodes = c.redeemedCodes;
                     if (Array.isArray(c.friends)) cloudFriends = c.friends;
+                    if (c.skinTiers && typeof c.skinTiers === 'object') cloudTiers = c.skinTiers;
                 }
             } catch (e) {}
             user.ownedSkins = Array.from(new Set([...DEFAULT_OWNED, ...(user.ownedSkins || []), ...cloudSkins]));
+            const mergedTiers = { ...cloudTiers };
+            if (user.skinTiers && typeof user.skinTiers === 'object') {
+                for (const [k, v] of Object.entries(user.skinTiers)) {
+                    mergedTiers[k] = Math.max(Number(mergedTiers[k] || 1), Number(v || 1));
+                }
+            }
+            user.skinTiers = mergedTiers;
             user.redeemedCodes = Array.from(new Set([...(user.redeemedCodes || []), ...cloudCodes]));
             user.friends = Array.from(new Set([...(user.friends || []), ...cloudFriends]));
             saveLocal();
@@ -224,6 +244,7 @@
                 coins: Number(user.coins || 0),
                 skin: { ...DEFAULT_SKIN, ...(user.skin || {}) },
                 ownedSkins: user.ownedSkins,
+                skinTiers: user.skinTiers,
                 redeemedCodes: user.redeemedCodes,
                 friends: user.friends,
                 lastSeen: Date.now(),
@@ -291,6 +312,7 @@
                 coins: typeof acc.coins === 'number' ? acc.coins : 150,
                 skin: { ...DEFAULT_SKIN, ...(acc.skin || {}) },
                 ownedSkins: Array.isArray(acc.ownedSkins) ? Array.from(new Set([...DEFAULT_OWNED, ...acc.ownedSkins])) : [...DEFAULT_OWNED],
+                skinTiers: (acc.skinTiers && typeof acc.skinTiers === 'object') ? { ...acc.skinTiers } : {},
                 redeemedCodes: Array.isArray(acc.redeemedCodes) ? [...acc.redeemedCodes] : [],
                 friends: Array.isArray(acc.friends) ? [...acc.friends] : [],
                 stats: { ...EMPTY_USER.stats, ...(acc.stats || {}) },
@@ -310,8 +332,12 @@
         notify();
     }
 
-    let serverCfg = { bannerOn: false, bannerText: '', bannerColor: 'gold', eventX2Until: 0 };
+    let serverCfg = { bannerOn: false, bannerText: '', bannerColor: 'gold', eventX2Until: 0, gachaPrice: 150, gachaSkinRate: 14 };
     function isX2Active() { return Number(serverCfg.eventX2Until || 0) > Date.now(); }
+    function getSkinTier(skinId) {
+        if (!skinId || skinId === 'none') return 1;
+        return Math.max(1, Math.min(4, Number((user.skinTiers && user.skinTiers[skinId]) || 1)));
+    }
 
     function renderGlobalBanner() {
         try {
@@ -1152,6 +1178,7 @@
         get: () => user,
         getServerConfig: () => serverCfg,
         isX2Active,
+        getSkinTier,
         loadServerConfig,
         getLevel,
         getRank,

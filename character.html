@@ -2,288 +2,156 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>🎭 MathWorld — Kho Nhân Vật &amp; Lò Đập Cấp 1–10</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🎨 MathWorld — Tủ Nhân Vật Chibi, Hộp May Mắn &amp; Giftcode</title>
     <link rel="icon" type="image/png" href="logo.png">
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-    <script src="skins.js?v=20261201d"></script>
-    <script src="auth.js?v=20261201c"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script src="skins.js"></script>
+    <script src="auth.js"></script>
     <style>
         :root {
-            --bg: #040814; --card: rgba(10,16,32,0.94); --border: rgba(0,242,255,0.26);
+            --bg: #040814; --card: rgba(10,16,32,0.92); --border: rgba(0,242,255,0.28);
             --cyan: #00f2ff; --green: #00ff9d; --pink: #ff2d78; --gold: #ffe500; --purple: #bf5fff;
         }
-        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-        html { scroll-behavior: smooth; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
-            background: radial-gradient(circle at top, #131e3e 0%, #040814 60%);
+            background: radial-gradient(circle at top, #121c3a 0%, #040814 60%);
             color: #f8fafc; font-family: 'Be Vietnam Pro', sans-serif; min-height: 100dvh;
-            padding-bottom: max(28px, env(safe-area-inset-bottom, 28px));
+            padding-bottom: 40px;
         }
-
-        /* ===== TOP HEADER ===== */
         .topbar {
             display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            padding: max(10px, env(safe-area-inset-top, 10px)) 14px 10px;
-            background: rgba(4,8,20,0.95); border-bottom: 1px solid var(--border);
-            position: sticky; top: 0; z-index: 60; backdrop-filter: blur(12px);
+            padding: 10px 14px; background: rgba(4,8,20,0.94); border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 50; backdrop-filter: blur(10px);
         }
-        .top-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
-        .brand { font: 800 .92rem 'Chakra Petch', sans-serif; color: var(--cyan); text-decoration: none; white-space: nowrap; }
+        .brand { font: 700 .92rem 'Chakra Petch', sans-serif; color: var(--cyan); text-decoration: none; white-space: nowrap; }
         .brand span { color: var(--gold); }
-        .top-btns { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
-        .coin-pill-top {
-            padding: 6px 11px; border-radius: 99px;
-            border: 1px solid rgba(255,229,0,0.5); background: rgba(255,229,0,0.12);
-            color: var(--gold); font: 800 .78rem 'JetBrains Mono', monospace; white-space: nowrap;
-        }
+        .top-btns { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+        .top-btns::-webkit-scrollbar { display: none; }
         .pill {
-            padding: 7px 11px; border-radius: 99px; border: 1px solid rgba(0,242,255,0.35);
+            padding: 6px 10px; border-radius: 99px; border: 1px solid rgba(0,242,255,0.35);
             background: rgba(0,242,255,0.08); color: #e2e8f0; font: 700 .74rem 'Be Vietnam Pro', sans-serif;
-            text-decoration: none; cursor: pointer; white-space: nowrap;
+            text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0;
         }
-        .pill.gold { border-color: rgba(255,229,0,0.65); color: #020617; background: linear-gradient(135deg, #ffe500, #ff8c00); }
+        .pill.gold { border-color: rgba(255,229,0,0.6); color: #020617; background: linear-gradient(135deg, #ffe500, #ff8c00); }
+        .pill.gacha { border-color: rgba(255,45,120,0.65); color: #fff; background: linear-gradient(135deg, #ff2d78, #bf5fff); }
 
-        /* ===== MAIN LAYOUT ===== */
-        .wrap { max-width: 1180px; margin: 14px auto; padding: 0 14px; display: grid; grid-template-columns: 370px 1fr; gap: 16px; align-items: start; }
-        .card { background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); }
+        .wrap { max-width: 1120px; margin: 16px auto; padding: 0 14px; display: grid; grid-template-columns: 350px 1fr; gap: 16px; align-items: start; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 16px; box-shadow: 0 16px 40px rgba(0,0,0,0.45); }
 
-        /* ===== HERO SHOWCASE STAGE ===== */
         .stage-box {
-            display: flex; flex-direction: column; align-items: center;
-            background: radial-gradient(circle at 50% 42%, rgba(0,242,255,0.15), rgba(2,6,23,0.96));
-            border: 1px solid rgba(0,242,255,0.32); border-radius: 18px; padding: 12px 14px 14px; margin-bottom: 12px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: radial-gradient(circle at 50% 55%, rgba(0,242,255,0.12), rgba(2,6,23,0.92));
+            border: 1px solid rgba(0,242,255,0.28); border-radius: 18px; padding: 14px; margin-bottom: 12px;
             text-align: center;
         }
-        .stage-top-bar {
-            width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-            margin-bottom: 4px;
-        }
-        .lv-pill {
-            padding: 4px 10px; border-radius: 99px;
-            font: 800 .72rem 'JetBrains Mono', monospace;
-            background: rgba(2,6,23,0.9); border: 1.5px solid var(--gold); color: var(--gold);
-        }
-        .pv10-btn {
-            padding: 5px 10px; border-radius: 99px; border: 1px solid rgba(255,229,0,0.45);
-            background: rgba(255,229,0,0.12); color: #ffe500;
-            font: 700 .68rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
-        }
-        .pv10-btn.on { background: #ffe500; color: #020617; }
-        #previewCv { width: 210px; height: 196px; display: block; cursor: pointer; }
-        .tap-hint { font-size: .64rem; color: #64748b; margin-top: -4px; margin-bottom: 6px; }
-
+        #previewCv { width: 210px; height: 195px; display: block; flex-shrink: 0; }
         .stage-meta { width: 100%; }
-        .hero-big-title { font-weight: 800; font-size: 1.05rem; color: #fff; line-height: 1.25; }
-        .hero-wp-line { font-size: .75rem; color: var(--green); margin-top: 3px; font-weight: 700; }
-        .stat-pills { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin: 8px 0; }
-        .sp {
-            padding: 4px 9px; border-radius: 9px; font: 700 .70rem 'JetBrains Mono', monospace;
-            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1;
-        }
-        .hero-skill-line {
-            font-size: .72rem; color: #94a3b8; line-height: 1.4;
-            padding: 7px 10px; border-radius: 11px; background: rgba(255,255,255,0.035);
-            border: 1px solid rgba(255,255,255,0.07); margin-bottom: 10px;
-        }
-        .stage-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-        .act-btn {
-            padding: 11px 10px; border-radius: 13px; border: none; cursor: pointer;
-            font: 800 .78rem 'Be Vietnam Pro', sans-serif; transition: transform 0.12s, filter 0.12s;
-            display: inline-flex; align-items: center; justify-content: center; gap: 5px;
-            min-height: 46px;
-        }
-        .act-btn:active { transform: scale(0.96); }
-        .act-btn:disabled { opacity: 0.48; cursor: not-allowed; }
-        .act-equip { background: linear-gradient(135deg, #00f2ff, #00ff9d); color: #020617; }
-        .act-forge { background: linear-gradient(135deg, #ffe500, #ff2d78); color: #020617; }
-        .act-demo { grid-column: 1 / -1; background: rgba(255,229,0,0.11); border: 1px solid rgba(255,229,0,0.38); color: #ffe500; min-height: 38px; font-size: .74rem; }
+        .stage-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 9px; }
 
-        .rank-box {
+        .coin-box {
             display: flex; align-items: center; justify-content: space-between;
-            padding: 10px 13px; border-radius: 14px; background: rgba(0,242,255,0.07);
-            border: 1px solid rgba(0,242,255,0.28); margin-bottom: 12px;
+            padding: 10px 13px; border-radius: 14px; background: rgba(255,229,0,0.09);
+            border: 1px solid rgba(255,229,0,0.35); margin-bottom: 12px;
         }
+        .coin-val { font: 800 1.05rem 'JetBrains Mono', monospace; color: var(--gold); }
 
         .gift-box { padding: 12px; border-radius: 16px; background: rgba(191,95,255,0.08); border: 1px solid rgba(191,95,255,0.35); margin-bottom: 12px; }
         .gift-box h3 { font: 700 .8rem 'Chakra Petch', sans-serif; color: #e2b8ff; margin-bottom: 8px; }
         .gift-row { display: flex; gap: 6px; }
         .gift-row input {
-            flex: 1; min-width: 0; padding: 10px 11px; border-radius: 10px;
+            flex: 1; min-width: 0; padding: 9px 11px; border-radius: 10px;
             border: 1px solid rgba(191,95,255,0.45); background: #020617; color: #fff;
-            font: 700 16px 'JetBrains Mono', monospace; text-transform: uppercase;
+            font: 700 .86rem 'JetBrains Mono', monospace; text-transform: uppercase;
         }
         .gift-row button {
-            padding: 10px 16px; border-radius: 10px; border: none;
+            padding: 9px 14px; border-radius: 10px; border: none;
             background: linear-gradient(135deg, #bf5fff, #ff2d78); color: #fff;
-            font: 800 .78rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+            font: 800 .76rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
         }
-        .msg { min-height: 18px; font-size: .75rem; margin-top: 6px; font-weight: 700; }
+        .msg { min-height: 18px; font-size: .74rem; margin-top: 6px; font-weight: 700; }
         .msg.ok { color: var(--green); }
         .msg.err { color: #ff6b9a; }
 
-        /* ===== FILTER PILLS ===== */
-        .filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
-        .filters::-webkit-scrollbar { display: none; }
-        .flt-btn {
-            padding: 8px 14px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.14);
-            background: rgba(255,255,255,0.04); color: #94a3b8;
-            font: 700 .76rem 'Be Vietnam Pro', sans-serif; cursor: pointer; white-space: nowrap; flex-shrink: 0;
-        }
-        .flt-btn.on { background: rgba(0,242,255,0.2); border-color: var(--cyan); color: #fff; }
+        .cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
+        .cat-btn { padding: 9px 4px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #94a3b8; font: 700 .74rem 'Be Vietnam Pro', sans-serif; cursor: pointer; transition: .15s; }
+        .cat-btn.on { background: rgba(0,242,255,0.18); border-color: var(--cyan); color: #fff; }
 
-        /* ===== HERO GALLERY GRID (WITH REAL CHIBI PORTRAIT THUMBNAILS!) ===== */
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
-        .hero-card {
-            display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
-            padding: 10px 9px 11px; border-radius: 16px; border: 2px solid rgba(255,255,255,0.1);
-            background: rgba(255,255,255,0.03); color: #e2e8f0; cursor: pointer;
-            transition: transform .15s, border-color .15s, background .15s; position: relative;
-        }
-        .hero-card:hover { background: rgba(255,255,255,0.07); transform: translateY(-2px); }
-        .hero-card:active { transform: scale(0.97); }
-        .hero-card.eq { border-color: var(--green); background: rgba(0,255,157,0.09); }
-        .hero-card.sel { box-shadow: 0 0 0 2px #ffe500, 0 8px 22px rgba(255,229,0,0.18); border-color: #ffe500; }
-        .hero-card.lv5 { border-color: rgba(192,132,252,0.55); }
-        .hero-card.lv8 { border-color: rgba(255,45,120,0.65); }
-        .hero-card.lv10 { border-color: rgba(255,229,0,0.85); background: rgba(255,229,0,0.07); }
-        .card-head-row {
-            width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 4px;
-        }
-        .hero-thumb {
-            width: 72px; height: 72px; border-radius: 14px;
-            background: radial-gradient(circle, rgba(0,242,255,0.12), rgba(2,6,23,0.7));
-            display: block; object-fit: contain; margin: 2px 0;
-        }
-        .hero-name { font-weight: 800; font-size: .82rem; color: #fff; line-height: 1.25; }
-        .hero-wp-mini { font-size: .66rem; color: var(--green); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-        .badge { font: 800 .64rem 'JetBrains Mono', monospace; padding: 3px 7px; border-radius: 8px; white-space: nowrap; }
-        .badge.on { background: rgba(0,255,157,0.22); color: var(--green); }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+        .item { display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 11px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: #e2e8f0; cursor: pointer; text-align: left; transition: .16s; }
+        .item:hover { background: rgba(255,255,255,0.07); transform: translateY(-2px); }
+        .item.eq { border-color: var(--green); background: rgba(0,255,157,0.11); }
+        .item.vip { border-color: rgba(255,229,0,0.5); background: rgba(255,229,0,0.07); }
+        .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+        .item-name { font-weight: 800; font-size: .82rem; color: #fff; line-height: 1.3; }
+        .item-desc { font-size: .69rem; color: #94a3b8; line-height: 1.38; }
+        .badge { font: 800 .69rem 'JetBrains Mono', monospace; padding: 3px 7px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; }
+        .badge.on { background: rgba(0,255,157,0.2); color: var(--green); }
         .badge.own { background: rgba(56,189,248,0.2); color: #38bdf8; }
         .badge.buy { background: rgba(255,229,0,0.18); color: var(--gold); }
         .badge.gift { background: rgba(191,95,255,0.22); color: #e2b8ff; }
-        .lv-mini {
-            font: 800 .64rem 'JetBrains Mono', monospace; padding: 2px 7px; border-radius: 99px;
-            background: rgba(255,255,255,0.07); color: #ffe500;
-        }
 
-        .play-cta { display: block; width: 100%; padding: 13px; border-radius: 14px; text-align: center; text-decoration: none; background: linear-gradient(135deg, var(--gold), #ff8c00); color: #020617; font: 800 .88rem 'Chakra Petch', sans-serif; letter-spacing: 1px; }
+        .play-cta { display: block; width: 100%; padding: 12px; border-radius: 14px; text-align: center; text-decoration: none; background: linear-gradient(135deg, var(--gold), #ff8c00); color: #020617; font: 700 .88rem 'Chakra Petch', sans-serif; letter-spacing: 1px; }
 
-        /* ===== MOBILE SLIM FLOATING ACTION DOCK (ONLY WHEN SCROLLED PAST TOP STAGE!) ===== */
-        #mobDock {
-            display: none;
-            position: fixed; left: 0; right: 0; bottom: 0; z-index: 75;
-            padding: 8px 12px max(10px, env(safe-area-inset-bottom, 10px));
-            background: rgba(6, 11, 26, 0.96); backdrop-filter: blur(14px);
-            border-top: 1.5px solid rgba(0,242,255,0.4);
-            box-shadow: 0 -10px 30px rgba(0,0,0,0.7);
-            align-items: center; gap: 8px;
-            transform: translateY(110%); transition: transform 0.22s ease;
-        }
-        #mobDock.show { transform: translateY(0); }
-        .dock-thumb {
-            width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0;
-            background: radial-gradient(circle, rgba(0,242,255,0.16), #020617);
-            border: 1px solid rgba(255,229,0,0.4); cursor: pointer;
-        }
-        .dock-info { flex: 1; min-width: 0; cursor: pointer; }
-        .dock-name { font-weight: 800; font-size: .80rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .dock-sub { font: 700 .66rem 'JetBrains Mono', monospace; color: var(--gold); }
-        .dock-btn {
-            padding: 9px 11px; border-radius: 11px; border: none; cursor: pointer;
-            font: 800 .72rem 'Be Vietnam Pro', sans-serif; min-height: 40px; white-space: nowrap; flex-shrink: 0;
-        }
-        .dock-btn:disabled { opacity: 0.45; }
-
-        /* ===== MOBILE RESPONSIVE (SPACIOUS, CLEAN, ZERO CRAMPING!) ===== */
+        /* ===== MOBILE STICKY PREVIEW (NO SCROLLING UP & DOWN!) ===== */
         @media (max-width: 860px) {
-            body { padding-bottom: max(84px, calc(74px + env(safe-area-inset-bottom, 14px))); }
-            .topbar { padding: max(8px, env(safe-area-inset-top, 8px)) 10px 8px; }
-            .brand { font-size: .82rem; }
-            .brand span { display: none; }
-            .pill { padding: 6px 9px; font-size: .70rem; }
-            .coin-pill-top { padding: 5px 9px; font-size: .72rem; }
-            .wrap { grid-template-columns: 1fr; gap: 12px; padding: 0 10px; margin-top: 10px; }
-            .card { padding: 13px 11px; border-radius: 18px; }
-            .stage-box { padding: 10px 11px 12px; margin-bottom: 0; }
-            #previewCv { width: 176px; height: 164px; }
-            .hero-big-title { font-size: .98rem; }
+            .wrap { grid-template-columns: 1fr; gap: 10px; padding: 0 10px; margin-top: 10px; }
+            .left-col { position: sticky; top: 50px; z-index: 35; padding: 10px; border-radius: 16px; background: rgba(6,11,26,0.97); backdrop-filter: blur(12px); }
+            .stage-box { flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 8px 10px; margin-bottom: 0; }
+            #previewCv { width: 106px; height: 106px; }
+            .stage-meta { flex: 1; min-width: 0; }
+            .stage-actions { justify-content: flex-start; margin-top: 6px; gap: 6px; }
             .mobile-hide-top { display: none; }
-            .mobile-bottom-extras { display: block !important; margin-top: 14px; }
+            .mobile-bottom-extras { display: block !important; margin-top: 12px; }
+            .cats { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+            .cat-btn { font-size: .68rem; padding: 8px 2px; }
             .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
-            .hero-card { padding: 9px 7px 10px; }
-            .hero-thumb { width: 66px; height: 66px; }
-            #mobDock { display: flex; }
         }
         .mobile-bottom-extras { display: none; }
 
-        /* ===== FORGE MODAL (ĐẬP NHÂN VẬT LV.1 -> LV.10) ===== */
-        .modal-bg {
+        /* ===== CINEMATIC GACHA MODAL ===== */
+        .gacha-bg {
             position: fixed; inset: 0; z-index: 9999; background: rgba(2,6,23,0.92);
-            display: none; align-items: center; justify-content: center; padding: 12px;
-            backdrop-filter: blur(8px); overflow-y: auto;
+            display: none; align-items: center; justify-content: center; padding: 16px;
+            backdrop-filter: blur(8px);
         }
-        .modal-bg.open { display: flex; }
-        .modal-box {
-            width: min(440px, 100%); max-height: 94dvh; overflow-y: auto;
-            background: radial-gradient(circle at top, #21103f, #070d1f 70%);
-            border: 2px solid rgba(255,229,0,0.62); border-radius: 24px; padding: 16px 15px;
-            text-align: center; position: relative;
-            box-shadow: 0 24px 70px rgba(0,0,0,0.85), 0 0 40px rgba(255,45,120,0.22);
+        .gacha-bg.open { display: flex; }
+        .gacha-box {
+            width: min(420px, 100%); background: radial-gradient(circle at top, #1f1242, #070d1f 70%);
+            border: 2px solid rgba(255,229,0,0.55); border-radius: 26px; padding: 22px 18px;
+            text-align: center; position: relative; overflow: hidden;
+            box-shadow: 0 24px 70px rgba(0,0,0,0.85), 0 0 40px rgba(191,95,255,0.28);
         }
-        .forge-stage {
-            position: relative; height: 176px; display: flex; align-items: center; justify-content: center;
-            margin: 8px 0 10px; border-radius: 18px;
-            background: radial-gradient(circle at 50% 60%, rgba(255,140,0,0.18), rgba(2,6,23,0.88));
-            border: 1px solid rgba(255,229,0,0.28); overflow: hidden;
+        .gacha-stage {
+            position: relative; height: 185px; display: flex; align-items: center; justify-content: center;
+            margin: 10px 0 14px; border-radius: 18px; background: rgba(2,6,23,0.65);
+            border: 1px solid rgba(255,255,255,0.1); overflow: hidden;
         }
-        .forge-stage.shake { animation: anvilShake 0.1s ease-in-out infinite; }
-        @keyframes anvilShake {
-            0% { transform: translate(-4px, 2px) rotate(-1.2deg); }
-            50% { transform: translate(4px, -2px) rotate(1.2deg); }
-            100% { transform: translate(-4px, 2px) rotate(-1.2deg); }
+        .gacha-rays {
+            position: absolute; width: 260px; height: 260px; border-radius: 50%;
+            background: conic-gradient(from 0deg, transparent 0deg, rgba(255,229,0,0.26) 20deg, transparent 40deg, rgba(0,242,255,0.22) 80deg, transparent 100deg, rgba(255,45,120,0.24) 140deg, transparent 160deg, rgba(255,229,0,0.26) 200deg, transparent 220deg, rgba(0,242,255,0.22) 260deg, transparent 280deg, rgba(255,45,120,0.24) 320deg, transparent 360deg);
+            animation: spinRays 6s linear infinite; opacity: 0.45; pointer-events: none;
         }
-        .forge-hammer {
-            position: absolute; top: 10px; right: 24%; font-size: 3rem; z-index: 4;
-            transform-origin: bottom right; opacity: 0; pointer-events: none;
+        @keyframes spinRays { to { transform: rotate(360deg); } }
+        .gacha-chest { font-size: 5rem; position: relative; z-index: 2; transition: transform 0.2s; filter: drop-shadow(0 0 18px rgba(255,229,0,0.55)); }
+        .gacha-chest.shaking { animation: chestShake 0.14s ease-in-out infinite; }
+        @keyframes chestShake {
+            0% { transform: rotate(-10deg) scale(1.08); }
+            50% { transform: rotate(10deg) scale(1.16); }
+            100% { transform: rotate(-10deg) scale(1.08); }
         }
-        .forge-hammer.strike { opacity: 1; animation: hammerSwing 0.32s ease-in-out infinite; }
-        @keyframes hammerSwing {
-            0% { transform: rotate(25deg) scale(1); }
-            50% { transform: rotate(-58deg) scale(1.2); }
-            100% { transform: rotate(25deg) scale(1); }
+        .gacha-flash {
+            position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 5;
+            transition: opacity 0.15s;
         }
-        .forge-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; z-index: 6; transition: opacity 0.16s; }
-        .forge-flash.ok { background: radial-gradient(circle, #ffe500, #00ff9d); opacity: 0.85; }
-        .forge-flash.fail { background: radial-gradient(circle, #ff2d78, #020617); opacity: 0.78; }
-
-        .roadmap { display: flex; justify-content: space-between; gap: 3px; margin-bottom: 10px; }
-        .rm-dot {
-            flex: 1; padding: 4px 1px; border-radius: 7px; font: 800 .62rem 'JetBrains Mono', monospace;
-            background: rgba(255,255,255,0.05); color: #64748b; border: 1px solid rgba(255,255,255,0.08);
+        .gacha-flash.boom { opacity: 0.9; }
+        .gacha-reward {
+            position: relative; z-index: 3; display: none; flex-direction: column; align-items: center; gap: 6px;
+            animation: popReward 0.35s cubic-bezier(.2,1.3,.4,1);
         }
-        .rm-dot.done { background: rgba(0,255,157,0.18); color: #00ff9d; border-color: rgba(0,255,157,0.45); }
-        .rm-dot.cur { background: rgba(255,229,0,0.22); color: #ffe500; border-color: #ffe500; }
-
-        .cmp-grid { display: grid; grid-template-columns: 1fr auto 1fr; gap: 7px; align-items: center; margin-bottom: 9px; }
-        .cmp-box {
-            padding: 8px 6px; border-radius: 12px; background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.1); font-size: .72rem; line-height: 1.45;
-        }
-        .cmp-box.next { border-color: rgba(0,255,157,0.45); background: rgba(0,255,157,0.08); }
-        .mile-banner {
-            padding: 7px 10px; border-radius: 11px; margin-bottom: 9px;
-            background: rgba(255,229,0,0.12); border: 1px solid rgba(255,229,0,0.4);
-            color: #ffe500; font-size: .72rem; font-weight: 800; line-height: 1.4;
-        }
-        .risk-banner {
-            padding: 7px 10px; border-radius: 11px; margin-bottom: 10px;
-            background: rgba(255,45,120,0.12); border: 1px solid rgba(255,45,120,0.42);
-            color: #ff8fb8; font-size: .71rem; font-weight: 700; line-height: 1.4;
-        }
-        .rate-bar { width: 100%; height: 10px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 5px 0 9px; }
-        .rate-fill { height: 100%; background: linear-gradient(90deg, #ff2d78, #ffe500, #00ff9d); transition: width 0.25s; }
+        @keyframes popReward { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
     </style>
+
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#040814">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -291,43 +159,37 @@
 <body>
 
 <header class="topbar">
-    <div class="top-left">
-        <a class="pill" href="index.html#giai-tri">← Sảnh</a>
-        <a class="brand" href="index.html#giai-tri">🎭 NHÂN VẬT <span>MATHWORLD</span></a>
-    </div>
+    <a class="brand" href="index.html#giai-tri">🎨 MATHWORLD <span>NHÂN VẬT</span></a>
     <div class="top-btns">
-        <span class="coin-pill-top">🪙 <span id="coinTop">220</span></span>
-        <a class="pill gold" href="game.html">🥔 Chơi</a>
+        <button class="pill gacha" id="openGachaTopBtn" type="button">🎰 Hộp May Mắn</button>
+        <a class="pill gold" href="game.html">🥔 Chơi Ngay</a>
+        <a class="pill" href="index.html#giai-tri">🏠 Trang chủ</a>
     </div>
 </header>
 
 <div class="wrap">
-    <!-- LEFT / TOP: HERO SHOWCASE STAGE -->
-    <aside class="card" id="showcaseSection">
+    <!-- LEFT (STICKY COMPACT ON MOBILE!): LIVE CHIBI PREVIEW -->
+    <aside class="card left-col">
         <div class="stage-box">
-            <div class="stage-top-bar">
-                <span class="lv-pill" id="charLvPill">Lv.1 / 10</span>
-                <button class="pv10-btn" id="pvMaxBtn" type="button">👁️ Xem Lv.10</button>
-            </div>
-            <canvas id="previewCv" width="240" height="224" title="Chạm vào nhân vật để xem chiêu!"></canvas>
-            <div class="tap-hint">👆 Chạm nhân vật để xem thử hiệu ứng chiêu riêng</div>
+            <canvas id="previewCv" width="220" height="205"></canvas>
             <div class="stage-meta">
-                <div class="hero-big-title" id="charTitle">🐱 Mèo Máy Doremon</div>
-                <div class="hero-wp-line" id="charWeaponTxt"></div>
-                <div class="stat-pills" id="charStatPills"></div>
-                <div class="hero-skill-line" id="charSkillTxt"></div>
+                <div style="font-weight:800;font-size:.9rem;color:#fff;line-height:1.25" id="charTitle">Nhân vật của bạn</div>
+                <div style="font-size:.7rem;color:#00ff9d;margin-top:3px;font-weight:700" id="charWeaponTxt"></div>
+                <div style="font-size:.68rem;color:#94a3b8;margin-top:2px;line-height:1.35" id="charSkillTxt">Chạm nhân vật bên dưới để xem trước tạo hình &amp; hiệu ứng chiêu!</div>
                 <div class="stage-actions">
-                    <button class="act-btn act-equip" id="buyEquipBtn" type="button">✓ ĐANG DÙNG</button>
-                    <button class="act-btn act-forge" id="openForgeBtn" type="button">🔨 ĐẬP CẤP</button>
-                    <button class="act-btn act-demo" id="demoSkillBtn" type="button">⚡ Xem hiệu ứng Chiêu Riêng</button>
+                    <button id="demoSkillBtn" type="button" style="padding:6px 10px;border-radius:9px;border:1px solid rgba(255,229,0,0.55);background:rgba(255,229,0,0.14);color:#ffe500;font:700 0.72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">⚡ Xem chiêu</button>
+                    <button id="buyEquipBtn" type="button" style="padding:6px 12px;border-radius:9px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 0.74rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">🛒 MUA NGAY</button>
                 </div>
             </div>
         </div>
 
         <div class="mobile-hide-top">
-            <div class="rank-box">
-                <span style="font-size:.76rem;font-weight:700;color:#cbd5e1">Hạng hiện tại</span>
-                <span style="font-size:.76rem;color:#00f2ff;font-weight:800" id="rankBadgeTxt">🥉 Hạng Đồng</span>
+            <div class="coin-box">
+                <div>
+                    <div style="font-size:.78rem;font-weight:700;color:#cbd5e1">Số dư Xu hiện có</div>
+                    <div style="font-size:.69rem;color:#00f2ff;font-weight:700" id="rankBadgeTxt">🥉 Hạng Đồng</div>
+                </div>
+                <span class="coin-val">🪙 <span id="coinDisp">150</span></span>
             </div>
 
             <div class="gift-box">
@@ -343,25 +205,25 @@
         </div>
     </aside>
 
-    <!-- RIGHT / BOTTOM: 18 ICONIC HEROES GALLERY WITH PORTRAITS -->
+    <!-- RIGHT: WARDROBE & SKIN SHOP -->
     <main class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px">
-            <h2 style="margin:0;font:800 .98rem 'Chakra Petch',sans-serif;color:var(--cyan)">🎭 CHỌN NHÂN VẬT ĐẶC TRƯNG (18+)</h2>
-            <span style="font-size:.72rem;color:#94a3b8;font-weight:700" id="ownedCountTxt">Đã sở hữu: 1/18</span>
+            <h2 style="margin:0;font:700 1rem 'Chakra Petch',sans-serif;color:var(--cyan)">🛍️ TỦ ĐỒ &amp; CỬA HÀNG SKIN</h2>
+            <span style="font-size:.76rem;font-weight:800;color:var(--gold);font-family:'JetBrains Mono',monospace">🪙 <span id="coinDispMob">150</span> Xu</span>
         </div>
 
-        <div class="filters">
-            <button class="flt-btn on" data-flt="all" type="button">🌟 Tất cả</button>
-            <button class="flt-btn" data-flt="owned" type="button">✅ Đã có</button>
-            <button class="flt-btn" data-flt="anime" type="button">🔥 Anime</button>
-            <button class="flt-btn" data-flt="idol" type="button">⭐ Idol &amp; Meme</button>
-            <button class="flt-btn" data-flt="hero" type="button">🦸 Siêu Nhân</button>
+        <div class="cats">
+            <button class="cat-btn on" data-cat="set" type="button">🎁 Cả Bộ</button>
+            <button class="cat-btn" data-cat="body" type="button">🥔 Da</button>
+            <button class="cat-btn" data-cat="hair" type="button">💇 Tóc</button>
+            <button class="cat-btn" data-cat="shirt" type="button">👕 Áo</button>
+            <button class="cat-btn" data-cat="pants" type="button">👖 Quần</button>
         </div>
 
-        <div class="grid" id="heroGrid"></div>
+        <div class="grid" id="skinGrid"></div>
         <div class="msg" id="shopMsg"></div>
 
-        <!-- Mobile-only bottom Giftcode & Play CTA -->
+        <!-- Mobile-only bottom Giftcode & Play CTA so top preview stays compact! -->
         <div class="mobile-bottom-extras">
             <div class="gift-box">
                 <h3>🎁 NHẬP GIFTCODE NHẬN QUÀ</h3>
@@ -376,47 +238,36 @@
     </main>
 </div>
 
-<!-- ===== MOBILE SLIM FLOATING DOCK (APPEARS WHEN SCROLLING DOWN HERO GALLERY) ===== -->
-<div id="mobDock">
-    <img class="dock-thumb" id="dockThumb" alt="hero">
-    <div class="dock-info" id="dockInfo">
-        <div class="dock-name" id="dockName">Mèo Máy Doremon</div>
-        <div class="dock-sub" id="dockSub">Lv.1/10 · Bấm để xem chi tiết ▲</div>
-    </div>
-    <button class="dock-btn act-equip" id="dockEquipBtn" type="button">✓ Dùng</button>
-    <button class="dock-btn act-forge" id="dockForgeBtn" type="button">🔨 Đập</button>
-</div>
-
-<!-- ===== CINEMATIC CHARACTER FORGE MODAL (ĐẬP NHÂN VẬT LV.1 -> LV.10 · RỚT CẤP NGẪU NHIÊN) ===== -->
-<div class="modal-bg" id="forgeModal">
-    <div class="modal-box">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-            <h2 style="font:800 1rem 'Chakra Petch',sans-serif;color:#ffe500">🔨 LÒ ĐẬP NHÂN VẬT (LV.1 → LV.10)</h2>
-            <button id="closeForgeBtn" type="button" style="background:rgba(255,255,255,0.1);border:none;color:#fff;width:32px;height:32px;border-radius:50%;cursor:pointer;font-weight:800">✕</button>
+<!-- ===== DEDICATED CINEMATIC MATH GACHA MODAL ===== -->
+<div class="gacha-bg" id="gachaModal">
+    <div class="gacha-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <h2 style="font:700 1.05rem 'Chakra Petch',sans-serif;color:#ffe500">🎰 HỘP MAY MẮN MATH GACHA</h2>
+            <button id="closeGachaBtn" type="button" style="background:rgba(255,255,255,0.1);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:800">✕</button>
         </div>
-        <div style="font-size:.74rem;color:#cbd5e1">Số dư: <b style="color:#ffe500;font-family:'JetBrains Mono',monospace">🪙 <span id="forgeCoins">0</span> Xu</b> · <b id="forgeHeroName" style="color:#00f2ff">Doremon</b></div>
+        <div style="font-size:.74rem;color:#cbd5e1">Số dư: <b style="color:#ffe500;font-family:'JetBrains Mono',monospace">🪙 <span id="gachaCoins">150</span> Xu</b> · Giá: <b>150🪙 / lượt</b></div>
 
-        <div class="forge-stage" id="forgeStage">
-            <div class="forge-flash" id="forgeFlash"></div>
-            <div class="forge-hammer" id="forgeHammer">🔨</div>
-            <canvas id="forgeCv" width="220" height="186" style="width:190px;height:164px;position:relative;z-index:2"></canvas>
-        </div>
-
-        <div class="roadmap" id="forgeRoadmap"></div>
-        <div class="cmp-grid" id="forgeCmp"></div>
-        <div class="mile-banner" id="forgeMilestone" style="display:none"></div>
-
-        <div id="forgeRateWrap">
-            <div style="display:flex;justify-content:space-between;font-size:.76rem;font-weight:800">
-                <span>🎯 Tỉ lệ thành công:</span>
-                <span id="forgeRateTxt" style="color:#00ff9d;font-family:'JetBrains Mono',monospace">92%</span>
+        <div class="gacha-stage">
+            <div class="gacha-rays"></div>
+            <div class="gacha-flash" id="gachaFlash"></div>
+            <div class="gacha-chest" id="gachaChest">🎁</div>
+            <div class="gacha-reward" id="gachaReward">
+                <div id="grTag" style="font:700 .7rem 'Chakra Petch',sans-serif;padding:3px 10px;border-radius:99px;background:#ffe500;color:#020617">SIÊU HIẾM</div>
+                <div id="grIco" style="font-size:3.2rem;line-height:1">👑</div>
+                <div id="grTitle" style="font:800 1rem 'Be Vietnam Pro',sans-serif;color:#fff">JACKPOT +450🪙</div>
+                <div id="grSub" style="font-size:.74rem;color:#94a3b8">+100 XP leo Rank!</div>
             </div>
-            <div class="rate-bar"><div class="rate-fill" id="forgeRateFill" style="width:92%"></div></div>
-            <div class="risk-banner" id="forgeRiskTxt">⚠️ Đập thất bại sẽ rớt ngẫu nhiên về 1 cấp thấp hơn!</div>
         </div>
 
-        <button id="doForgeBtn" type="button" style="width:100%;padding:14px;border-radius:14px;border:none;background:linear-gradient(135deg,#ffe500,#ff2d78);color:#020617;font:800 .94rem 'Chakra Petch',sans-serif;cursor:pointer;letter-spacing:1px">🔨 ĐẬP LÊN CẤP 2 (80🪙)</button>
-        <div class="msg" id="forgeMsg" style="text-align:center;min-height:24px;margin-top:8px"></div>
+        <div style="display:flex;gap:8px;justify-content:center;font-size:.68rem;color:#94a3b8;margin-bottom:12px;flex-wrap:wrap">
+            <span>🔵 Thường: 100–175🪙</span>
+            <span>💎 Hiếm: 240–330🪙</span>
+            <span>🟣 Jackpot: 450🪙</span>
+            <span style="color:#ffe500">👑 Nổ Hũ: Trúng thẳng Skin!</span>
+        </div>
+
+        <button id="gachaSpinBtn" type="button" style="width:100%;padding:13px;border-radius:14px;border:none;background:linear-gradient(135deg,#ffe500,#ff2d78);color:#020617;font:700 .95rem 'Chakra Petch',sans-serif;cursor:pointer;letter-spacing:1px">✨ MỞ HỘP NGAY (150🪙)</button>
+        <div class="msg" id="gachaErr" style="text-align:center"></div>
     </div>
 </div>
 
@@ -424,15 +275,11 @@
 (function(){
     'use strict';
     const $ = id => document.getElementById(id);
-    let curFilter = 'all';
-    let selectedId = null;
-    let previewLv10 = false;
+    let curCat = 'set';
+    let previewPick = null;
     let skillDemoProg = 0;
-    let forging = false;
-
     const cv = $('previewCv'), ctx = cv.getContext('2d');
-    const forgeCv = $('forgeCv'), fCtx = forgeCv.getContext('2d');
-    const thumbCache = new Map();
+    const defaultDemoWeapons = ['🗡️', '📈', '🪄', '⚡'];
 
     let audioCtx = null;
     function sfx(freq, dur, type='triangle', vol=0.08) {
@@ -447,388 +294,283 @@
         } catch(e) {}
     }
 
-    function getAcc() {
-        return window.MWAuth ? MWAuth.get() : { coins: 220, skin: { set: 'doremon' }, ownedSkins: ['set:doremon'], charLevels: { doremon: 1 } };
-    }
-    function getSelItem() {
-        const acc = getAcc();
-        const id = selectedId || (acc.skin && acc.skin.set) || 'doremon';
-        return MWSkins.findSet(id) || MWSkins.SETS[0];
-    }
-    function isOwned(acc, item) {
-        return (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes('set:' + item.id);
-    }
-    function getLv(item) {
-        return (window.MWAuth && MWAuth.getCharLevel) ? MWAuth.getCharLevel(item.id) : 1;
+    $('demoSkillBtn').addEventListener('click', () => { skillDemoProg = 0.01; sfx(640, 0.08, 'triangle', 0.06); });
+
+    function getPreviewSkinObj(acc) {
+        const base = { ...(acc.skin || MWSkins.DEFAULT_SKIN) };
+        if (!previewPick) return base;
+        if (previewPick.cat === 'set') return { ...base, set: previewPick.item.id };
+        return { ...base, set: null, [previewPick.cat]: previewPick.item.id };
     }
 
-    // Fast cached Chibi portrait dataURL for every card in the gallery!
-    function getHeroThumbUrl(id, lv) {
-        const key = id + '|' + lv;
-        if (thumbCache.has(key)) return thumbCache.get(key);
-        const c = document.createElement('canvas');
-        c.width = 112; c.height = 112;
-        const g = c.getContext('2d');
-        MWSkins.drawCharacter(g, 56, 62, 26, { set: id }, { time: 0.4, moving: false, charLv: lv, rankId: 'bronze' });
-        const url = c.toDataURL('image/png');
-        thumbCache.set(key, url);
-        return url;
-    }
-
-    // Tap canvas or demo button to play skill preview
-    const triggerSkillDemo = () => { skillDemoProg = 0.01; sfx(640, 0.08, 'triangle', 0.06); };
-    $('demoSkillBtn').addEventListener('click', triggerSkillDemo);
-    cv.addEventListener('click', triggerSkillDemo);
-
-    $('pvMaxBtn').addEventListener('click', () => {
-        previewLv10 = !previewLv10;
-        $('pvMaxBtn').classList.toggle('on', previewLv10);
-        $('pvMaxBtn').textContent = previewLv10 ? '👑 Đang xem Lv.10' : '👁️ Xem Lv.10';
-        renderAll();
-    });
-
-    function renderLoop() {
+    function renderPreview() {
         const t = performance.now() / 1000;
-        const acc = getAcc();
-        const item = getSelItem();
-        const realLv = getLv(item);
-        const showLv = previewLv10 ? 10 : realLv;
-        const rk = window.MWAuth && MWAuth.getRank ? MWAuth.getRank(acc.rp || 0).id : 'bronze';
-        const pvSkin = { set: item.id, lv: showLv };
-        const sk = MWSkins.getSkinSkill(pvSkin, showLv);
-        const wp = MWSkins.getSkinWeapon(pvSkin, showLv);
-
         ctx.clearRect(0, 0, cv.width, cv.height);
+        const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_SKIN };
+        const rk = window.MWAuth && MWAuth.getRank ? MWAuth.getRank(acc.rp || 0).id : 'bronze';
+        const pvSkin = getPreviewSkinObj(acc);
+        const sk = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(pvSkin) : null;
+        const wp = MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(pvSkin) : null;
         if (sk && skillDemoProg > 0) {
-            MWSkins.drawSkillPreview(ctx, 120, 122, 38, sk, skillDemoProg);
+            MWSkins.drawSkillPreview(ctx, 110, 112, 34, sk, skillDemoProg);
             skillDemoProg += 0.022;
             if (skillDemoProg >= 1) skillDemoProg = 0;
         }
-        if (wp && MWSkins.drawWeaponSkin) {
-            for (let i = 0; i < 2; i++) {
-                const a = t * (1.15 + showLv * 0.06) + i * Math.PI;
-                const wx = 120 + Math.cos(a) * 78, wy = 116 + Math.sin(a) * 46;
-                MWSkins.drawWeaponSkin(ctx, wx, wy, wp, wp.startTier || 1, a + Math.PI / 2, t, i);
-            }
-        }
-        MWSkins.drawCharacter(ctx, 120, 122, 37, pvSkin, { time: t, moving: true, rankId: rk, charLv: showLv });
-
-        if ($('forgeModal').classList.contains('open')) {
-            fCtx.clearRect(0, 0, forgeCv.width, forgeCv.height);
-            MWSkins.drawCharacter(fCtx, 110, 106, 36, { set: item.id }, { time: t, moving: true, rankId: rk, charLv: realLv });
-        }
-        requestAnimationFrame(renderLoop);
+        const orbList = wp ? [wp.ico, wp.ico, '✨', '⚡'] : defaultDemoWeapons;
+        orbList.forEach((ico, i) => {
+            const a = t * 1.15 + i * (Math.PI / 2);
+            const wx = 110 + Math.cos(a) * 64, wy = 106 + Math.sin(a) * 44;
+            ctx.save(); ctx.translate(wx, wy); ctx.rotate(Math.sin(t * 3 + i) * 0.25);
+            ctx.font = (i < 2 && wp) ? '24px sans-serif' : '18px sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(ico, 0, 0);
+            ctx.restore();
+        });
+        MWSkins.drawCharacter(ctx, 110, 112, 32, pvSkin, { time: t, moving: true, rankId: rk });
+        requestAnimationFrame(renderPreview);
     }
 
-    function applyActionButton(btn, owned, equipped, isGiftOnly, item, compact) {
+    function updatePreviewCard(acc) {
+        const pvSkin = getPreviewSkinObj(acc);
+        const activeSkill = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(pvSkin) : null;
+        const activeWeapon = MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(pvSkin) : null;
+
+        if (previewPick) {
+            $('charTitle').textContent = `${previewPick.item.ico || '🎭'} ${previewPick.item.name}`;
+        } else {
+            $('charTitle').textContent = acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn';
+        }
+        $('charWeaponTxt').textContent = activeWeapon ? `🗡️ Vũ khí riêng: ${activeWeapon.ico} ${activeWeapon.name}` : '';
+        if (activeSkill) {
+            $('charSkillTxt').innerHTML = `<span style="color:#ffe500;font-weight:700">${activeSkill.name}</span> — ${activeSkill.desc}`;
+            $('demoSkillBtn').style.display = 'inline-block';
+        } else {
+            $('charSkillTxt').textContent = 'Chạm nhân vật bên dưới để xem trước tạo hình & hiệu ứng chiêu!';
+            $('demoSkillBtn').style.display = 'none';
+        }
+
+        const btn = $('buyEquipBtn');
+        if (!previewPick) { btn.style.display = 'none'; return; }
+        const { cat, item } = previewPick;
+        const key = `${cat}:${item.id}`;
+        const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
+        const equipped = (cat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[cat] || 'none') === item.id));
+        const isGiftOnly = !!item.exclusive && !owned;
+
+        btn.style.display = 'inline-block';
         if (equipped) {
-            btn.textContent = compact ? '✓ Dùng' : '✓ ĐANG DÙNG';
-            btn.style.background = 'rgba(0,255,157,0.2)'; btn.style.color = '#00ff9d'; btn.disabled = true;
+            btn.textContent = '✓ ĐANG MẶC';
+            btn.style.background = 'rgba(0,255,157,0.18)'; btn.style.color = '#00ff9d'; btn.disabled = true;
         } else if (owned) {
-            btn.textContent = compact ? '✅ Chọn' : '✅ TRANG BỊ';
+            btn.textContent = '✅ TRANG BỊ';
             btn.style.background = 'linear-gradient(135deg,#00f2ff,#00ff9d)'; btn.style.color = '#020617'; btn.disabled = false;
         } else if (isGiftOnly) {
-            btn.textContent = '🎁 Code';
+            btn.textContent = '🎁 QUA GIFTCODE';
             btn.style.background = 'rgba(191,95,255,0.22)'; btn.style.color = '#e9d5ff'; btn.disabled = true;
         } else {
-            btn.textContent = compact ? `🛒 ${item.price}🪙` : `🛒 MUA (${item.price}🪙)`;
+            btn.textContent = `🛒 MUA (🪙${item.price})`;
             btn.style.background = 'linear-gradient(135deg,#ffe500,#f59e0b)'; btn.style.color = '#020617'; btn.disabled = false;
         }
     }
 
-    function renderShowcase(acc) {
-        const item = getSelItem();
-        const owned = isOwned(acc, item);
-        const equipped = (acc.skin && acc.skin.set) === item.id;
-        const realLv = getLv(item);
-        const showLv = previewLv10 ? 10 : realLv;
-        const st = MWSkins.getCharLevelStats(showLv);
-        const wp = MWSkins.getSkinWeapon({ set: item.id }, showLv);
-        const sk = MWSkins.getSkinSkill({ set: item.id }, showLv);
+    $('buyEquipBtn').addEventListener('click', () => {
+        if (!previewPick) return;
+        const { cat, item } = previewPick;
+        const msg = $('shopMsg');
+        const r = MWAuth.buyOrEquipSkin(cat, item.id, item.price || 0);
+        msg.className = 'msg ' + (r.ok ? 'ok' : 'err');
+        msg.textContent = r.ok ? `✅ Đã sở hữu & trang bị ${item.name}!` : ('❌ ' + r.error);
+        if (r.ok) { skillDemoProg = 0.01; sfx(880, 0.1, 'triangle', 0.08); }
+        renderWardrobe();
+    });
 
-        $('charLvPill').textContent = previewLv10 ? `👁️ THỬ Lv.10 (${st.tierLabel})` : `Lv.${realLv}/10 · ${st.tierLabel}`;
-        $('charLvPill').style.borderColor = st.tierColor;
-        $('charLvPill').style.color = st.tierColor;
-        $('charTitle').textContent = `${item.ico || '🎭'} ${item.name}`;
-        $('charWeaponTxt').textContent = wp ? `🗡️ ${wp.ico} ${wp.name} (Khởi đầu Bậc ${wp.startTier})` : '';
-        $('charStatPills').innerHTML = `
-            <span class="sp" style="color:#ff6b9a">⚔️ Dame ${wp ? wp.dmg : 20}</span>
-            <span class="sp" style="color:#00f2ff">⚡ Hồi ${wp ? wp.cd : 0.8}s</span>
-            <span class="sp" style="color:#00ff9d">❤️ +${st.hpBonus} HP</span>
-        `;
-        $('charSkillTxt').innerHTML = sk ? `<b style="color:#ffe500">${sk.name}</b> — ${sk.desc}` : (item.desc || '');
-
-        const isGiftOnly = !!item.exclusive && !owned;
-        applyActionButton($('buyEquipBtn'), owned, equipped, isGiftOnly, item, false);
-        applyActionButton($('dockEquipBtn'), owned, equipped, isGiftOnly, item, true);
-
-        const fgBtn = $('openForgeBtn');
-        const dkFg = $('dockForgeBtn');
-        if (!owned) {
-            fgBtn.disabled = true; fgBtn.textContent = '🔒 MỞ ĐỂ ĐẬP';
-            dkFg.disabled = true; dkFg.textContent = '🔒 Đập';
-        } else if (realLv >= 10) {
-            fgBtn.disabled = false; fgBtn.textContent = '👑 MAX LV.10';
-            dkFg.disabled = false; dkFg.textContent = '👑 MAX';
-        } else {
-            const spec = MWSkins.getUpgradeSpec(realLv);
-            fgBtn.disabled = false; fgBtn.textContent = `🔨 ĐẬP LV.${realLv + 1} (${spec.rate}%)`;
-            dkFg.disabled = false; dkFg.textContent = `🔨 Lv.${realLv + 1}`;
-        }
-
-        // Update Mobile Slim Floating Dock
-        $('dockThumb').src = getHeroThumbUrl(item.id, realLv);
-        $('dockName').textContent = `${item.ico || '🎭'} ${item.name}`;
-        $('dockSub').textContent = owned ? `Lv.${realLv}/10 · ${st.tierLabel} ▲` : `Giá: ${item.price}🪙 · Bấm xem ▲`;
-    }
-
-    function renderAll() {
-        const acc = getAcc();
-        $('coinTop').textContent = acc.coins || 0;
-        $('forgeCoins').textContent = acc.coins || 0;
+    function renderWardrobe() {
+        const acc = window.MWAuth ? MWAuth.get() : { coins: 150, skin: MWSkins.DEFAULT_SKIN, ownedSkins: [] };
+        $('coinDisp').textContent = acc.coins || 0;
+        $('coinDispMob').textContent = acc.coins || 0;
+        $('gachaCoins').textContent = acc.coins || 0;
         if (window.MWAuth && MWAuth.getRank && $('rankBadgeTxt')) {
             const rk = MWAuth.getRank(acc.rp || 0);
             $('rankBadgeTxt').innerHTML = `${rk.ico} <b style="color:${rk.col}">${rk.fullName}</b> (${rk.rp} RP)`;
         }
+        updatePreviewCard(acc);
 
-        const allSets = MWSkins.getAllSets();
-        const ownedCnt = allSets.filter(s => isOwned(acc, s)).length;
-        $('ownedCountTxt').textContent = `Đã sở hữu: ${ownedCnt}/${allSets.length}`;
-
-        renderShowcase(acc);
-
-        const selItem = getSelItem();
-        const filtered = allSets.filter(s => {
-            if (curFilter === 'owned') return isOwned(acc, s);
-            if (curFilter === 'anime') return s.group === 'anime';
-            if (curFilter === 'idol') return s.group === 'idol';
-            if (curFilter === 'hero') return s.group === 'hero' || s.group === 'custom';
-            return true;
-        });
-
-        const grid = $('heroGrid');
-        grid.innerHTML = '';
-        filtered.forEach(item => {
-            const owned = isOwned(acc, item);
-            const equipped = (acc.skin && acc.skin.set) === item.id;
-            const lv = getLv(item);
-            const st = MWSkins.getCharLevelStats(lv);
-            const isSel = selItem && selItem.id === item.id;
+        const map = { set: MWSkins.getAllSets(), body: MWSkins.BODIES, hair: MWSkins.HAIRS, shirt: MWSkins.SHIRTS, pants: MWSkins.PANTS };
+        const list = map[curCat] || [];
+        const grid = $('skinGrid'); grid.innerHTML = '';
+        list.forEach(item => {
+            const key = `${curCat}:${item.id}`;
+            const owned = (item.price === 0 && !item.exclusive) || (acc.ownedSkins || []).includes(key);
+            const equipped = (curCat === 'set' ? (acc.skin.set || 'none') === item.id : ((acc.skin.set || 'none') === 'none' && (acc.skin[curCat] || 'none') === item.id));
             const isGiftOnly = !!item.exclusive && !owned;
+            const isSelected = previewPick && previewPick.cat === curCat && previewPick.item.id === item.id;
 
             const el = document.createElement('button');
             el.type = 'button';
-            el.className = 'hero-card' + (equipped ? ' eq' : '') + (isSel ? ' sel' : '') + (owned && lv >= 10 ? ' lv10' : owned && lv >= 8 ? ' lv8' : owned && lv >= 5 ? ' lv5' : '');
-            const badgeHtml = equipped ? '<span class="badge on">✓ Dùng</span>'
+            el.className = 'item' + (equipped ? ' eq' : '') + (item.exclusive ? ' vip' : '');
+            if (isSelected) el.style.boxShadow = '0 0 0 2px #ffe500';
+            const badgeHtml = equipped ? '<span class="badge on">✓ Mặc</span>'
                 : owned ? '<span class="badge own">Đã có</span>'
                 : isGiftOnly ? '<span class="badge gift">🎁 Code</span>'
                 : `<span class="badge buy">🪙${item.price}</span>`;
-            const lvHtml = owned ? `<span class="lv-mini" style="color:${st.tierColor}">Lv.${lv}</span>` : `<span class="lv-mini" style="color:#64748b">Lv.1</span>`;
-            const thumbUrl = getHeroThumbUrl(item.id, owned ? lv : 1);
-            const wpTxt = item.weapon ? `${item.weapon.ico} ${item.weapon.name}` : '✨ Độc quyền';
+            const wpHtml = item.weapon ? `<div style="margin-top:3px;font-size:.67rem;color:#00ff9d;font-weight:700">🗡️ ${item.weapon.ico} ${item.weapon.name}</div>` : '';
+            const skillHtml = item.skill ? `<div style="margin-top:2px;font-size:.67rem;color:#00f2ff;font-weight:700">${item.skill.name}</div>` : '';
             el.innerHTML = `
-                <div class="card-head-row">${lvHtml}${badgeHtml}</div>
-                <img class="hero-thumb" src="${thumbUrl}" alt="${item.name}">
-                <div class="hero-name">${item.name}</div>
-                <div class="hero-wp-mini">${wpTxt}</div>
+                <div class="item-top"><span class="item-name">${item.ico ? item.ico + ' ' : ''}${item.name}</span>${badgeHtml}</div>
+                <div class="item-desc">${item.desc || 'Trang bị phối tự do cho Chibi.'}</div>
+                ${wpHtml}${skillHtml}
             `;
             el.addEventListener('click', () => {
-                selectedId = item.id;
-                previewLv10 = false;
-                $('pvMaxBtn').classList.remove('on');
-                $('pvMaxBtn').textContent = '👁️ Xem Lv.10';
+                previewPick = { cat: curCat, item };
                 if (item.skill) skillDemoProg = 0.01;
                 $('shopMsg').textContent = '';
-                renderAll();
+                renderWardrobe();
             });
             grid.appendChild(el);
         });
     }
 
-    function doEquipOrBuy() {
-        const item = getSelItem();
-        const r = MWAuth.buyOrEquipSkin('set', item.id, item.price || 0);
-        $('shopMsg').className = 'msg ' + (r.ok ? 'ok' : 'err');
-        $('shopMsg').textContent = r.ok ? `✅ Đã trang bị ${item.name}!` : ('❌ ' + r.error);
-        if (r.ok) { skillDemoProg = 0.01; sfx(880, 0.1, 'triangle', 0.08); }
-        renderAll();
-    }
-    $('buyEquipBtn').addEventListener('click', doEquipOrBuy);
-    $('dockEquipBtn').addEventListener('click', doEquipOrBuy);
-
-    // Tap mobile dock hero info -> scroll smoothly back up to full showcase!
-    const scrollToShowcase = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-    $('dockThumb').addEventListener('click', scrollToShowcase);
-    $('dockInfo').addEventListener('click', scrollToShowcase);
-
-    // Show slim mobile bottom dock only when scrolled past top hero showcase!
-    function checkMobDock() {
-        const sec = $('showcaseSection');
-        const dock = $('mobDock');
-        if (!sec || !dock) return;
-        const rect = sec.getBoundingClientRect();
-        dock.classList.toggle('show', rect.bottom < 70);
-    }
-    window.addEventListener('scroll', checkMobDock, { passive: true });
-    window.addEventListener('resize', checkMobDock);
-
-    document.querySelectorAll('.flt-btn').forEach(b => {
+    document.querySelectorAll('.cat-btn').forEach(b => {
         b.addEventListener('click', () => {
-            curFilter = b.dataset.flt;
-            document.querySelectorAll('.flt-btn').forEach(x => x.classList.toggle('on', x === b));
-            renderAll();
+            curCat = b.dataset.cat;
+            document.querySelectorAll('.cat-btn').forEach(x => x.classList.toggle('on', x === b));
+            renderWardrobe();
         });
     });
 
-    // ===== CINEMATIC FORGE MODAL (WITH RANDOM DROP-LEVEL RISK!) =====
-    function renderForgeModal() {
-        const acc = getAcc();
-        const item = getSelItem();
-        const lv = getLv(item);
-        const spec = MWSkins.getUpgradeSpec(lv);
-        const curSt = MWSkins.getCharLevelStats(lv);
-        const curWp = MWSkins.getSkinWeapon({ set: item.id }, lv);
-
-        $('forgeCoins').textContent = acc.coins || 0;
-        $('forgeHeroName').textContent = `${item.ico} ${item.name} (Lv.${lv}/10)`;
-
-        $('forgeRoadmap').innerHTML = Array.from({ length: 10 }, (_, idx) => {
-            const n = idx + 1;
-            const cls = n < lv ? 'done' : (n === lv ? 'cur' : '');
-            const tag = n === 10 ? '👑' : (n === 5 || n === 8 ? '★' : '');
-            return `<div class="rm-dot ${cls}">${tag}${n}</div>`;
-        }).join('');
-
-        if (!spec) {
-            $('forgeCmp').innerHTML = `
-                <div class="cmp-box next" style="grid-column:1/-1;padding:12px">
-                    <b style="color:#ffe500;font-size:.9rem">👑 ĐÃ ĐẠT CẤP 10 TỐI THƯỢNG!</b><br>
-                    ⚔️ Dame Vũ Khí: <b>${curWp.dmg}</b> · ⚡ Hồi: <b>${curWp.cd}s</b> · ❤️ <b>+${curSt.hpBonus} HP</b> · Bậc khởi đầu: <b>Cấp 4 Thần Thoại</b>
-                </div>`;
-            $('forgeMilestone').style.display = 'none';
-            $('forgeRateWrap').style.display = 'none';
-            $('doForgeBtn').disabled = true;
-            $('doForgeBtn').textContent = '👑 NHÂN VẬT ĐÃ MAX CẤP 10';
-            return;
-        }
-
-        const nextSt = MWSkins.getCharLevelStats(spec.to);
-        const nextWp = MWSkins.getSkinWeapon({ set: item.id }, spec.to);
-
-        $('forgeCmp').innerHTML = `
-            <div class="cmp-box">
-                <b style="color:${curSt.tierColor}">HIỆN TẠI · Lv.${lv}</b><br>
-                ⚔️ Dame: <b>${curWp.dmg}</b><br>
-                ⚡ Hồi: <b>${curWp.cd}s</b> · ❤️ +${curSt.hpBonus}
-            </div>
-            <div style="font-size:1.3rem;color:#ffe500">➜</div>
-            <div class="cmp-box next">
-                <b style="color:${nextSt.tierColor}">CẤP KẾ · Lv.${spec.to}</b><br>
-                ⚔️ Dame: <b style="color:#00ff9d">${nextWp.dmg}</b><br>
-                ⚡ Hồi: <b style="color:#00ff9d">${nextWp.cd}s</b> · ❤️ +${nextSt.hpBonus}
-            </div>`;
-
-        if (spec.milestone) {
-            $('forgeMilestone').style.display = 'block';
-            $('forgeMilestone').textContent = spec.milestone;
-        } else {
-            $('forgeMilestone').style.display = 'none';
-        }
-
-        $('forgeRateWrap').style.display = 'block';
-        $('forgeRateTxt').textContent = `${spec.rate}%`;
-        $('forgeRateTxt').style.color = spec.rate >= 60 ? '#00ff9d' : (spec.rate >= 30 ? '#ffe500' : '#ff6b9a');
-        $('forgeRateFill').style.width = `${spec.rate}%`;
-        $('forgeRiskTxt').textContent = lv > 1
-            ? `⚠️ CẢNH BÁO RỦI RO: Đập thất bại sẽ RỚT NGẪU NHIÊN về 1 cấp thấp hơn (từ Lv.1 đến Lv.${lv - 1})!`
-            : `💡 Đang ở Lv.1 nên đập xịt sẽ giữ nguyên Lv.1 (chỉ mất Xu đập).`;
-
-        $('doForgeBtn').disabled = forging || (acc.coins || 0) < spec.cost;
-        $('doForgeBtn').textContent = `🔨 ĐẬP LÊN LV.${spec.to} (${spec.cost}🪙 · ${spec.rate}%)`;
-    }
-
-    function openForgeModal() {
-        $('forgeMsg').textContent = '';
-        renderForgeModal();
-        $('forgeModal').classList.add('open');
-    }
-    $('openForgeBtn').addEventListener('click', openForgeModal);
-    $('dockForgeBtn').addEventListener('click', openForgeModal);
-    $('closeForgeBtn').addEventListener('click', () => { if (!forging) $('forgeModal').classList.remove('open'); });
-    $('forgeModal').addEventListener('click', e => { if (e.target === $('forgeModal') && !forging) $('forgeModal').classList.remove('open'); });
-
-    $('doForgeBtn').addEventListener('click', () => {
-        if (forging || !window.MWAuth) return;
-        const item = getSelItem();
-        const lv = getLv(item);
-        const spec = MWSkins.getUpgradeSpec(lv);
-        if (!spec) return;
-        if ((getAcc().coins || 0) < spec.cost) {
-            $('forgeMsg').className = 'msg err';
-            $('forgeMsg').textContent = `❌ Cần ${spec.cost}🪙 Xu! Chơi thêm các chế độ game hoặc luyện trắc nghiệm để kiếm Xu nhé.`;
-            return;
-        }
-
-        forging = true;
-        $('doForgeBtn').disabled = true;
-        $('doForgeBtn').textContent = '🔨 ĐANG ĐẬP RÈN...';
-        $('forgeMsg').className = 'msg';
-        $('forgeMsg').textContent = '🔥 Đang tụ năng lượng đập cấp...';
-        $('forgeStage').classList.add('shake');
-        $('forgeHammer').classList.add('strike');
-
-        [0, 320, 640].forEach((ms, i) => {
-            setTimeout(() => sfx(260 + i * 95, 0.11, 'sawtooth', 0.08), ms);
-        });
-
-        setTimeout(() => {
-            $('forgeStage').classList.remove('shake');
-            $('forgeHammer').classList.remove('strike');
-            const res = MWAuth.enhanceCharacter(item.id);
-            const fl = $('forgeFlash');
-            if (res.ok && res.success) {
-                fl.className = 'forge-flash ok';
-                sfx(880, 0.14, 'triangle', 0.1);
-                setTimeout(() => sfx(1320, 0.22, 'sine', 0.09), 90);
-                $('forgeMsg').className = 'msg ok';
-                $('forgeMsg').textContent = `🎉 THÀNH CÔNG! ${item.name} lên Cấp ${res.toLv}!` + (res.milestone ? ' ' + res.milestone : '');
-            } else if (res.ok && !res.success) {
-                fl.className = 'forge-flash fail';
-                sfx(190, 0.22, 'sawtooth', 0.1);
-                setTimeout(() => sfx(120, 0.26, 'sawtooth', 0.09), 140);
-                $('forgeMsg').className = 'msg err';
-                $('forgeMsg').textContent = res.dropped
-                    ? `💥 ĐẬP XỊT! ${item.name} đã RỚT NGẪU NHIÊN từ Lv.${res.fromLv} ➜ Lv.${res.toLv}!`
-                    : `💨 Đập xịt rồi! (Tỉ lệ ${res.rate}%) — Giữ nguyên Lv.1.`;
-            } else {
-                $('forgeMsg').className = 'msg err';
-                $('forgeMsg').textContent = '❌ ' + (res.error || 'Không thể đập cấp!');
-            }
-            setTimeout(() => { fl.className = 'forge-flash'; }, 300);
-            forging = false;
-            renderAll();
-            renderForgeModal();
-        }, 980);
-    });
-
-    // ===== GIFTCODE =====
     async function doRedeem(inpEl, msgEl) {
         msgEl.className = 'msg'; msgEl.textContent = '⏳ Đang kiểm tra Giftcode...';
         const r = await MWAuth.redeemCode(inpEl.value);
         msgEl.className = 'msg ' + (r.ok ? 'ok' : 'err');
         msgEl.textContent = r.ok ? r.msg : ('❌ ' + r.error);
-        if (r.ok) { inpEl.value = ''; renderAll(); }
+        if (r.ok) { inpEl.value = ''; renderWardrobe(); }
     }
     $('redeemBtn').addEventListener('click', () => doRedeem($('codeInp'), $('giftMsg')));
     $('redeemBtnMob').addEventListener('click', () => doRedeem($('codeInpMob'), $('giftMsgMob')));
 
-    if (window.MWAuth) {
-        MWAuth.onChange(renderAll);
-        MWAuth.loadCustomSkins().then(renderAll);
+    // ===== CINEMATIC GACHA CHEST MODAL =====
+    const gModal = $('gachaModal');
+    function openGacha() {
+        $('gachaChest').style.display = 'block';
+        $('gachaChest').classList.remove('shaking');
+        $('gachaReward').style.display = 'none';
+        $('gachaErr').textContent = '';
+        renderWardrobe();
+        gModal.classList.add('open');
     }
-    renderAll();
-    checkMobDock();
-    requestAnimationFrame(renderLoop);
+    $('openGachaTopBtn').addEventListener('click', openGacha);
+    $('closeGachaBtn').addEventListener('click', () => gModal.classList.remove('open'));
+    gModal.addEventListener('click', e => { if (e.target === gModal) gModal.classList.remove('open'); });
+    if (location.hash === '#gacha') setTimeout(openGacha, 250);
+
+    function getLiveGachaCfg() {
+        const cfg = (window.MWAuth && MWAuth.getServerConfig) ? MWAuth.getServerConfig() : {};
+        return {
+            price: Math.max(10, Number(cfg.gachaPrice || 150)),
+            skinRate: Math.min(80, Math.max(5, Number(cfg.gachaSkinRate || 14)))
+        };
+    }
+    function refreshGachaBtn() {
+        const g = getLiveGachaCfg();
+        if (!spinning && $('gachaSpinBtn')) {
+            $('gachaSpinBtn').textContent = g.price < 150
+                ? `🔥 FLASH SALE: ${g.price}🪙 (${g.skinRate}% SKIN)`
+                : `🎰 MỞ HỘP NGAY (${g.price}🪙 · ${g.skinRate}% SKIN)`;
+        }
+    }
+    setTimeout(refreshGachaBtn, 700);
+
+    let spinning = false;
+    $('gachaSpinBtn').addEventListener('click', () => {
+        if (spinning || !window.MWAuth) return;
+        const acc = MWAuth.get();
+        const gCfg = getLiveGachaCfg();
+        if ((acc.coins || 0) < gCfg.price) {
+            $('gachaErr').className = 'msg err';
+            $('gachaErr').textContent = `❌ Cần tối thiểu ${gCfg.price}🪙 để mở Hộp May Mắn!`;
+            return;
+        }
+        spinning = true;
+        $('gachaErr').textContent = '';
+        acc.coins -= gCfg.price;
+        renderWardrobe();
+        $('gachaReward').style.display = 'none';
+        $('gachaChest').style.display = 'block';
+        $('gachaChest').classList.add('shaking');
+        $('gachaSpinBtn').disabled = true;
+        $('gachaSpinBtn').textContent = '⏳ ĐANG MỞ RƯƠNG...';
+
+        // Rising drumroll synth!
+        let tick = 0;
+        const drum = setInterval(() => {
+            sfx(260 + tick * 65, 0.06, 'sawtooth', 0.05);
+            tick++;
+            if (tick >= 10) clearInterval(drum);
+        }, 110);
+
+        setTimeout(() => {
+            // BOOM FLASH!
+            $('gachaFlash').classList.add('boom');
+            sfx(980, 0.16, 'triangle', 0.1);
+            setTimeout(() => sfx(1320, 0.22, 'sine', 0.09), 90);
+            setTimeout(() => $('gachaFlash').classList.remove('boom'), 180);
+
+            $('gachaChest').classList.remove('shaking');
+            $('gachaChest').style.display = 'none';
+            $('gachaReward').style.display = 'flex';
+
+            const r = Math.random();
+            const skinProb = gCfg.skinRate / 100;
+            const unowned = MWSkins.SETS.filter(s => !s.exclusive && !(acc.ownedSkins || []).includes('set:' + s.id));
+            if (r < skinProb && unowned.length) {
+                const win = unowned[Math.floor(Math.random() * unowned.length)];
+                acc.ownedSkins.push('set:' + win.id);
+                acc.skin.set = win.id;
+                MWAuth.recordActivity({ icon: '🎰', text: `Nổ hũ Skin ${win.name}`, xp: 80, rp: 20, coins: 0 });
+                $('grTag').textContent = '👑 NỔ HŨ HUYỀN THOẠI'; $('grTag').style.background = '#ffe500'; $('grTag').style.color = '#020617';
+                $('grIco').textContent = win.ico;
+                $('grTitle').textContent = `Mở trúng ${win.name}!`;
+                $('grSub').textContent = 'Đã tự động trang bị +20 RP!';
+                previewPick = { cat: 'set', item: win };
+                skillDemoProg = 0.01;
+            } else if (r < 0.30) {
+                acc.coins += 450;
+                MWAuth.recordActivity({ icon: '🎰', text: 'Jackpot Math Gacha +450 Xu', xp: 90, rp: 25, coins: 0 });
+                $('grTag').textContent = '🟣 JACKPOT x3'; $('grTag').style.background = '#bf5fff'; $('grTag').style.color = '#fff';
+                $('grIco').textContent = '💎';
+                $('grTitle').textContent = '+450 🪙 XU!';
+                $('grSub').textContent = 'Cực phẩm! +90 XP & +25 RP!';
+            } else if (r < 0.62) {
+                const gain = 240 + Math.floor(Math.random() * 90);
+                acc.coins += gain;
+                MWAuth.recordActivity({ icon: '🎰', text: `Hộp May Mắn +${gain} Xu`, xp: 45, rp: 10, coins: 0 });
+                $('grTag').textContent = '💎 HIẾM'; $('grTag').style.background = '#00f2ff'; $('grTag').style.color = '#020617';
+                $('grIco').textContent = '🪙';
+                $('grTitle').textContent = `+${gain} 🪙 XU!`;
+                $('grSub').textContent = 'Lời to! +45 XP & +10 RP!';
+            } else {
+                const gain = 100 + Math.floor(Math.random() * 75);
+                acc.coins += gain;
+                MWAuth.recordActivity({ icon: '🎰', text: `Hộp May Mắn +${gain} Xu`, xp: 30, rp: 5, coins: 0 });
+                $('grTag').textContent = '🔵 THƯỜNG'; $('grTag').style.background = '#38bdf8'; $('grTag').style.color = '#020617';
+                $('grIco').textContent = '🎁';
+                $('grTitle').textContent = `+${gain} 🪙 XU`;
+                $('grSub').textContent = 'Tặng thêm +30 XP & +5 RP!';
+            }
+
+            spinning = false;
+            $('gachaSpinBtn').disabled = false;
+            $('gachaSpinBtn').textContent = '✨ MỞ TIẾP (150🪙)';
+            renderWardrobe();
+        }, 1250);
+    });
+
+    if (window.MWAuth) {
+        MWAuth.onChange(renderWardrobe);
+        MWAuth.loadCustomSkins().then(renderWardrobe);
+    }
+    renderWardrobe();
+    requestAnimationFrame(renderPreview);
 })();
 </script>
 </body>

@@ -196,6 +196,26 @@
                 </div>
             </div>
         </div>
+        <!-- GACHA RATE TUNER & FLASH SALE -->
+        <div style="margin-top:12px;padding:12px;border-radius:16px;background:rgba(191,95,255,0.08);border:1px solid rgba(191,95,255,0.34)">
+            <div style="font:800 0.84rem 'Chakra Petch',sans-serif;color:#e879f9;margin-bottom:8px">🎰 CHỈNH TỶ LỆ GACHA &amp; FLASH SALE HỘP MAY MẮN</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;align-items:end">
+                <div class="field" style="margin:0">
+                    <label>🪙 Giá mở 1 Hộp May Mắn (Mặc định: 150🪙)</label>
+                    <input id="srvGachaPrice" type="number" value="150" min="10" max="500" step="5">
+                </div>
+                <div class="field" style="margin:0">
+                    <label>👑 Tỷ lệ Nổ Hũ Skin: <b id="srvGachaRateLbl" style="color:#ffe500">14%</b></label>
+                    <input id="srvGachaRate" type="range" min="5" max="80" value="14" style="padding:4px 0">
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <button class="btn btn-pink" id="srvGachaFlashBtn" type="button" style="padding:8px 10px;font-size:0.72rem">🔥 Flash Sale 75🪙 · 35%</button>
+                    <button class="btn btn-ghost" id="srvGachaResetBtn" type="button" style="padding:8px 10px;font-size:0.72rem">⚖️ Chuẩn</button>
+                    <button class="btn btn-gold" id="srvGachaSaveBtn" type="button" style="padding:8px 12px;font-size:0.74rem;flex:1">💾 LƯU GACHA</button>
+                </div>
+            </div>
+            <div class="msg" id="srvGachaMsg"></div>
+        </div>
     </section>
 
     <!-- LEFT: GIFTCODE GENERATOR PRO -->
@@ -225,16 +245,25 @@
                 <select id="gcSkin"><option value="">— Không tặng trang phục —</option></select>
             </div>
             <div class="field">
-                <label>⏰ Hạn sử dụng</label>
-                <select id="gcExpHours">
-                    <option value="0">♾️ Vĩnh viễn</option>
-                    <option value="1">⏳ 1 Giờ (FOMO)</option>
-                    <option value="6">⏳ 6 Giờ</option>
-                    <option value="24">📅 24 Giờ (1 ngày)</option>
-                    <option value="72">📅 3 Ngày</option>
-                    <option value="168">📅 7 Ngày</option>
+                <label>⭐ Cấp độ Skin (Vũ khí Độc quyền)</label>
+                <select id="gcSkinTier">
+                    <option value="1">⚪ Bậc 1 · Cơ bản</option>
+                    <option value="2">🔵 Bậc 2 · Lam Tinh</option>
+                    <option value="3">🟣 Bậc 3 · Tử Quang</option>
+                    <option value="4">👑 Bậc 4 · Thần Thoại</option>
                 </select>
             </div>
+        </div>
+        <div class="field">
+            <label>⏰ Hạn sử dụng</label>
+            <select id="gcExpHours">
+                <option value="0">♾️ Vĩnh viễn</option>
+                <option value="1">⏳ 1 Giờ (FOMO)</option>
+                <option value="6">⏳ 6 Giờ</option>
+                <option value="24">📅 24 Giờ (1 ngày)</option>
+                <option value="72">📅 3 Ngày</option>
+                <option value="168">📅 7 Ngày</option>
+            </select>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn btn-gold" id="gcCreateBtn" type="button" style="flex:1">✨ TẠO 1 MÃ</button>
@@ -397,7 +426,18 @@
             <div class="field"><label>🪙 Cộng thêm Xu</label><input id="giftCoins" type="number" value="200" step="50"></div>
             <div class="field"><label>🏅 Cộng thêm RP</label><input id="giftRp" type="number" value="50" step="10"></div>
         </div>
-        <div class="field"><label>🎭 Mở khóa thẳng Skin</label><select id="giftSkin"><option value="">— Không tặng Skin —</option></select></div>
+        <div class="form-grid">
+            <div class="field"><label>🎭 Mở khóa thẳng Skin</label><select id="giftSkin"><option value="">— Không tặng Skin —</option></select></div>
+            <div class="field">
+                <label>⭐ Cấp độ Skin</label>
+                <select id="giftSkinTier">
+                    <option value="1">⚪ Bậc 1</option>
+                    <option value="2">🔵 Bậc 2</option>
+                    <option value="3">🟣 Bậc 3</option>
+                    <option value="4">👑 Bậc 4 (Thần Thoại)</option>
+                </select>
+            </div>
+        </div>
         <div style="display:flex;gap:8px;margin-top:10px">
             <button class="btn btn-gold" id="giftSendBtn" type="button" style="flex:1">✅ GỬI QUÀ NGAY</button>
             <button class="btn btn-ghost" id="giftCloseBtn" type="button">Đóng</button>
@@ -866,6 +906,7 @@
             return;
         }
         const skinId = $('gcSkin').value;
+        const skinTier = Math.max(1, Math.min(4, Number($('gcSkinTier').value || 1)));
         const setObj = skinId ? MWSkins.findSet(skinId) : null;
         const expH = Number($('gcExpHours').value || 0);
         const data = {
@@ -875,6 +916,7 @@
             usedCount: 0,
             skinId: skinId || '',
             skinName: setObj ? setObj.name : '',
+            skinTier: skinId ? skinTier : 1,
             expiresAt: expH > 0 ? Date.now() + expH * 3600000 : 0,
             createdAt: Date.now()
         };
@@ -895,6 +937,7 @@
     // BATCH 5 SINGLE-USE CODES GENERATOR
     $('gcBatchBtn').addEventListener('click', async () => {
         const skinId = $('gcSkin').value;
+        const skinTier = Math.max(1, Math.min(4, Number($('gcSkinTier').value || 1)));
         const setObj = skinId ? MWSkins.findSet(skinId) : null;
         const expH = Number($('gcExpHours').value || 0);
         const coins = Math.max(0, Number($('gcCoins').value) || 0);
@@ -908,6 +951,7 @@
                 await setDoc(doc(db, 'giftcodes', code), {
                     coins, xp, maxUses: 1, usedCount: 0,
                     skinId: skinId || '', skinName: setObj ? setObj.name : '',
+                    skinTier: skinId ? skinTier : 1,
                     expiresAt: expH > 0 ? Date.now() + expH * 3600000 : 0,
                     createdAt: Date.now()
                 });
@@ -937,6 +981,9 @@
             const cfg = snap.exists() ? (snap.data() || {}) : {};
             $('srvBannerTxt').value = cfg.bannerText || '';
             $('srvBannerCol').value = cfg.bannerColor || 'gold';
+            $('srvGachaPrice').value = Number(cfg.gachaPrice || 150);
+            $('srvGachaRate').value = Number(cfg.gachaSkinRate || 14);
+            $('srvGachaRateLbl').textContent = $('srvGachaRate').value + '%';
             const leftMs = Number(cfg.eventX2Until || 0) - Date.now();
             if (leftMs > 0) {
                 const hrs = Math.floor(leftMs / 3600000);
@@ -973,6 +1020,24 @@
                 await refreshServerOps();
             } catch (e) {}
         });
+    });
+
+    $('srvGachaRate').addEventListener('input', () => { $('srvGachaRateLbl').textContent = $('srvGachaRate').value + '%'; });
+    $('srvGachaFlashBtn').addEventListener('click', () => {
+        $('srvGachaPrice').value = 75; $('srvGachaRate').value = 35; $('srvGachaRateLbl').textContent = '35%';
+    });
+    $('srvGachaResetBtn').addEventListener('click', () => {
+        $('srvGachaPrice').value = 150; $('srvGachaRate').value = 14; $('srvGachaRateLbl').textContent = '14%';
+    });
+    $('srvGachaSaveBtn').addEventListener('click', async () => {
+        const gachaPrice = Math.max(10, Math.min(500, Number($('srvGachaPrice').value || 150)));
+        const gachaSkinRate = Math.max(5, Math.min(80, Number($('srvGachaRate').value || 14)));
+        try {
+            const { db, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(db, 'config', 'server'), { gachaPrice, gachaSkinRate, updatedAt: Date.now() }, { merge: true });
+            $('srvGachaMsg').className = 'msg ok';
+            $('srvGachaMsg').textContent = `✅ Đã lưu Gacha: ${gachaPrice}🪙 / lượt · Tỷ lệ Nổ Hũ Skin ${gachaSkinRate}%!`;
+        } catch (e) { $('srvGachaMsg').className = 'msg err'; $('srvGachaMsg').textContent = '❌ ' + e.message; }
     });
 
     // ================== PLAYER MANAGER, KPI ANALYTICS & DIRECT GIFT ==================
@@ -1052,6 +1117,7 @@
         const addCoins = Number($('giftCoins').value || 0);
         const addRp = Number($('giftRp').value || 0);
         const skinId = $('giftSkin').value;
+        const skinTier = Math.max(1, Math.min(4, Number($('giftSkinTier').value || 1)));
         $('giftMsg').className = 'msg'; $('giftMsg').textContent = '⏳ Đang gửi quà...';
         try {
             const { db, doc, getDoc, setDoc } = await MWAuth.getDb();
@@ -1059,14 +1125,19 @@
             const snap = await getDoc(ref);
             const cur = snap.exists() ? (snap.data() || {}) : {};
             const owned = Array.isArray(cur.ownedSkins) ? [...cur.ownedSkins] : [];
-            if (skinId && !owned.includes('set:' + skinId)) owned.push('set:' + skinId);
+            const tiers = (cur.skinTiers && typeof cur.skinTiers === 'object') ? { ...cur.skinTiers } : {};
+            if (skinId) {
+                if (!owned.includes('set:' + skinId)) owned.push('set:' + skinId);
+                tiers[skinId] = Math.max(Number(tiers[skinId] || 1), skinTier);
+            }
             await setDoc(ref, {
                 coins: Math.max(0, Number(cur.coins || 0) + addCoins),
                 rp: Math.max(0, Number(cur.rp || 0) + addRp),
                 ownedSkins: owned,
+                skinTiers: tiers,
                 updatedAt: Date.now()
             }, { merge: true });
-            $('giftMsg').className = 'msg ok'; $('giftMsg').textContent = `✅ Đã gửi quà thành công cho @${giftTarget}!`;
+            $('giftMsg').className = 'msg ok'; $('giftMsg').textContent = `✅ Đã gửi quà thành công cho @${giftTarget}${skinId ? ` (Skin Bậc ${skinTier}⭐)` : ''}!`;
             await refreshPlayers();
         } catch (e) { $('giftMsg').className = 'msg err'; $('giftMsg').textContent = '❌ ' + e.message; }
     });

@@ -743,7 +743,7 @@
                 dashCd: 0, invuln: 0, skillCd: 0, furyT: 0, slowT: 0, hurtT: 5, padCd: 0, inBush: false,
                 inp: { dx: 0, dy: 0 }, botAiT: 0,
                 weapons: [
-                    { id: sig.id, tier: 1, cd: 0, ang: 0, sig: true },
+                    { id: sig.id, tier: (!pl.isBot && pl.slot === mySlot && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(pl.skin?.set) : 1, cd: 0, ang: 0, sig: true },
                     { id: secId, tier: 1, cd: 0, ang: Math.PI, sig: false }
                 ]
             };
