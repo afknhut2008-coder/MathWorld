@@ -6,8 +6,8 @@
     <title>🎨 MathWorld — Tủ Nhân Vật Chibi, Hộp May Mắn &amp; Giftcode</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-    <script src="skins.js"></script>
-    <script src="auth.js"></script>
+    <script src="skins.js?v=20261203"></script>
+    <script src="auth.js?v=20261203"></script>
     <style>
         :root {
             --bg: #040814; --card: rgba(10,16,32,0.92); --border: rgba(0,242,255,0.28);
@@ -213,13 +213,9 @@
         </div>
 
         <div class="cats">
-            <button class="cat-btn on" data-cat="set" type="button">🎁 Cả Bộ</button>
+            <button class="cat-btn on" data-cat="set" type="button">🎁 Nhân Vật</button>
             <button class="cat-btn" data-cat="pet" type="button">🐾 Thú Cưng</button>
             <button class="cat-btn" data-cat="title" type="button">🏅 Danh Hiệu</button>
-            <button class="cat-btn" data-cat="body" type="button">🥔 Da</button>
-            <button class="cat-btn" data-cat="hair" type="button">💇 Tóc</button>
-            <button class="cat-btn" data-cat="shirt" type="button">👕 Áo</button>
-            <button class="cat-btn" data-cat="pants" type="button">👖 Quần</button>
         </div>
 
         <div class="grid" id="skinGrid"></div>
@@ -302,7 +298,9 @@
         const base = { ...(acc.skin || MWSkins.DEFAULT_SKIN) };
         if (!previewPick) return base;
         if (previewPick.cat === 'set') return { ...base, set: previewPick.item.id };
-        return { ...base, set: null, [previewPick.cat]: previewPick.item.id };
+        if (previewPick.cat === 'pet') return { ...base, pet: previewPick.item.id };
+        if (previewPick.cat === 'title') return base;
+        return { ...base, [previewPick.cat]: previewPick.item.id };
     }
 
     function renderPreview() {

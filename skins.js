@@ -204,7 +204,8 @@
             body: s.body || 'potato',
             hair: s.hair || 'none',
             shirt: s.shirt || 'math_tee',
-            pants: s.pants || 'jeans'
+            pants: s.pants || 'jeans',
+            pet: s.pet || 'none'
         };
     }
 
