@@ -335,8 +335,8 @@
     let serverCfg = { bannerOn: false, bannerText: '', bannerColor: 'gold', eventX2Until: 0, gachaPrice: 150, gachaSkinRate: 14 };
     function isX2Active() { return Number(serverCfg.eventX2Until || 0) > Date.now(); }
     function getSkinLevel(skinId) {
-        if (!skinId || skinId === 'none') return 1;
-        return Math.max(1, Math.min(10, Number((user.skinTiers && user.skinTiers[skinId]) || 1)));
+        const id = skinId || 'none';
+        return Math.max(1, Math.min(10, Number((user.skinTiers && user.skinTiers[id]) || 1)));
     }
     function getSkinTier(skinId) {
         const lv = getSkinLevel(skinId);
@@ -356,16 +356,17 @@
         9: { cost: 500, rate: 0.15, canDrop: true,  minDrop: 4, protectCost: 380 }
     };
     function getForgeInfo(skinId) {
-        const lv = getSkinLevel(skinId);
-        if (lv >= 10) return { lv: 10, max: true };
+        const id = skinId || 'none';
+        const lv = getSkinLevel(id);
+        if (lv >= 10) return { level: 10, lv: 10, maxed: true, max: true };
         const r = FORGE_TABLE[lv] || FORGE_TABLE[9];
-        return { lv, max: false, nextLv: lv + 1, cost: r.cost, rate: Math.round(r.rate * 100), canDrop: r.canDrop, minDrop: r.minDrop, protectCost: r.protectCost };
+        return { level: lv, lv, maxed: false, max: false, nextLv: lv + 1, cost: r.cost, rate: Math.round(r.rate * 100), canDrop: r.canDrop, minDrop: r.minDrop, protectCost: r.protectCost };
     }
     function enhanceSkin(skinId, useProtect) {
-        if (!skinId || skinId === 'none') return { ok: false, error: 'Hãy chọn một Nhân vật để đập!' };
-        const key = `set:${skinId}`;
-        if (!(user.ownedSkins || []).includes(key)) return { ok: false, error: 'Bạn chưa sở hữu nhân vật này!' };
-        const lv = getSkinLevel(skinId);
+        const id = skinId || 'none';
+        const key = `set:${id}`;
+        if (id !== 'none' && !(user.ownedSkins || []).includes(key)) return { ok: false, error: 'Bạn chưa sở hữu nhân vật này!' };
+        const lv = getSkinLevel(id);
         if (lv >= 10) return { ok: false, error: 'Nhân vật đã đạt cấp Tối Thượng (+10)!' };
         const rule = FORGE_TABLE[lv] || FORGE_TABLE[9];
         const shieldOn = !!(useProtect && rule.canDrop);
@@ -379,15 +380,15 @@
         let dropped = false;
         if (success) {
             nextLv = lv + 1;
-            user.skinTiers[skinId] = nextLv;
+            user.skinTiers[id] = nextLv;
             if (nextLv === 5 || nextLv === 8 || nextLv === 10) {
-                recordActivity({ icon: '🔨', text: `Đập thành công ${skinId.toUpperCase()} lên +${nextLv}!`, xp: nextLv * 12, coins: 0 });
+                recordActivity({ icon: '🔨', text: `Đập thành công ${id === 'none' ? 'CHIẾN BINH TOÁN' : id.toUpperCase()} lên +${nextLv}!`, xp: nextLv * 12, coins: 0 });
             }
         } else if (rule.canDrop && !shieldOn) {
             // Randomly drop to any level between minDrop and lv - 1!
             const maxD = Math.max(rule.minDrop, lv - 1);
             nextLv = rule.minDrop + Math.floor(Math.random() * (maxD - rule.minDrop + 1));
-            user.skinTiers[skinId] = nextLv;
+            user.skinTiers[id] = nextLv;
             dropped = nextLv < lv;
         }
         saveLocal();
@@ -1475,7 +1476,11 @@
             const b = document.createElement('button');
             b.id = 'mwBgmFloatBtn';
             b.type = 'button';
-            b.style.cssText = 'position:fixed;top:52px;right:10px;z-index:9900;width:34px;height:34px;border-radius:50%;border:1px solid rgba(0,242,255,0.45);background:rgba(6,11,26,0.82);color:#fff;font-size:0.95rem;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.4);transition:transform 0.15s;';
+            const isGamePg = /game(-duel|-online|-royale)?\.html$/i.test(location.pathname || '');
+            const posCss = isGamePg
+                ? (window.innerWidth <= 768 ? 'top:76px;right:10px;' : 'top:60px;right:12px;')
+                : 'bottom:16px;left:16px;';
+            b.style.cssText = `position:fixed;${posCss}z-index:9600;width:38px;height:38px;border-radius:50%;border:1px solid rgba(0,242,255,0.45);background:rgba(6,11,26,0.88);color:#fff;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px);box-shadow:0 4px 14px rgba(0,0,0,0.45);transition:transform 0.15s;`;
             b.addEventListener('click', () => { toggle(); });
             document.body.appendChild(b);
             btns.add(b);

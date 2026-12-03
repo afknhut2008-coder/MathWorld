@@ -7,7 +7,7 @@
     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <script src="skins.js?v=20261203d"></script>
-    <script src="auth.js?v=20261203c"></script>
+    <script src="auth.js?v=20261203e"></script>
     <style>
         :root {
             --bg: #040814; --card: rgba(10,16,32,0.92); --border: rgba(0,242,255,0.28);
@@ -29,8 +29,9 @@
         .top-btns { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
         .top-btns::-webkit-scrollbar { display: none; }
         .pill {
-            padding: 6px 10px; border-radius: 99px; border: 1px solid rgba(0,242,255,0.35);
-            background: rgba(0,242,255,0.08); color: #e2e8f0; font: 700 .74rem 'Be Vietnam Pro', sans-serif;
+            display: inline-flex; align-items: center; justify-content: center; min-height: 36px;
+            padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(0,242,255,0.35);
+            background: rgba(0,242,255,0.08); color: #e2e8f0; font: 700 .75rem 'Be Vietnam Pro', sans-serif;
             text-decoration: none; cursor: pointer; white-space: nowrap; flex-shrink: 0;
         }
         .pill.gold { border-color: rgba(255,229,0,0.6); color: #020617; background: linear-gradient(135deg, #ffe500, #ff8c00); }
@@ -73,11 +74,11 @@
         .msg.ok { color: var(--green); }
         .msg.err { color: #ff6b9a; }
 
-        .cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 12px; }
-        .cat-btn { padding: 9px 4px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #94a3b8; font: 700 .74rem 'Be Vietnam Pro', sans-serif; cursor: pointer; transition: .15s; }
+        .cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+        .cat-btn { min-height: 40px; padding: 9px 6px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #94a3b8; font: 700 .78rem 'Be Vietnam Pro', sans-serif; cursor: pointer; transition: .15s; }
         .cat-btn.on { background: rgba(0,242,255,0.18); border-color: var(--cyan); color: #fff; }
 
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 10px; }
         .item { display: flex; flex-direction: column; justify-content: space-between; gap: 5px; padding: 11px; border-radius: 14px; border: 2px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03); color: #e2e8f0; cursor: pointer; text-align: left; transition: .16s; }
         .item:hover { background: rgba(255,255,255,0.07); transform: translateY(-2px); }
         .item.eq { border-color: var(--green); background: rgba(0,255,157,0.11); }
@@ -95,17 +96,26 @@
 
         /* ===== MOBILE STICKY PREVIEW (NO SCROLLING UP & DOWN!) ===== */
         @media (max-width: 860px) {
+            .topbar { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 10px; }
+            .brand { text-align: center; font-size: .88rem; }
+            .top-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; overflow: visible; }
+            .pill { min-height: 38px; padding: 5px 4px; font-size: .68rem; border-radius: 10px; }
             .wrap { grid-template-columns: 1fr; gap: 10px; padding: 0 10px; margin-top: 10px; }
-            .left-col { position: sticky; top: 50px; z-index: 35; padding: 10px; border-radius: 16px; background: rgba(6,11,26,0.97); backdrop-filter: blur(12px); }
+            .left-col { position: sticky; top: 82px; z-index: 35; padding: 10px; border-radius: 16px; background: rgba(6,11,26,0.97); backdrop-filter: blur(12px); }
             .stage-box { flex-direction: row; align-items: center; text-align: left; gap: 10px; padding: 8px 10px; margin-bottom: 0; }
-            #previewCv { width: 106px; height: 106px; }
+            #previewCv { width: 100px; height: 100px; }
             .stage-meta { flex: 1; min-width: 0; }
             .stage-actions { justify-content: flex-start; margin-top: 6px; gap: 6px; }
+            .stage-actions button { min-height: 38px; padding: 7px 11px !important; }
             .mobile-hide-top { display: none; }
-            .mobile-bottom-extras { display: block !important; margin-top: 12px; }
-            .cats { grid-template-columns: repeat(5, 1fr); gap: 4px; }
-            .cat-btn { font-size: .68rem; padding: 8px 2px; }
+            .mobile-bottom-extras { display: block !important; margin-top: 12px; padding-bottom: 52px; }
+            .cats { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+            .cat-btn { font-size: .74rem; padding: 8px 4px; min-height: 40px; }
             .grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .item { padding: 9px; }
+            .item-name { font-size: .76rem; }
+            .forge-stat { padding: 6px 4px; font-size: .65rem; }
+            .forge-stat b { font-size: .76rem; white-space: nowrap; }
         }
         .mobile-bottom-extras { display: none; }
 
@@ -155,8 +165,9 @@
             margin: 10px 0 12px; padding: 10px; border-radius: 18px;
             background: radial-gradient(circle at 50% 55%, rgba(255,140,0,0.2), rgba(2,6,23,0.92));
             border: 1.5px solid rgba(255,140,0,0.45); overflow: hidden;
+            transition: border-color 0.25s, box-shadow 0.25s;
         }
-        .forge-stage.shaking { animation: chestShake 0.12s ease-in-out infinite; }
+        .forge-stage.shaking { border-color: #ffe500; box-shadow: 0 0 22px rgba(255,160,0,0.38); }
         .forge-stage.win { border-color: #00ff9d; box-shadow: 0 0 28px rgba(0,255,157,0.45); }
         .forge-stage.fail { border-color: #ff2d78; box-shadow: 0 0 28px rgba(255,45,120,0.45); }
         .forge-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
@@ -320,7 +331,7 @@
     <div class="gacha-box" style="max-width:440px;border-color:#ff8c00">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
             <h2 style="font:700 1.02rem 'Chakra Petch',sans-serif;color:#ffe500">🔨 LÒ RÈN ĐẬP NHÂN VẬT (+1 → +10)</h2>
-            <button id="closeForgeBtn" type="button" style="background:rgba(255,255,255,0.1);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:800">✕</button>
+            <button id="closeForgeBtn" type="button" style="background:rgba(255,255,255,0.12);border:none;color:#fff;width:38px;height:38px;border-radius:50%;cursor:pointer;font-weight:800;font-size:1rem;flex-shrink:0">✕</button>
         </div>
         <div style="font-size:.73rem;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
             <span>Nhân vật: <b id="forgeCharName" style="color:#00f2ff">—</b></span>
@@ -332,8 +343,8 @@
             <canvas id="forgeCv" width="260" height="200" style="width:240px;height:185px;display:block;position:relative;z-index:2"></canvas>
             <div class="lv-ladder" id="forgeLvLadder" style="position:relative;z-index:3"></div>
             <div style="display:flex;align-items:center;gap:8px;margin-top:6px;position:relative;z-index:3">
-                <span id="forgeLvBadge" class="lv-pill lv-low" style="font-size:.82rem;padding:3px 10px">+1</span>
-                <button id="forgePreviewMaxBtn" type="button" style="padding:3px 9px;border-radius:99px;border:1px solid rgba(255,229,0,0.45);background:rgba(255,229,0,0.12);color:#ffe500;font:700 .68rem 'Be Vietnam Pro',sans-serif;cursor:pointer">👀 Xem thử +10</button>
+                <span id="forgeLvBadge" class="lv-pill lv-low" style="font-size:.82rem;padding:5px 11px;white-space:nowrap">+1</span>
+                <button id="forgePreviewMaxBtn" type="button" style="min-height:34px;padding:5px 11px;border-radius:99px;border:1px solid rgba(255,229,0,0.45);background:rgba(255,229,0,0.12);color:#ffe500;font:700 .72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;white-space:nowrap">👀 Xem thử +10</button>
             </div>
             <div id="forgeEvoHint" style="font-size:.69rem;color:#fde68a;margin-top:5px;line-height:1.35;position:relative;z-index:3"></div>
         </div>
@@ -392,7 +403,7 @@
         forgeFx.t0 = performance.now() / 1000;
         forgeFx.banner = bannerTxt || '';
         forgeFx.bannerCol = kind === 'win' ? '#ffe500' : kind === 'protect' ? '#00f2ff' : '#ff2d78';
-        forgeFx.shake = kind === 'drop' ? 12 : 9;
+        forgeFx.shake = kind === 'drop' ? 4.5 : 3.2;
         forgeFx.sparks = [];
         forgeFx.rings = [{ r: 16, maxR: 120, col: forgeFx.bannerCol, alpha: 1 }, { r: 6, maxR: 86, col: '#ffffff', alpha: 0.9 }];
         forgeFx.cracks = [];
@@ -917,9 +928,9 @@
         const acc = MWAuth.get();
         const setObj = MWSkins.getAllSets ? MWSkins.getAllSets().find(x => x.id === forgeSkinId) : null;
         const info = MWAuth.getForgeInfo(forgeSkinId);
-        const lv = info.level;
+        const lv = Number(info.level || info.lv || 1);
         const showLv = forgePreviewMax ? 10 : lv;
-        $('forgeCharName').textContent = setObj ? `${setObj.ico || '🎭'} ${setObj.name}` : forgeSkinId;
+        $('forgeCharName').textContent = setObj ? `${setObj.ico || '🎭'} ${setObj.name}` : (forgeSkinId === 'none' ? '🥔 Chiến Binh Toán' : forgeSkinId);
         $('forgeCoins').textContent = acc.coins || 0;
         const badge = $('forgeLvBadge');
         badge.className = 'lv-pill ' + lvPillClass(showLv);
@@ -1009,7 +1020,7 @@
             setTimeout(() => {
                 sfx(310 + i * 115, 0.11, 'triangle', 0.09);
                 sfx(620 + i * 210, 0.08, 'sine', 0.06);
-                forgeFx.shake = 5 + i * 2;
+                forgeFx.shake = 2.2 + i * 0.8;
             }, ms);
         });
 

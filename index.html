@@ -320,7 +320,31 @@ nav .l-short{display:none}
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#040814">
     <meta name="apple-mobile-web-app-capable" content="yes">
-<style id="mw-hero-center-fix">.hero-section,.hero-header{text-align:center!important;align-items:center!important;justify-content:center!important}.sec-head{overflow:hidden}.sec-head h2,.sec-head p,.hub-actions{position:relative;z-index:2}</style>
+<style id="mw-hero-center-fix">
+.hero-section,.hero-header{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;padding:8px 0 4px!important}
+.hero-badge{margin-bottom:10px!important}
+.hero-sub{margin:0 auto 12px!important;line-height:1.55!important}
+.sec-head{overflow:hidden}.sec-head h2,.sec-head p,.hub-actions{position:relative;z-index:2}
+body nav{background:rgba(5,9,20,0.94)!important;backdrop-filter:blur(14px)!important;-webkit-backdrop-filter:blur(14px)!important}
+body nav::before{opacity:0.35!important}
+nav .nav-menu>li>a,nav .nav-menu .dd-btn{min-height:38px!important;height:38px!important}
+#homeRankCard{margin:0 auto 12px!important;padding:10px 14px!important}
+#homeRankCard a,#homeRankCard button{min-height:38px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;white-space:nowrap!important}
+#homeLbCard{margin:-4px auto 14px!important}
+#homeLbCard span{white-space:nowrap!important;overflow:hidden;text-overflow:ellipsis}
+#homeLbExpandBtn{min-height:36px!important;padding:6px 12px!important;white-space:nowrap!important;flex-shrink:0!important}
+.tool-item{min-height:40px!important;display:flex!important;align-items:center!important}
+.fb-link{min-height:40px!important;padding:8px 16px!important}
+.footer{padding-bottom:84px!important}
+@media(max-width:640px){
+  nav .nav-menu>li>a,nav .nav-menu .dd-btn{min-height:36px!important;height:36px!important;padding:0 10px!important}
+  .ml-logo-main{font-size:clamp(2rem,9vw,2.6rem)!important}
+  .ml-class-tag{margin-top:6px!important;letter-spacing:2.5px!important}
+  .hero-title{font-size:.82rem!important;margin-bottom:6px!important}
+  .hero-sub{font-size:.76rem!important;margin-bottom:10px!important}
+  #homeLbCard span{font-size:.7rem!important}
+}
+</style>
 </head>
 <body>
     <div class="home-orb home-orb-1"></div>
@@ -627,8 +651,8 @@ nav .l-short{display:none}
     </div>
 
     <script src="script.js"></script>
-    <script src="skins.js"></script>
-    <script src="auth.js"></script>
+    <script src="skins.js?v=20261203d"></script>
+    <script src="auth.js?v=20261203e"></script>
     <script>
         if (window.MWAuth) MWAuth.mountNavButton('nav .nav-menu');
         // Render Homepage Rank Showcase Card + Live Chibi Foot-Aura!

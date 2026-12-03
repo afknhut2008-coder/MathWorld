@@ -11,7 +11,7 @@
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <script src="skins.js?v=20261203d"></script>
-    <script src="auth.js?v=20261203c"></script>
+    <script src="auth.js?v=20261203e"></script>
     <script src="math-quiz.js?v=20261130b"></script>
     <script src="mathtato-data.js?v=20261203"></script>
     <style>
@@ -53,19 +53,20 @@
         .bar-row { display: flex; justify-content: space-between; font: 700 0.68rem 'JetBrains Mono', monospace; }
         .bar-bg { width: 120px; height: 9px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; }
         .bar-fill { height: 100%; transition: width 0.1s; }
-        .wave-center { text-align: center; font-family: 'Chakra Petch', monospace; }
-        .wave-lbl { font-size: 0.72rem; color: var(--cyan); font-weight: 800; letter-spacing: 1px; }
-        .wave-tmr { font-size: 1.1rem; font-weight: 900; color: #fff; font-family: 'JetBrains Mono', monospace; line-height: 1.1; }
-        .hud-right { display: flex; align-items: center; gap: 6px; }
+        .wave-center { text-align: center; font-family: 'Chakra Petch', monospace; white-space: nowrap; }
+        .wave-lbl { font-size: 0.72rem; color: var(--cyan); font-weight: 800; letter-spacing: 0.5px; white-space: nowrap; }
+        .wave-tmr { font-size: 1.05rem; font-weight: 900; color: #fff; font-family: 'JetBrains Mono', monospace; line-height: 1.1; }
+        .hud-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
         .gold-pill {
-            padding: 4px 10px; border-radius: 999px;
+            padding: 5px 10px; border-radius: 999px; white-space: nowrap;
             background: rgba(255,229,0,0.12); border: 1px solid rgba(255,229,0,0.4);
-            color: var(--gold); font: 800 0.8rem 'JetBrains Mono', monospace;
+            color: var(--gold); font: 800 0.78rem 'JetBrains Mono', monospace;
         }
         .icon-btn {
-            padding: 5px 9px; border-radius: 10px;
+            min-width: 38px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center;
+            padding: 6px 10px; border-radius: 10px;
             border: 1px solid rgba(0,242,255,0.28); background: rgba(0,242,255,0.08);
-            color: var(--cyan); font: 700 0.7rem 'Chakra Petch', monospace; cursor: pointer;
+            color: var(--cyan); font: 700 0.76rem 'Chakra Petch', monospace; cursor: pointer;
             text-decoration: none;
         }
         .icon-btn:hover { background: rgba(0,242,255,0.2); }
@@ -115,7 +116,8 @@
         /* ===== OVERLAYS (START / LEVELUP / SHOP / MATH / GAMEOVER) ===== */
         .ov {
             position: fixed; inset: 0; z-index: 50;
-            background: rgba(3, 7, 18, 0.88);
+            background: rgba(3, 7, 18, 0.96);
+            backdrop-filter: blur(8px);
             display: none; align-items: center; justify-content: center;
             padding: 12px; overflow-y: auto;
         }
@@ -315,15 +317,14 @@
                     <div id="startSkinWp" style="font-size:0.75rem;color:var(--cyan);margin-top:2px;font-weight:700">🗡️ Vũ khí khởi đầu (1/6): ...</div>
                     <div id="startSkinSkill" style="font-size:0.72rem;color:#cbd5e1;margin-top:2px">✨ Tuyệt chiêu: ...</div>
                 </div>
-                <a class="btn btn-cyan" href="character.html" style="padding:7px 10px;font-size:0.72rem;text-decoration:none;flex-shrink:0">🎨 Đổi</a>
+                <a class="btn btn-cyan" href="character.html" style="min-height:38px;padding:8px 12px;font-size:0.74rem;text-decoration:none;flex-shrink:0">🎨 Đổi &amp; Đập</a>
             </div>
             <div class="char-grid" id="charGrid" style="display:none"></div>
 
-            <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
-                <a class="btn btn-cyan" href="character.html" style="padding:8px 14px;font-size:0.76rem;text-decoration:none">🎨 Nhân Vật &amp; Giftcode</a>
-                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="padding:8px 14px;font-size:0.76rem;color:#00ff9d">👥 Bạn bè</button>
-                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="padding:8px 14px;font-size:0.76rem;color:var(--gold)">🏆 Bảng Xếp Hạng</button>
-                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openModal()" style="padding:8px 14px;font-size:0.76rem">👤 Tài khoản</button>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openFriends()" style="min-height:38px;padding:7px 6px;font-size:0.72rem;color:#00ff9d">👥 Bạn bè</button>
+                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openLeaderboard()" style="min-height:38px;padding:7px 6px;font-size:0.72rem;color:var(--gold)">🏆 Top 10</button>
+                <button class="btn btn-ghost" type="button" onclick="window.MWAuth && MWAuth.openModal()" style="min-height:38px;padding:7px 6px;font-size:0.72rem">👤 Tài khoản</button>
             </div>
 
             <div style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-bottom:10px;background:rgba(255,255,255,0.04);padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,0.08)">

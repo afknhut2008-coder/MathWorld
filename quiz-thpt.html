@@ -10,8 +10,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-    <script src="auth.js?v=20261130b" defer></script>
-    <script src="math-quiz.js?v=20261201"></script>
+    <script src="auth.js?v=20261203e" defer></script>
+    <script src="math-quiz.js?v=20261130b"></script>
     <style>
         :root {
             --bg: #040814;
@@ -218,13 +218,20 @@
         .m-comb-lim { display: inline-flex; flex-direction: column; font-size: 0.65em; line-height: 1.05; margin-left: 1px; }
 
         @media (max-width: 640px) {
-            .wrap { padding: 12px 10px; }
+            .topbar { padding: 8px 10px; gap: 6px; }
+            .topbar-left { gap: 6px; min-width: 0; }
+            .back-btn { min-height: 38px; padding: 6px 10px; font-size: 0.72rem; white-space: nowrap; }
+            .brand { font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            .wallet-pill { min-height: 36px; padding: 4px 9px; font-size: 0.72rem; white-space: nowrap; flex-shrink: 0; }
+            .wrap { padding: 12px 10px 76px; }
             .topic-grid { grid-template-columns: 1fr; gap: 10px; }
             .opts-grid { grid-template-columns: 1fr; gap: 8px; }
-            .opt-btn { padding: 12px; font-size: 0.88rem; }
+            .opt-btn { min-height: 46px; padding: 12px; font-size: 0.88rem; }
+            .opt-key { display: none !important; }
+            .btn-sec, .btn-main { min-height: 40px; }
             .q-box { padding: 14px 12px; }
             .hero { padding: 14px 12px; }
-            .mock-cta { width: 100%; font-size: 0.84rem; }
+            .mock-cta { width: 100%; min-height: 46px; font-size: 0.82rem; }
         }
     </style>
 </head>
@@ -410,7 +417,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const b = document.createElement('button');
             b.type = 'button';
             b.className = 'opt-btn';
-            b.innerHTML = `<span class="opt-lbl">${LBLS[i]}</span><span>${fmtMath(txt)}</span><span style="margin-left:auto;font:700 0.65rem 'JetBrains Mono',monospace;color:#64748b">[${i + 1}]</span>`;
+            b.innerHTML = `<span class="opt-lbl">${LBLS[i]}</span><span>${fmtMath(txt)}</span>`;
             b.addEventListener('click', () => choose(i));
             grid.appendChild(b);
         });
@@ -498,20 +505,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     $('retryBtn').addEventListener('click', () => startQuiz(mode.topic, mode.total, mode.name, mode.isMock));
     $('startMockBtn').addEventListener('click', () => startQuiz('mixed', 20, '🏆 Đề Tổng Hợp THPT', true));
-
-    // Keyboard shortcuts on PC: 1-4 to pick A-D, Enter/Space for Next Question
-    window.addEventListener('keydown', e => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-        if ($('quizView').style.display !== 'block') return;
-        const num = ['1', '2', '3', '4'].includes(e.key) ? Number(e.key) : (e.code && e.code.startsWith('Numpad') ? Number(e.code.slice(6)) : 0);
-        if (num >= 1 && num <= 4 && !answered) {
-            e.preventDefault();
-            choose(num - 1);
-        } else if ((e.key === 'Enter' || e.code === 'Space') && answered && $('nextBtn').style.display !== 'none') {
-            e.preventDefault();
-            $('nextBtn').click();
-        }
-    });
 
     renderTopics();
 
