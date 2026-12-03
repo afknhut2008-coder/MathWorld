@@ -963,6 +963,331 @@
         }
     }
 
+    // ============ CHARACTER ENHANCEMENT +1 -> +10 VISUAL EVOLUTION (60FPS, 0 shadowBlur) ============
+    function drawMiniCrown(ctx, y, r, primary, gemCol, mythic, t) {
+        const cw = r * (mythic ? 0.56 : 0.44);
+        const ch = r * (mythic ? 0.36 : 0.28);
+        const bob = Math.sin(t * 5) * r * 0.04;
+        ctx.save();
+        ctx.translate(0, y + bob);
+        if (mythic) {
+            ctx.fillStyle = primary; ctx.globalAlpha = 0.28 + Math.sin(t * 7) * 0.1;
+            ctx.beginPath(); ctx.ellipse(0, -ch * 0.35, cw * 1.45, ch * 1.15, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+        }
+        ctx.fillStyle = primary;
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = Math.max(1.2, r * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(-cw, 0);
+        ctx.lineTo(-cw * 1.12, -ch * 0.85);
+        ctx.lineTo(-cw * 0.48, -ch * 0.42);
+        ctx.lineTo(0, -ch * 1.18);
+        ctx.lineTo(cw * 0.48, -ch * 0.42);
+        ctx.lineTo(cw * 1.12, -ch * 0.85);
+        ctx.lineTo(cw, 0);
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Crown gem
+        ctx.fillStyle = gemCol;
+        ctx.beginPath(); ctx.arc(0, -ch * 0.35, Math.max(1.8, r * 0.095), 0, Math.PI * 2); ctx.fill();
+        if (mythic) {
+            // Floating diamond star above crown
+            const fy = -ch * 1.55 + Math.sin(t * 8) * r * 0.05;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(0, fy - r * 0.14); ctx.lineTo(r * 0.09, fy);
+            ctx.lineTo(0, fy + r * 0.14); ctx.lineTo(-r * 0.09, fy);
+            ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawEnhancementBack(ctx, r, setId, lv, t, accentCol) {
+        if (!lv || lv < 2) return;
+        const id = setId || 'none';
+        const flap = Math.sin(t * 7.5) * 0.18;
+        const pulse = 1 + Math.sin(t * 5.2) * 0.06;
+        ctx.save();
+
+        // 1) +2..+10 Signature Aura Ring (Unique per character)
+        if (id === 'j97') {
+            // Golden Firefly Stage Ring
+            ctx.strokeStyle = lv >= 10 ? '#fffbeb' : '#ffe500';
+            ctx.globalAlpha = lv >= 8 ? 0.55 : 0.32;
+            ctx.lineWidth = Math.max(1.5, r * (lv >= 8 ? 0.1 : 0.065));
+            ctx.beginPath(); ctx.arc(0, 0, r * (1.28 + (lv >= 8 ? 0.14 : 0)) * pulse, 0, Math.PI * 2); ctx.stroke();
+            if (lv >= 8) {
+                // Rotating golden star stage halo behind J97
+                ctx.save(); ctx.rotate(t * 1.2);
+                ctx.strokeStyle = '#fbbf24'; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(1.3, r * 0.06);
+                ctx.beginPath();
+                for (let i = 0; i < 10; i++) {
+                    const a = i * Math.PI / 5;
+                    const rr = (i % 2 === 0 ? 1.55 : 1.22) * r;
+                    if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                }
+                ctx.closePath(); ctx.stroke();
+                ctx.restore();
+            }
+            if (lv >= 6) {
+                // Golden Firefly Wings!
+                const wScale = lv >= 10 ? 1.22 : 1.0;
+                for (let side of [-1, 1]) {
+                    ctx.save(); ctx.translate(side * r * 0.35, -r * 0.05); ctx.rotate(side * (0.35 - flap));
+                    ctx.fillStyle = 'rgba(255,229,0,0.45)';
+                    ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1.2, r * 0.06);
+                    ctx.beginPath(); ctx.ellipse(side * r * 0.85 * wScale, -r * 0.18, r * 0.78 * wScale, r * 0.34 * wScale, side * -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.fillStyle = 'rgba(254,249,195,0.55)';
+                    ctx.beginPath(); ctx.ellipse(side * r * 0.65 * wScale, r * 0.22, r * 0.56 * wScale, r * 0.24 * wScale, side * 0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        } else if (id === 'sontung') {
+            // Pink-Gold Sky Spotlight & Flowing Star Cape & Crystal Wings
+            ctx.fillStyle = 'rgba(255,45,120,0.18)';
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.38 * pulse, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ff2d78'; ctx.globalAlpha = lv >= 8 ? 0.6 : 0.36;
+            ctx.lineWidth = Math.max(1.5, r * 0.08);
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.32 * pulse, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+            if (lv >= 6) {
+                // Flowing Crimson-Pink Superstar Cape
+                const sway = Math.sin(t * 6) * r * 0.14;
+                ctx.fillStyle = lv >= 10 ? '#be123c' : '#e11d48';
+                ctx.strokeStyle = '#fbcfe8'; ctx.lineWidth = Math.max(1.2, r * 0.06);
+                ctx.beginPath();
+                ctx.moveTo(-r * 0.58, -r * 0.05);
+                ctx.lineTo(r * 0.58, -r * 0.05);
+                ctx.lineTo(r * 0.92 + sway, r * 1.02);
+                ctx.lineTo(sway * 0.5, r * 0.85);
+                ctx.lineTo(-r * 0.92 + sway, r * 1.02);
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+            if (lv >= 8) {
+                // Crystal Pink Diamond Wings
+                for (let side of [-1, 1]) {
+                    ctx.save(); ctx.translate(side * r * 0.42, -r * 0.12); ctx.rotate(side * (0.28 - flap * 0.8));
+                    ctx.fillStyle = 'rgba(244,114,182,0.52)'; ctx.strokeStyle = '#fdf2f8'; ctx.lineWidth = Math.max(1.2, r * 0.055);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0); ctx.lineTo(side * r * 1.35, -r * 0.55);
+                    ctx.lineTo(side * r * 1.15, r * 0.15); ctx.lineTo(side * r * 0.72, r * 0.32);
+                    ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        } else if (id === 'doremon') {
+            // Cyan Future Wave + 4D Dimensional Portal + Jet Wings
+            ctx.strokeStyle = '#00f2ff'; ctx.globalAlpha = 0.4; ctx.lineWidth = Math.max(1.5, r * 0.075);
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.3 * pulse, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+            if (lv >= 6) {
+                // Futuristic Jet Thruster Wings
+                for (let side of [-1, 1]) {
+                    ctx.save(); ctx.translate(side * r * 0.48, r * 0.05); ctx.rotate(side * (0.18 - flap * 0.5));
+                    ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = Math.max(1.2, r * 0.06);
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r * 0.25); ctx.lineTo(side * r * 1.05, -r * 0.48);
+                    ctx.lineTo(side * r * 0.88, r * 0.25); ctx.lineTo(0, r * 0.22);
+                    ctx.closePath(); ctx.fill(); ctx.stroke();
+                    // Jet exhaust flame
+                    ctx.fillStyle = '#ffe500';
+                    ctx.beginPath(); ctx.arc(side * r * 0.6, r * 0.34 + Math.sin(t * 20) * r * 0.08, r * 0.15, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            }
+            if (lv >= 8) {
+                // 4D Dimensional Time-Space Portal Ring behind Doremon!
+                ctx.save(); ctx.rotate(-t * 2.2);
+                ctx.strokeStyle = '#38bdf8'; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(1.6, r * 0.075);
+                ctx.setLineDash([r * 0.28, r * 0.16]);
+                ctx.beginPath(); ctx.arc(0, -r * 0.08, r * 1.52, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+            }
+        } else if (id === 'pika') {
+            // Electric Yellow-Cyan Lightning Aura & Thunder Wings
+            ctx.strokeStyle = '#facc15'; ctx.globalAlpha = 0.45; ctx.lineWidth = Math.max(1.5, r * 0.08);
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.28 * pulse, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+            if (lv >= 6) {
+                // Neon Zigzag Lightning Wings!
+                for (let side of [-1, 1]) {
+                    ctx.save(); ctx.translate(side * r * 0.35, 0); ctx.rotate(side * -flap * 0.7);
+                    ctx.fillStyle = '#fde047'; ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = Math.max(1.3, r * 0.06);
+                    ctx.beginPath();
+                    ctx.moveTo(0, -r * 0.1);
+                    ctx.lineTo(side * r * 0.95, -r * 0.65);
+                    ctx.lineTo(side * r * 0.72, -r * 0.05);
+                    ctx.lineTo(side * r * 1.25, -r * 0.18);
+                    ctx.lineTo(side * r * 0.55, r * 0.38);
+                    ctx.closePath(); ctx.fill(); ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            if (lv >= 8) {
+                // Super-Saiyan Thunder Ring
+                ctx.strokeStyle = '#00f2ff'; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(1.5, r * 0.065);
+                ctx.beginPath();
+                for (let i = 0; i <= 16; i++) {
+                    const a = (i / 16) * Math.PI * 2 + t * 2.6;
+                    const rr = r * (i % 2 === 0 ? 1.56 : 1.32);
+                    if (i === 0) ctx.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                    else ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
+                }
+                ctx.stroke();
+            }
+        } else if (id === 'ninja') {
+            // Purple Shadow Mist + Crossed Twin Katanas + Jutsu Seal Ring
+            ctx.fillStyle = 'rgba(139,92,246,0.22)';
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.35 * pulse, 0, Math.PI * 2); ctx.fill();
+            if (lv >= 6) {
+                // Crossed Twin Glowing Katanas on back!
+                for (let side of [-1, 1]) {
+                    ctx.save(); ctx.rotate(side * 0.68);
+                    ctx.fillStyle = lv >= 10 ? '#ff2d78' : '#e2e8f0';
+                    ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = Math.max(1.1, r * 0.05);
+                    ctx.fillRect(-r * 0.09, -r * 1.55, r * 0.18, r * 2.55);
+                    ctx.strokeRect(-r * 0.09, -r * 1.55, r * 0.18, r * 2.55);
+                    ctx.fillStyle = '#ef4444'; ctx.fillRect(-r * 0.22, -r * 1.15, r * 0.44, r * 0.11);
+                    ctx.restore();
+                }
+            }
+            if (lv >= 8) {
+                // Crimson-Purple Jutsu Seal Ring
+                ctx.save(); ctx.rotate(t * 1.8);
+                ctx.strokeStyle = '#c084fc'; ctx.globalAlpha = 0.55; ctx.lineWidth = Math.max(1.5, r * 0.07);
+                ctx.beginPath(); ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2); ctx.stroke();
+                ctx.strokeStyle = '#ef4444';
+                ctx.beginPath();
+                for (let i = 0; i < 6; i++) {
+                    const a = i * Math.PI / 3;
+                    ctx.moveTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35);
+                    ctx.lineTo(Math.cos(a + 2.094) * r * 1.35, Math.sin(a + 2.094) * r * 1.35);
+                }
+                ctx.stroke();
+                ctx.restore();
+            }
+        } else {
+            // Tailored Signature Evolution for Cyber, Astro, Mage, Minion, TungTung & Custom/AI Skins!
+            const col = accentCol || '#00f2ff';
+            ctx.strokeStyle = col; ctx.globalAlpha = lv >= 8 ? 0.55 : 0.34;
+            ctx.lineWidth = Math.max(1.5, r * 0.075);
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.3 * pulse, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+            if (lv >= 6) {
+                // Radiant Energy Wings matched to skin accent!
+                const wScale = lv >= 10 ? 1.2 : 1.0;
+                for (let side of [-1, 1]) {
+                    ctx.save(); ctx.translate(side * r * 0.38, -r * 0.05); ctx.rotate(side * (0.3 - flap));
+                    ctx.fillStyle = col; ctx.globalAlpha = 0.45;
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0); ctx.lineTo(side * r * 1.25 * wScale, -r * 0.52 * wScale);
+                    ctx.lineTo(side * r * 0.95 * wScale, r * 0.25 * wScale);
+                    ctx.closePath(); ctx.fill();
+                    ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1.1, r * 0.05);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+            if (lv >= 8) {
+                ctx.save(); ctx.rotate(-t * 1.6);
+                ctx.strokeStyle = '#ffe500'; ctx.globalAlpha = 0.5; ctx.lineWidth = Math.max(1.4, r * 0.065);
+                ctx.setLineDash([r * 0.24, r * 0.14]);
+                ctx.beginPath(); ctx.arc(0, 0, r * 1.5, 0, Math.PI * 2); ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.restore();
+            }
+        }
+
+        // +10 MYTHIC DUAL COUNTER-ROTATING HALO RING (Universal +10 Prestige!)
+        if (lv >= 10) {
+            ctx.save(); ctx.rotate(t * 2.4);
+            ctx.strokeStyle = '#ffe500'; ctx.globalAlpha = 0.72; ctx.lineWidth = Math.max(1.8, r * 0.08);
+            ctx.setLineDash([r * 0.42, r * 0.22]);
+            ctx.beginPath(); ctx.arc(0, 0, r * 1.68, 0, Math.PI * 2); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.restore();
+        }
+        ctx.restore();
+    }
+
+    function drawEnhancementFront(ctx, r, setId, lv, t, accentCol) {
+        if (!lv || lv < 4) return;
+        const id = setId || 'none';
+        ctx.save();
+
+        // 1) +4..+10 Orbiting Signature Elements (Unique per character!)
+        const orbCount = lv >= 10 ? 6 : (lv >= 7 ? 4 : 3);
+        const orbRad = r * (lv >= 10 ? 1.52 : 1.34);
+        for (let i = 0; i < orbCount; i++) {
+            const a = t * (id === 'pika' ? 4.2 : 2.6) + (i * Math.PI * 2 / orbCount);
+            const ox = Math.cos(a) * orbRad;
+            const oy = Math.sin(a) * orbRad * 0.65;
+            if (id === 'j97') {
+                // Golden Glowing Fireflies!
+                ctx.fillStyle = 'rgba(255,229,0,0.35)';
+                ctx.beginPath(); ctx.arc(ox, oy, r * 0.17, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fffbeb';
+                ctx.beginPath(); ctx.arc(ox, oy, r * 0.085, 0, Math.PI * 2); ctx.fill();
+            } else if (id === 'sontung') {
+                // Orbiting Pink-Gold Shooting Stars!
+                ctx.fillStyle = i % 2 === 0 ? '#ff2d78' : '#ffe500';
+                ctx.save(); ctx.translate(ox, oy); ctx.rotate(t * 5 + i);
+                ctx.beginPath();
+                ctx.moveTo(0, -r * 0.14); ctx.lineTo(r * 0.05, -r * 0.05); ctx.lineTo(r * 0.14, 0);
+                ctx.lineTo(r * 0.05, r * 0.05); ctx.lineTo(0, r * 0.14); ctx.lineTo(-r * 0.05, r * 0.05);
+                ctx.lineTo(-r * 0.14, 0); ctx.lineTo(-r * 0.05, -r * 0.05); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            } else if (id === 'doremon') {
+                // Orbiting Mini 4D Tech Rings / Bells
+                ctx.fillStyle = i % 2 === 0 ? '#00f2ff' : '#ffe500';
+                ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(1, r * 0.04);
+                ctx.beginPath(); ctx.arc(ox, oy, r * 0.11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            } else if (id === 'pika') {
+                // Orbiting Electric Lightning Sparks
+                ctx.strokeStyle = i % 2 === 0 ? '#ffe500' : '#00f2ff';
+                ctx.lineWidth = Math.max(1.4, r * 0.065);
+                ctx.beginPath();
+                ctx.moveTo(ox - r * 0.08, oy - r * 0.12); ctx.lineTo(ox + r * 0.05, oy);
+                ctx.lineTo(ox - r * 0.04, oy + r * 0.04); ctx.lineTo(ox + r * 0.09, oy + r * 0.14);
+                ctx.stroke();
+            } else if (id === 'ninja') {
+                // Spinning Shurikens!
+                ctx.save(); ctx.translate(ox, oy); ctx.rotate(t * 10 + i);
+                ctx.fillStyle = lv >= 10 ? '#ff2d78' : '#e2e8f0';
+                ctx.strokeStyle = '#1e1b4b'; ctx.lineWidth = Math.max(1, r * 0.04);
+                ctx.beginPath();
+                for (let k = 0; k < 8; k++) {
+                    const sa = k * Math.PI / 4;
+                    const sr = k % 2 === 0 ? r * 0.16 : r * 0.055;
+                    if (k === 0) ctx.moveTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+                    else ctx.lineTo(Math.cos(sa) * sr, Math.sin(sa) * sr);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                ctx.restore();
+            } else {
+                // Radiant Energy Orbs matched to skin accent
+                ctx.fillStyle = i % 2 === 0 ? (accentCol || '#00f2ff') : '#ffe500';
+                ctx.beginPath(); ctx.arc(ox, oy, r * 0.11, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+
+        // 2) +8..+10 Character-Specific Crown / Mythic Crest on Head!
+        if (lv >= 8) {
+            const mythic = lv >= 10;
+            const crownY = -r * 1.18;
+            if (id === 'j97') drawMiniCrown(ctx, crownY, r, '#ffe500', '#ff2d78', mythic, t);
+            else if (id === 'sontung') drawMiniCrown(ctx, crownY, r, '#ff2d78', '#ffe500', mythic, t);
+            else if (id === 'doremon') drawMiniCrown(ctx, crownY, r, '#00f2ff', '#ffe500', mythic, t);
+            else if (id === 'pika') drawMiniCrown(ctx, crownY, r, '#facc15', '#00f2ff', mythic, t);
+            else if (id === 'ninja') drawMiniCrown(ctx, crownY, r, '#c084fc', '#ef4444', mythic, t);
+            else drawMiniCrown(ctx, crownY, r, '#ffe500', accentCol || '#00f2ff', mythic, t);
+        }
+        ctx.restore();
+    }
+
     // ============ MAIN DRAW ENTRY ============
     function drawCharacter(ctx, x, y, r, skinObj, opts) {
         opts = opts || {};
@@ -973,6 +1298,8 @@
         const walk = moving ? Math.sin(t * 15) * (r * 0.24) : 0;
         const wave = Math.sin(t * (moving ? 14 : 4)) * (r * 0.16);
         const setObj = s.set ? findSet(s.set) : null;
+        const enhLv = Math.max(1, Math.min(10, Number(opts.level || s.level || 1) || 1));
+        const enhAccent = (setObj && (setObj.aura || setObj.accentCol)) || '#00f2ff';
 
         ctx.save();
         ctx.translate(x, y);
@@ -1031,6 +1358,11 @@
 
         if (opts.flash) {
             ctx.globalAlpha = 0.65;
+        }
+
+        // Back layer of +1..+10 Character Visual Evolution (Wings, Capes, Portals, Swords, Halo Rings)
+        if (enhLv >= 2) {
+            drawEnhancementBack(ctx, r, s.set, enhLv, t, enhAccent);
         }
 
         // Dispatch to Dedicated Iconic Character or Photo-Sprite or Built-in Chibi PNG Sprite
@@ -1109,6 +1441,11 @@
                 pantsCol: pa.col, hair: s.hair, hairCol: '#1e1b4b',
                 badge: sh.badge, cheek: b.cheek
             });
+        }
+
+        // Front layer of +1..+10 Character Visual Evolution (Orbiting Signature Particles & Crowns)
+        if (enhLv >= 4) {
+            drawEnhancementFront(ctx, r, s.set, enhLv, t, enhAccent);
         }
 
         if (s.pet && s.pet !== 'none') {

@@ -12,9 +12,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="mathtato-data.js"></script>
-    <script src="skins.js"></script>
+    <script src="skins.js?v=20261203c"></script>
     <script src="math-quiz.js?v=20261130b"></script>
-    <script src="auth.js"></script>
+    <script src="auth.js?v=20261203c"></script>
     <style>
         :root {
             --bg: #040814;
@@ -431,14 +431,15 @@
         const skl = getSkillForSkin(sk);
         if (window.MWAuth && MWAuth.get().name && !$('nameInp').value) $('nameInp').value = MWAuth.get().name;
         const setObj = (window.MWSkins && MWSkins.SETS) ? MWSkins.SETS.find(s => s.id === sk.set) : null;
-        $('skinPrevName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🧮 Chiến Binh Toán'}`;
+        const enhLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(sk.set || 'none') : 1;
+        $('skinPrevName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🧮 Chiến Binh Toán'}${enhLv > 1 ? ' (+' + enhLv + ')' : ''}`;
         $('skinPrevWp').textContent = `Vũ khí độc quyền: ${wp.ico || '⚔️'} ${wp.name} (${wp.kind === 'firefly' ? 'Bắn đàn đom đóm truy đuổi!' : wp.desc || 'Tự động tấn công'})`;
         $('skinPrevSkill').textContent = `Chiêu riêng (E): ${skl.name} — ${skl.desc}`;
         const cv = $('skinPrevCv');
         if (cv && window.MWSkins && MWSkins.drawCharacter) {
             const c = cv.getContext('2d');
             c.clearRect(0, 0, cv.width, cv.height);
-            MWSkins.drawCharacter(c, 48, 52, 24, sk, performance.now() / 1000, true, 0);
+            MWSkins.drawCharacter(c, 48, 52, 24, sk, { time: performance.now() / 1000, moving: true, level: enhLv });
         }
     }
     setTimeout(renderLobbySkin, 120);
@@ -735,11 +736,13 @@
             const sp = SPAWN_PTS[pl.slot % SPAWN_PTS.length];
             const sig = getSigWeaponForSkin(pl.skin);
             const secId = SECONDARY_POOL[ri(0, SECONDARY_POOL.length - 1)];
+            const skinLv = (!pl.isBot && pl.slot === mySlot && window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(pl.skin?.set) : 1;
+            const bonusHp = (skinLv - 1) * 10;
             return {
-                slot: pl.slot, name: pl.name, color: PLAYER_COLS[pl.slot], skin: pl.skin || { set: 'doremon' },
+                slot: pl.slot, name: pl.name, color: PLAYER_COLS[pl.slot], skin: pl.skin || { set: 'doremon' }, skinLv,
                 isBot: !!pl.isBot, alive: true, elimOrder: 0,
                 x: sp[0], y: sp[1], vx: 0, vy: 0, ang: 0, mv: 0,
-                hp: 420, maxHp: 420, shield: 0, gold: 30, cubes: 0, kills: 0, dmgDealt: 0,
+                hp: 420 + bonusHp, maxHp: 420 + bonusHp, shield: 0, gold: 30, cubes: 0, kills: 0, dmgDealt: 0,
                 dashCd: 0, invuln: 0, skillCd: 0, furyT: 0, slowT: 0, hurtT: 5, padCd: 0, inBush: false,
                 inp: { dx: 0, dy: 0 }, botAiT: 0,
                 weapons: [
@@ -1493,7 +1496,7 @@
             ctx.globalAlpha = (isMe && f.inBush) ? 0.58 : 1;
 
             if (window.MWSkins && MWSkins.drawCharacter) {
-                MWSkins.drawCharacter(ctx, f.x, f.y, 20, f.skin, nowSec, !!f.mv, f.ang);
+                MWSkins.drawCharacter(ctx, f.x, f.y, 20, f.skin, { time: nowSec, moving: !!f.mv, level: f.skinLv || 1 });
             } else {
                 ctx.fillStyle = f.color; ctx.beginPath(); ctx.arc(f.x, f.y, 18, 0, Math.PI * 2); ctx.fill();
             }

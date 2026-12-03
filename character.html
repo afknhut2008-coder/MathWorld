@@ -6,8 +6,8 @@
     <title>🎨 MathWorld — Tủ Nhân Vật Chibi, Hộp May Mắn &amp; Giftcode</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-    <script src="skins.js?v=20261203b"></script>
-    <script src="auth.js?v=20261203"></script>
+    <script src="skins.js?v=20261203c"></script>
+    <script src="auth.js?v=20261203c"></script>
     <style>
         :root {
             --bg: #040814; --card: rgba(10,16,32,0.92); --border: rgba(0,242,255,0.28);
@@ -150,6 +150,29 @@
             animation: popReward 0.35s cubic-bezier(.2,1.3,.4,1);
         }
         @keyframes popReward { from { opacity: 0; transform: scale(0.4); } to { opacity: 1; transform: scale(1); } }
+        .forge-stage {
+            position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            margin: 10px 0 12px; padding: 10px; border-radius: 18px;
+            background: radial-gradient(circle at 50% 55%, rgba(255,140,0,0.2), rgba(2,6,23,0.92));
+            border: 1.5px solid rgba(255,140,0,0.45); overflow: hidden;
+        }
+        .forge-stage.shaking { animation: chestShake 0.12s ease-in-out infinite; }
+        .forge-stage.win { border-color: #00ff9d; box-shadow: 0 0 28px rgba(0,255,157,0.45); }
+        .forge-stage.fail { border-color: #ff2d78; box-shadow: 0 0 28px rgba(255,45,120,0.45); }
+        .forge-stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+        .forge-stat { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 11px; padding: 7px 6px; font-size: .7rem; color: #94a3b8; }
+        .forge-stat b { display: block; font-size: .88rem; color: #fff; font-family: 'JetBrains Mono', monospace; margin-top: 2px; }
+        .forge-protect {
+            display: flex; align-items: center; justify-content: space-between; gap: 8px;
+            padding: 9px 11px; border-radius: 12px; margin-bottom: 10px; text-align: left;
+            background: rgba(0,242,255,0.08); border: 1px solid rgba(0,242,255,0.35); cursor: pointer;
+        }
+        .forge-protect input { width: 18px; height: 18px; accent-color: #00f2ff; cursor: pointer; }
+        .lv-pill { display: inline-block; padding: 1px 6px; border-radius: 99px; font: 800 .66rem 'JetBrains Mono', monospace; margin-left: 4px; }
+        .lv-low { background: rgba(0,242,255,0.18); color: #00f2ff; }
+        .lv-mid { background: rgba(255,140,0,0.22); color: #fb923c; }
+        .lv-high { background: rgba(191,95,255,0.25); color: #e879f9; }
+        .lv-max { background: linear-gradient(135deg,#ffe500,#ff8c00); color: #020617; }
     </style>
 
     <link rel="manifest" href="manifest.json">
@@ -161,6 +184,7 @@
 <header class="topbar">
     <a class="brand" href="index.html#giai-tri">🎨 MATHWORLD <span>NHÂN VẬT</span></a>
     <div class="top-btns">
+        <button class="pill" id="openForgeTopBtn" type="button" style="border-color:rgba(255,140,0,0.65);background:linear-gradient(135deg,rgba(255,140,0,0.25),rgba(255,45,120,0.22));color:#ffe500">🔨 Đập +10</button>
         <button class="pill gacha" id="openGachaTopBtn" type="button">🎰 Hộp May Mắn</button>
         <a class="pill gold" href="game.html">🥔 Chơi Ngay</a>
         <a class="pill" href="index.html#giai-tri">🏠 Trang chủ</a>
@@ -179,6 +203,7 @@
                 <div class="stage-actions">
                     <button id="demoSkillBtn" type="button" style="padding:6px 10px;border-radius:9px;border:1px solid rgba(255,229,0,0.55);background:rgba(255,229,0,0.14);color:#ffe500;font:700 0.72rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">⚡ Xem chiêu</button>
                     <button id="buyEquipBtn" type="button" style="padding:6px 12px;border-radius:9px;border:none;background:linear-gradient(135deg,#00f2ff,#00ff9d);color:#020617;font:800 0.74rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">🛒 MUA NGAY</button>
+                    <button id="openForgeBtn" type="button" style="padding:6px 11px;border-radius:9px;border:1px solid rgba(255,140,0,0.65);background:linear-gradient(135deg,#ff8c00,#ff2d78);color:#fff;font:800 0.73rem 'Be Vietnam Pro',sans-serif;cursor:pointer;display:none">🔨 Đập +1</button>
                 </div>
             </div>
         </div>
@@ -269,6 +294,49 @@
     </div>
 </div>
 
+<!-- ===== CHARACTER ENHANCEMENT FORGE MODAL (+1 -> +10) ===== -->
+<div class="gacha-bg" id="forgeModal">
+    <div class="gacha-box" style="max-width:440px;border-color:#ff8c00">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <h2 style="font:700 1.02rem 'Chakra Petch',sans-serif;color:#ffe500">🔨 LÒ RÈN ĐẬP NHÂN VẬT (+1 → +10)</h2>
+            <button id="closeForgeBtn" type="button" style="background:rgba(255,255,255,0.1);border:none;color:#fff;width:30px;height:30px;border-radius:50%;cursor:pointer;font-weight:800">✕</button>
+        </div>
+        <div style="font-size:.73rem;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+            <span>Nhân vật: <b id="forgeCharName" style="color:#00f2ff">—</b></span>
+            <span>Xu: <b style="color:#ffe500;font-family:'JetBrains Mono',monospace">🪙 <span id="forgeCoins">0</span></b></span>
+        </div>
+
+        <div class="forge-stage" id="forgeStage">
+            <canvas id="forgeCv" width="220" height="175" style="width:205px;height:164px;display:block"></canvas>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+                <span id="forgeLvBadge" class="lv-pill lv-low" style="font-size:.82rem;padding:3px 10px">+1</span>
+                <button id="forgePreviewMaxBtn" type="button" style="padding:3px 9px;border-radius:99px;border:1px solid rgba(255,229,0,0.45);background:rgba(255,229,0,0.12);color:#ffe500;font:700 .68rem 'Be Vietnam Pro',sans-serif;cursor:pointer">👀 Xem thử +10</button>
+            </div>
+            <div id="forgeEvoHint" style="font-size:.69rem;color:#fde68a;margin-top:5px;line-height:1.35"></div>
+        </div>
+
+        <div class="forge-stat-row">
+            <div class="forge-stat">Sức mạnh hiện tại<b id="forgeCurBonus" style="color:#00ff9d">+0% · +0 HP</b></div>
+            <div class="forge-stat">Tỉ lệ thành công<b id="forgeRate" style="color:#ffe500">90%</b></div>
+            <div class="forge-stat">Rủi ro nếu xịt<b id="forgeRisk" style="color:#ff6b9a">An toàn</b></div>
+        </div>
+
+        <label class="forge-protect" id="forgeProtectWrap">
+            <div>
+                <div style="font-size:.76rem;font-weight:800;color:#00f2ff">🛡️ Bùa Bảo Hộ Cấp Độ</div>
+                <div style="font-size:.66rem;color:#94a3b8" id="forgeProtectDesc">Đập xịt sẽ KHÔNG bị rớt cấp!</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+                <span style="font:800 .76rem 'JetBrains Mono',monospace;color:#ffe500" id="forgeProtectCost">+60🪙</span>
+                <input type="checkbox" id="forgeProtectChk">
+            </div>
+        </label>
+
+        <button id="forgeHammerBtn" type="button" style="width:100%;padding:13px;border-radius:14px;border:none;background:linear-gradient(135deg,#ff8c00,#ff2d78);color:#fff;font:800 .94rem 'Chakra Petch',sans-serif;cursor:pointer;letter-spacing:.8px">🔨 ĐẬP LÊN +2 (40🪙)</button>
+        <div class="msg" id="forgeMsg" style="text-align:center;min-height:22px;font-weight:700"></div>
+    </div>
+</div>
+
 <script>
 (function(){
     'use strict';
@@ -277,7 +345,24 @@
     let previewPick = null;
     let skillDemoProg = 0;
     const cv = $('previewCv'), ctx = cv.getContext('2d');
+    const forgeCv = $('forgeCv'), fCtx = forgeCv ? forgeCv.getContext('2d') : null;
     const defaultDemoWeapons = ['🗡️', '📈', '🪄', '⚡'];
+    let forgeSkinId = null, forgePreviewMax = false, forging = false;
+
+    function lvPillClass(lv) { return lv >= 10 ? 'lv-max' : lv >= 7 ? 'lv-high' : lv >= 4 ? 'lv-mid' : 'lv-low'; }
+    function getCharEvoHint(skinId, lv) {
+        const m = {
+            j97:     { 2: 'Vòng ánh sáng sân khấu vàng', 4: 'Đàn Đom Đóm phát sáng bay quanh', 6: 'Đôi Cánh Đom Đóm Vàng rực rỡ', 8: 'Vòng Sao Sân Khấu & Vương Miện J97', 10: '👑 Song Vòng Tối Thượng + 6 Đom Đóm + Vương Miện Đế Vương' },
+            sontung: { 2: 'Hào quang Spotlight hồng Sky', 4: 'Sao băng Hồng-Vàng xoay quanh', 6: 'Áo choàng Siêu Sao Đỏ-Hồng tung bay', 8: 'Cánh Pha Lê Hồng & Vương Miện M-TP', 10: '👑 Song Vòng Siêu Sao + Vương Miện Kim Cương' },
+            doremon: { 2: 'Vòng sóng tương lai Xanh Cyan', 4: 'Chuông & Bảo bối 4D xoay quanh', 6: 'Đôi Cánh Phản Lực Tương Lai', 8: 'Cổng Không Gian 4D & Vương Miện Tech', 10: '👑 Song Vòng 4D Tối Thượng + Vương Miện Tương Lai' },
+            pika:    { 2: 'Hào quang điện áp vàng chói', 4: 'Tia sét cao thế giật quanh người', 6: 'Đôi Cánh Sấm Sét Neon', 8: 'Bão Sấm Super-Saiyan & Vương Miện Sét', 10: '👑 Song Vòng Lôi Thần + Vương Miện Tối Thượng' },
+            ninja:   { 2: 'Sương mù Ám Ảnh tím huyền bí', 4: 'Phi tiêu Shuriken xoay vù vù', 6: 'Song Kiếm Katana chéo sau lưng', 8: 'Vòng Ấn Nhẫn Thuật & Vương Miện Bóng Đêm', 10: '👑 Song Vòng Ám Thần + 6 Shuriken Huyết Nguyệt' }
+        };
+        const map = m[skinId] || { 2: 'Hào quang năng lượng riêng', 4: 'Cầu năng lượng xoay quanh', 6: 'Đôi Cánh Năng Lượng rực rỡ', 8: 'Vòng Ma Trận & Vương Miện Chiến Thần', 10: '👑 Song Vòng Tối Thượng + Vương Miện Đế Vương' };
+        const nextMilestone = [2, 4, 6, 8, 10].find(k => k > lv);
+        if (!nextMilestone) return '✨ ĐÃ ĐẠT TIẾN HÓA TỐI THƯỢNG: ' + map[10];
+        return `✨ Mốc tiến hóa tiếp theo (+${nextMilestone}): ${map[nextMilestone]}`;
+    }
 
     let audioCtx = null;
     function sfx(freq, dur, type='triangle', vol=0.08) {
@@ -326,7 +411,14 @@
             ctx.fillText(ico, 0, 0);
             ctx.restore();
         });
-        MWSkins.drawCharacter(ctx, 110, 112, 32, pvSkin, { time: t, moving: true, rankId: rk });
+        const pvLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(pvSkin.set || 'none') : 1;
+        MWSkins.drawCharacter(ctx, 110, 112, 32, pvSkin, { time: t, moving: true, rankId: rk, level: pvLv });
+        if (fCtx && $('forgeModal').classList.contains('open') && forgeSkinId) {
+            fCtx.clearRect(0, 0, forgeCv.width, forgeCv.height);
+            const curFLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(forgeSkinId) : 1;
+            const drawLv = forgePreviewMax ? 10 : curFLv;
+            MWSkins.drawCharacter(fCtx, 110, 96, 33, { ...acc.skin, set: forgeSkinId, pet: 'none' }, { time: t, moving: true, rankId: rk, level: drawLv });
+        }
         requestAnimationFrame(renderPreview);
     }
 
@@ -350,6 +442,20 @@
         }
 
         const btn = $('buyEquipBtn');
+        const forgeBtn = $('openForgeBtn');
+        const activeSetId = (previewPick && previewPick.cat === 'set') ? previewPick.item.id : (acc.skin && acc.skin.set) || 'none';
+        const activeSetObj = MWSkins.getAllSets ? MWSkins.getAllSets().find(x => x.id === activeSetId) : null;
+        const ownsActiveSet = !activeSetObj || activeSetId === 'none' || (activeSetObj.price === 0 && !activeSetObj.exclusive) || (acc.ownedSkins || []).includes('set:' + activeSetId);
+        if (forgeBtn) {
+            if (ownsActiveSet && (!previewPick || previewPick.cat === 'set')) {
+                const flv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(activeSetId) : 1;
+                forgeBtn.style.display = 'inline-block';
+                forgeBtn.textContent = flv >= 10 ? '👑 +10 MAX' : `🔨 Đập +${flv}→+${flv + 1}`;
+                forgeBtn.dataset.skinId = activeSetId;
+            } else {
+                forgeBtn.style.display = 'none';
+            }
+        }
         if (!previewPick) { btn.style.display = 'none'; return; }
         const { cat, item } = previewPick;
         if (cat === 'title') {
@@ -424,8 +530,8 @@
             el.type = 'button';
             el.className = 'item' + (equipped ? ' eq' : '') + (item.exclusive ? ' vip' : '');
             if (isSelected) el.style.boxShadow = '0 0 0 2px #ffe500';
-            const tierVal = (curCat === 'set' && owned && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(item.id) : 1;
-            const tierTag = tierVal > 1 ? ` <span style="color:#ffe500;font-size:.66rem">(${tierVal === 4 ? '👑T4' : '⭐T' + tierVal})</span>` : '';
+            const lvVal = (curCat === 'set' && owned && window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(item.id) : 1;
+            const tierTag = lvVal > 1 ? ` <span class="lv-pill ${lvPillClass(lvVal)}">${lvVal >= 10 ? '👑+10' : '+' + lvVal}</span>` : '';
             const badgeHtml = equipped ? '<span class="badge on">✓ Mặc</span>'
                 : owned ? '<span class="badge own">Đã có</span>'
                 : curCat === 'title' ? '<span class="badge gift">🔒 Khóa</span>'
@@ -584,8 +690,137 @@
         }, 1250);
     });
 
+    // ===== CHARACTER ENHANCEMENT FORGE MODAL (+1 -> +10) =====
+    const fModal = $('forgeModal');
+    function renderForgeModal() {
+        if (!forgeSkinId || !window.MWAuth) return;
+        const acc = MWAuth.get();
+        const setObj = MWSkins.getAllSets ? MWSkins.getAllSets().find(x => x.id === forgeSkinId) : null;
+        const info = MWAuth.getForgeInfo(forgeSkinId);
+        const lv = info.level;
+        const showLv = forgePreviewMax ? 10 : lv;
+        $('forgeCharName').textContent = setObj ? `${setObj.ico || '🎭'} ${setObj.name}` : forgeSkinId;
+        $('forgeCoins').textContent = acc.coins || 0;
+        const badge = $('forgeLvBadge');
+        badge.className = 'lv-pill ' + lvPillClass(showLv);
+        badge.textContent = forgePreviewMax ? '👀 XEM THỬ +10' : (lv >= 10 ? '👑 +10 TỐI THƯỢNG' : `+${lv} / +10`);
+        $('forgePreviewMaxBtn').textContent = forgePreviewMax ? '↩️ Về cấp thật (+' + lv + ')' : '👀 Xem thử +10';
+        $('forgeEvoHint').textContent = getCharEvoHint(forgeSkinId, showLv);
+        $('forgeCurBonus').textContent = `+${(lv - 1) * 5}% Dame · +${(lv - 1) * 10} HP`;
+
+        const hammerBtn = $('forgeHammerBtn');
+        const protectWrap = $('forgeProtectWrap');
+        const protectChk = $('forgeProtectChk');
+
+        if (info.maxed) {
+            $('forgeRate').textContent = 'MAX';
+            $('forgeRisk').textContent = 'Hoàn hảo 👑';
+            protectWrap.style.display = 'none';
+            hammerBtn.disabled = true;
+            hammerBtn.textContent = '👑 ĐÃ ĐẠT CẤP TỐI ĐA (+10)';
+            hammerBtn.style.background = 'linear-gradient(135deg,#ffe500,#f59e0b)';
+            hammerBtn.style.color = '#020617';
+        } else {
+            $('forgeRate').textContent = info.rate + '%';
+            $('forgeRate').style.color = info.rate >= 60 ? '#00ff9d' : info.rate >= 35 ? '#ffe500' : '#ff6b9a';
+            const useProt = info.canDrop && protectChk.checked;
+            $('forgeRisk').textContent = !info.canDrop ? 'An toàn 🛡️'
+                : useProt ? 'Đã bảo hộ 🛡️'
+                : `Rớt +${info.minDrop}..+${lv - 1} 💥`;
+            $('forgeRisk').style.color = (!info.canDrop || useProt) ? '#00ff9d' : '#ff6b9a';
+            protectWrap.style.display = info.canDrop ? 'flex' : 'none';
+            if (!info.canDrop) protectChk.checked = false;
+            $('forgeProtectCost').textContent = `+${info.protectCost}🪙`;
+            const totalCost = info.cost + (useProt ? info.protectCost : 0);
+            hammerBtn.disabled = forging;
+            hammerBtn.style.background = 'linear-gradient(135deg,#ff8c00,#ff2d78)';
+            hammerBtn.style.color = '#fff';
+            hammerBtn.textContent = forging ? '🔥 ĐANG ĐẬP RÈN...' : `🔨 ĐẬP LÊN +${lv + 1} (${totalCost}🪙)`;
+        }
+    }
+
+    function openForge(skinId) {
+        const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_SKIN };
+        forgeSkinId = skinId || (previewPick && previewPick.cat === 'set' ? previewPick.item.id : (acc.skin && acc.skin.set) || 'none');
+        forgePreviewMax = false;
+        $('forgeProtectChk').checked = false;
+        $('forgeMsg').textContent = '';
+        $('forgeStage').classList.remove('shaking', 'win', 'fail');
+        renderForgeModal();
+        fModal.classList.add('open');
+    }
+    $('openForgeBtn').addEventListener('click', () => openForge($('openForgeBtn').dataset.skinId));
+    $('openForgeTopBtn').addEventListener('click', () => openForge(null));
+    $('closeForgeBtn').addEventListener('click', () => fModal.classList.remove('open'));
+    fModal.addEventListener('click', e => { if (e.target === fModal) fModal.classList.remove('open'); });
+    $('forgePreviewMaxBtn').addEventListener('click', () => { forgePreviewMax = !forgePreviewMax; renderForgeModal(); });
+    $('forgeProtectChk').addEventListener('change', renderForgeModal);
+
+    $('forgeHammerBtn').addEventListener('click', () => {
+        if (forging || !forgeSkinId || !window.MWAuth) return;
+        const info = MWAuth.getForgeInfo(forgeSkinId);
+        if (info.maxed) return;
+        const useProt = info.canDrop && $('forgeProtectChk').checked;
+        const totalCost = info.cost + (useProt ? info.protectCost : 0);
+        if ((MWAuth.get().coins || 0) < totalCost) {
+            $('forgeMsg').className = 'msg err';
+            $('forgeMsg').textContent = `❌ Cần ${totalCost}🪙 để đập (bạn đang có ${MWAuth.get().coins || 0}🪙)!`;
+            return;
+        }
+        forging = true;
+        forgePreviewMax = false;
+        $('forgeMsg').className = 'msg';
+        $('forgeMsg').textContent = '🔥 Đang nung lò & giáng búa...';
+        const stage = $('forgeStage');
+        stage.classList.remove('win', 'fail');
+        stage.classList.add('shaking');
+        renderForgeModal();
+
+        let beat = 0;
+        const anvil = setInterval(() => {
+            sfx(220 + beat * 90, 0.08, 'sawtooth', 0.06);
+            beat++;
+            if (beat >= 6) clearInterval(anvil);
+        }, 125);
+
+        setTimeout(() => {
+            stage.classList.remove('shaking');
+            const res = MWAuth.enhanceSkin(forgeSkinId, useProt);
+            forging = false;
+            if (!res.ok) {
+                $('forgeMsg').className = 'msg err';
+                $('forgeMsg').textContent = '❌ ' + res.error;
+            } else if (res.success) {
+                stage.classList.add('win');
+                sfx(880, 0.14, 'triangle', 0.1);
+                setTimeout(() => sfx(1320, 0.22, 'sine', 0.09), 90);
+                $('forgeMsg').className = 'msg ok';
+                $('forgeMsg').textContent = res.nextLv >= 10
+                    ? `👑 CHÚC MỪNG! ĐẬP THÀNH CÔNG LÊN +10 TỐI THƯỢNG!`
+                    : `🎉 THÀNH CÔNG! Nhân vật đã thăng cấp lên +${res.nextLv}!`;
+            } else if (res.protected) {
+                sfx(320, 0.16, 'triangle', 0.07);
+                $('forgeMsg').className = 'msg';
+                $('forgeMsg').style.color = '#00f2ff';
+                $('forgeMsg').textContent = `🛡️ Đập xịt nhưng Bùa Bảo Hộ đã giữ nguyên cấp +${res.nextLv}!`;
+            } else if (res.dropped) {
+                stage.classList.add('fail');
+                sfx(190, 0.18, 'sawtooth', 0.09);
+                setTimeout(() => sfx(130, 0.25, 'sawtooth', 0.08), 110);
+                $('forgeMsg').className = 'msg err';
+                $('forgeMsg').textContent = `💥 XỊT RỒI! Nhân vật bị rớt từ +${res.prevLv} xuống +${res.nextLv}!`;
+            } else {
+                sfx(260, 0.15, 'triangle', 0.07);
+                $('forgeMsg').className = 'msg err';
+                $('forgeMsg').textContent = `😅 Đập xịt! May mắn vẫn giữ nguyên cấp +${res.nextLv}.`;
+            }
+            renderWardrobe();
+            renderForgeModal();
+        }, 820);
+    });
+
     if (window.MWAuth) {
-        MWAuth.onChange(renderWardrobe);
+        MWAuth.onChange(() => { renderWardrobe(); if (fModal.classList.contains('open')) renderForgeModal(); });
         MWAuth.loadCustomSkins().then(renderWardrobe);
     }
     renderWardrobe();

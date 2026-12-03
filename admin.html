@@ -245,12 +245,18 @@
                 <select id="gcSkin"><option value="">— Không tặng trang phục —</option></select>
             </div>
             <div class="field">
-                <label>⭐ Cấp độ Skin (Vũ khí Độc quyền)</label>
+                <label>🔨 Cấp độ Nhân Vật (+1 → +10)</label>
                 <select id="gcSkinTier">
-                    <option value="1">⚪ Bậc 1 · Cơ bản</option>
-                    <option value="2">🔵 Bậc 2 · Lam Tinh</option>
-                    <option value="3">🟣 Bậc 3 · Tử Quang</option>
-                    <option value="4">👑 Bậc 4 · Thần Thoại</option>
+                    <option value="1">⚪ +1 · Cơ bản</option>
+                    <option value="2">🔵 +2 · Khởi Sắc</option>
+                    <option value="3">🔵 +3 · Hào Quang</option>
+                    <option value="4">🟢 +4 · Thức Tỉnh (Vũ khí Bậc 2)</option>
+                    <option value="5">🟢 +5 · Rực Rỡ</option>
+                    <option value="6">🟠 +6 · Siêu Việt (Cánh/Trang bị)</option>
+                    <option value="7">🟣 +7 · Cuồng Phong (Vũ khí Bậc 3)</option>
+                    <option value="8">🟣 +8 · Huyền Thoại (Vương miện)</option>
+                    <option value="9">🔴 +9 · Bán Thần</option>
+                    <option value="10">👑 +10 · TỐI THƯỢNG (Vũ khí Bậc 4)</option>
                 </select>
             </div>
         </div>
@@ -429,12 +435,18 @@
         <div class="form-grid">
             <div class="field"><label>🎭 Mở khóa thẳng Skin</label><select id="giftSkin"><option value="">— Không tặng Skin —</option></select></div>
             <div class="field">
-                <label>⭐ Cấp độ Skin</label>
+                <label>🔨 Cấp độ Nhân Vật (+1 → +10)</label>
                 <select id="giftSkinTier">
-                    <option value="1">⚪ Bậc 1</option>
-                    <option value="2">🔵 Bậc 2</option>
-                    <option value="3">🟣 Bậc 3</option>
-                    <option value="4">👑 Bậc 4 (Thần Thoại)</option>
+                    <option value="1">⚪ +1 · Cơ bản</option>
+                    <option value="2">🔵 +2</option>
+                    <option value="3">🔵 +3</option>
+                    <option value="4">🟢 +4 (Vũ khí Bậc 2)</option>
+                    <option value="5">🟢 +5</option>
+                    <option value="6">🟠 +6 (Mở Cánh/Trang bị)</option>
+                    <option value="7">🟣 +7 (Vũ khí Bậc 3)</option>
+                    <option value="8">🟣 +8 (Mở Vương miện)</option>
+                    <option value="9">🔴 +9</option>
+                    <option value="10">👑 +10 · TỐI THƯỢNG (Vũ khí Bậc 4)</option>
                 </select>
             </div>
         </div>
@@ -906,7 +918,7 @@
             return;
         }
         const skinId = $('gcSkin').value;
-        const skinTier = Math.max(1, Math.min(4, Number($('gcSkinTier').value || 1)));
+        const skinTier = Math.max(1, Math.min(10, Number($('gcSkinTier').value || 1)));
         const setObj = skinId ? MWSkins.findSet(skinId) : null;
         const expH = Number($('gcExpHours').value || 0);
         const data = {
@@ -937,7 +949,7 @@
     // BATCH 5 SINGLE-USE CODES GENERATOR
     $('gcBatchBtn').addEventListener('click', async () => {
         const skinId = $('gcSkin').value;
-        const skinTier = Math.max(1, Math.min(4, Number($('gcSkinTier').value || 1)));
+        const skinTier = Math.max(1, Math.min(10, Number($('gcSkinTier').value || 1)));
         const setObj = skinId ? MWSkins.findSet(skinId) : null;
         const expH = Number($('gcExpHours').value || 0);
         const coins = Math.max(0, Number($('gcCoins').value) || 0);
@@ -1117,7 +1129,7 @@
         const addCoins = Number($('giftCoins').value || 0);
         const addRp = Number($('giftRp').value || 0);
         const skinId = $('giftSkin').value;
-        const skinTier = Math.max(1, Math.min(4, Number($('giftSkinTier').value || 1)));
+        const skinTier = Math.max(1, Math.min(10, Number($('giftSkinTier').value || 1)));
         $('giftMsg').className = 'msg'; $('giftMsg').textContent = '⏳ Đang gửi quà...';
         try {
             const { db, doc, getDoc, setDoc } = await MWAuth.getDb();

@@ -126,10 +126,10 @@
                 const key = `set:${gc.skinId}`;
                 if (!user.ownedSkins.includes(key)) user.ownedSkins.push(key);
                 user.skin.set = gc.skinId;
-                const tier = Math.max(1, Math.min(4, Number(gc.skinTier || 1)));
+                const tier = Math.max(1, Math.min(10, Number(gc.skinTier || 1)));
                 if (!user.skinTiers || typeof user.skinTiers !== 'object') user.skinTiers = {};
                 if (tier > (user.skinTiers[gc.skinId] || 1)) user.skinTiers[gc.skinId] = tier;
-                rewards.push(`Trang phục ${gc.skinName || gc.skinId}${tier > 1 ? ` (Bậc ${tier}⭐)` : ''} 🎁`);
+                rewards.push(`Trang phục ${gc.skinName || gc.skinId}${tier > 1 ? ` (+${tier})` : ''} 🎁`);
             }
             user.redeemedCodes.push(code);
             await db.setDoc(ref, { usedCount: used + 1 }, { merge: true });
@@ -209,7 +209,7 @@
         } catch (e) {}
     }
 
-    async function pushCloud() {
+    async function pushCloud(exactTiers) {
         if (!user.username) return;
         try {
             const db = await getDb();
@@ -230,7 +230,7 @@
             const mergedTiers = { ...cloudTiers };
             if (user.skinTiers && typeof user.skinTiers === 'object') {
                 for (const [k, v] of Object.entries(user.skinTiers)) {
-                    mergedTiers[k] = Math.max(Number(mergedTiers[k] || 1), Number(v || 1));
+                    mergedTiers[k] = exactTiers ? Number(v || 1) : Math.max(Number(mergedTiers[k] || 1), Number(v || 1));
                 }
             }
             user.skinTiers = mergedTiers;
@@ -334,9 +334,66 @@
 
     let serverCfg = { bannerOn: false, bannerText: '', bannerColor: 'gold', eventX2Until: 0, gachaPrice: 150, gachaSkinRate: 14 };
     function isX2Active() { return Number(serverCfg.eventX2Until || 0) > Date.now(); }
-    function getSkinTier(skinId) {
+    function getSkinLevel(skinId) {
         if (!skinId || skinId === 'none') return 1;
-        return Math.max(1, Math.min(4, Number((user.skinTiers && user.skinTiers[skinId]) || 1)));
+        return Math.max(1, Math.min(10, Number((user.skinTiers && user.skinTiers[skinId]) || 1)));
+    }
+    function getSkinTier(skinId) {
+        const lv = getSkinLevel(skinId);
+        return lv >= 10 ? 4 : (lv >= 7 ? 3 : (lv >= 4 ? 2 : 1));
+    }
+
+    // ================== CHARACTER FORGE (+1 -> +10 WITH DROP RISK!) ==================
+    const FORGE_TABLE = {
+        1: { cost: 40,  rate: 0.90, canDrop: false, minDrop: 1, protectCost: 0   },
+        2: { cost: 65,  rate: 0.80, canDrop: false, minDrop: 2, protectCost: 0   },
+        3: { cost: 95,  rate: 0.68, canDrop: true,  minDrop: 1, protectCost: 70  },
+        4: { cost: 130, rate: 0.58, canDrop: true,  minDrop: 1, protectCost: 95  },
+        5: { cost: 175, rate: 0.48, canDrop: true,  minDrop: 2, protectCost: 130 },
+        6: { cost: 230, rate: 0.38, canDrop: true,  minDrop: 2, protectCost: 170 },
+        7: { cost: 300, rate: 0.30, canDrop: true,  minDrop: 3, protectCost: 220 },
+        8: { cost: 390, rate: 0.22, canDrop: true,  minDrop: 3, protectCost: 290 },
+        9: { cost: 500, rate: 0.15, canDrop: true,  minDrop: 4, protectCost: 380 }
+    };
+    function getForgeInfo(skinId) {
+        const lv = getSkinLevel(skinId);
+        if (lv >= 10) return { lv: 10, max: true };
+        const r = FORGE_TABLE[lv] || FORGE_TABLE[9];
+        return { lv, max: false, nextLv: lv + 1, cost: r.cost, rate: Math.round(r.rate * 100), canDrop: r.canDrop, minDrop: r.minDrop, protectCost: r.protectCost };
+    }
+    function enhanceSkin(skinId, useProtect) {
+        if (!skinId || skinId === 'none') return { ok: false, error: 'Hãy chọn một Nhân vật để đập!' };
+        const key = `set:${skinId}`;
+        if (!(user.ownedSkins || []).includes(key)) return { ok: false, error: 'Bạn chưa sở hữu nhân vật này!' };
+        const lv = getSkinLevel(skinId);
+        if (lv >= 10) return { ok: false, error: 'Nhân vật đã đạt cấp Tối Thượng (+10)!' };
+        const rule = FORGE_TABLE[lv] || FORGE_TABLE[9];
+        const shieldOn = !!(useProtect && rule.canDrop);
+        const totalCost = rule.cost + (shieldOn ? rule.protectCost : 0);
+        if ((user.coins || 0) < totalCost) return { ok: false, error: `Không đủ Xu! Cần ${totalCost}🪙.` };
+
+        user.coins -= totalCost;
+        if (!user.skinTiers || typeof user.skinTiers !== 'object') user.skinTiers = {};
+        const success = Math.random() < rule.rate;
+        let nextLv = lv;
+        let dropped = false;
+        if (success) {
+            nextLv = lv + 1;
+            user.skinTiers[skinId] = nextLv;
+            if (nextLv === 5 || nextLv === 8 || nextLv === 10) {
+                recordActivity({ icon: '🔨', text: `Đập thành công ${skinId.toUpperCase()} lên +${nextLv}!`, xp: nextLv * 12, coins: 0 });
+            }
+        } else if (rule.canDrop && !shieldOn) {
+            // Randomly drop to any level between minDrop and lv - 1!
+            const maxD = Math.max(rule.minDrop, lv - 1);
+            nextLv = rule.minDrop + Math.floor(Math.random() * (maxD - rule.minDrop + 1));
+            user.skinTiers[skinId] = nextLv;
+            dropped = nextLv < lv;
+        }
+        saveLocal();
+        pushCloud(true);
+        notify();
+        return { ok: true, success, dropped, protected: !success && shieldOn, prevLv: lv, nextLv, totalCost };
     }
 
     function renderGlobalBanner() {
@@ -1304,7 +1361,10 @@
         get: () => user,
         getServerConfig: () => serverCfg,
         isX2Active,
+        getSkinLevel,
         getSkinTier,
+        getForgeInfo,
+        enhanceSkin,
         TITLES,
         getUnlockedTitles,
         getActiveTitle,

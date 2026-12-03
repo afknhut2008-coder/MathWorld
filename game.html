@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js"></script>
-    <script src="auth.js"></script>
+    <script src="skins.js?v=20261203c"></script>
+    <script src="auth.js?v=20261203c"></script>
     <script src="math-quiz.js?v=20261130b"></script>
     <script src="mathtato-data.js?v=20261203"></script>
     <style>
@@ -936,27 +936,32 @@
             overdrive: 0,
             shopOffers: [],
             selectedSlot: -1,
-            p: {
-                sym: c.sym, color: c.color,
-                x: WORLD_W / 2, y: WORLD_H / 2, r: 20, spin: 0,
-                hp: c.hp, maxHp: c.hp, regen: 0.4, armor: c.armor,
-                dmgPct: c.dmgPct, atkPct: c.atkPct, spdPct: c.spdPct,
-                crit: c.crit, pickup: c.pickup, invuln: 0,
-                synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
-                lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
-                weapons: (() => {
-                    // Start Wave 1 with ONLY 1 default weapon of the account's equipped character (true Brotato!)
-                    const mySk = getMySkin();
-                    const sigWp = window.MWSkins && MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(mySk) : null;
-                    const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
-                    if (sigWp) {
-                        WEAPONS[sigWp.id] = sigWp;
-                        return [{ id: sigWp.id, tier: sigTier, cd: 0, ang: 0, thrust: 0 }];
-                    }
+            p: (() => {
+                const mySk = getMySkin();
+                const enhLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(mySk.set || 'none') : 1;
+                const bonusHp = (enhLv - 1) * 10;
+                const bonusDmg = (enhLv - 1) * 5;
+                const sigWp = window.MWSkins && MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(mySk) : null;
+                const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
+                let initWps;
+                if (sigWp) {
+                    WEAPONS[sigWp.id] = sigWp;
+                    initWps = [{ id: sigWp.id, tier: sigTier, cd: 0, ang: 0, thrust: 0 }];
+                } else {
                     const fallbackId = (c.weapons && c.weapons[0]) || 'plus';
-                    return [{ id: fallbackId, tier: 1, cd: 0, ang: 0, thrust: 0 }];
-                })()
-            },
+                    initWps = [{ id: fallbackId, tier: 1, cd: 0, ang: 0, thrust: 0 }];
+                }
+                return {
+                    sym: c.sym, color: c.color, enhLv,
+                    x: WORLD_W / 2, y: WORLD_H / 2, r: 20, spin: 0,
+                    hp: c.hp + bonusHp, maxHp: c.hp + bonusHp, regen: 0.4, armor: c.armor,
+                    dmgPct: c.dmgPct + bonusDmg, atkPct: c.atkPct, spdPct: c.spdPct,
+                    crit: c.crit, pickup: c.pickup, invuln: 0,
+                    synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
+                    lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
+                    weapons: initWps
+                };
+            })(),
             spawns: [],   // warning X markers before enemy spawns
             enemies: [],
             projs: [],
@@ -2487,7 +2492,8 @@
             MWSkins.drawCharacter(ctx, p.x, p.y, p.r, getMySkin(), {
                 time: nowSec,
                 moving: Math.hypot(mvNow.dx, mvNow.dy) > 0.05,
-                flash: p.invuln > 0 && Math.floor(p.invuln * 20) % 2
+                flash: p.invuln > 0 && Math.floor(p.invuln * 20) % 2,
+                level: p.enhLv || 1
             });
         } else {
             ctx.save(); ctx.translate(p.x, p.y);
@@ -2745,33 +2751,6 @@
                 }
                 showToast(`🎉 Đã nhận +${def.reward}🪙 vào tài khoản!`);
                 renderDailyQuests();
-
-    function renderStartEquippedCard() {
-        const mySk = getMySkin();
-        const setObj = (window.MWSkins && MWSkins.findSet && mySk.set && mySk.set !== 'none') ? MWSkins.findSet(mySk.set) : null;
-        const sigWp = (window.MWSkins && MWSkins.getSkinWeapon) ? MWSkins.getSkinWeapon(mySk) : null;
-        const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
-        const skObj = (window.MWSkins && MWSkins.getSkinSkill) ? MWSkins.getSkinSkill(mySk) : null;
-        const petObj = (window.MWSkins && MWSkins.PETS && mySk.pet && mySk.pet !== 'none') ? MWSkins.PETS.find(x => x.id === mySk.pet) : null;
-        if ($('startSkinName')) {
-            $('startSkinName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🥔 Chiến Binh Toán'}${petObj ? ' · ' + petObj.ico + ' ' + petObj.name : ''}`;
-        }
-        if ($('startSkinWp')) {
-            const wpName = sigWp ? `${sigWp.ico} ${sigWp.name} (Bậc ${sigTier})` : '➕ Kiếm Cộng + (Bậc 1)';
-            $('startSkinWp').textContent = `🗡️ Khởi đầu (1/6): ${wpName}`;
-        }
-        if ($('startSkinSkill')) {
-            $('startSkinSkill').textContent = skObj ? `✨ ${skObj.name} — ${skObj.desc}` : '✨ Đổi nhân vật trong Tủ Đồ để mở khóa Vũ khí & Chiêu độc quyền!';
-        }
-        const cv = $('startSkinCv');
-        if (cv && window.MWSkins && MWSkins.drawCharacter) {
-            const c2 = cv.getContext('2d');
-            c2.clearRect(0, 0, cv.width, cv.height);
-            MWSkins.drawCharacter(c2, 48, 52, 22, mySk, { time: performance.now() / 1000, moving: true });
-        }
-    }
-    setTimeout(renderStartEquippedCard, 120);
-    if (window.MWAuth && MWAuth.onChange) MWAuth.onChange(renderStartEquippedCard);
             });
         });
     }
@@ -2781,24 +2760,27 @@
         const mySk = getMySkin();
         const setObj = (window.MWSkins && MWSkins.findSet && mySk.set && mySk.set !== 'none') ? MWSkins.findSet(mySk.set) : null;
         const sigWp = (window.MWSkins && MWSkins.getSkinWeapon) ? MWSkins.getSkinWeapon(mySk) : null;
+        const enhLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(mySk.set || 'none') : 1;
         const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
         const skObj = (window.MWSkins && MWSkins.getSkinSkill) ? MWSkins.getSkinSkill(mySk) : null;
         const petObj = (window.MWSkins && MWSkins.PETS && mySk.pet && mySk.pet !== 'none') ? MWSkins.PETS.find(x => x.id === mySk.pet) : null;
+        const lvTag = enhLv > 1 ? ` (+${enhLv})` : '';
         if ($('startSkinName')) {
-            $('startSkinName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🥔 Chiến Binh Toán'}${petObj ? ' · ' + petObj.ico + ' ' + petObj.name : ''}`;
+            $('startSkinName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🥔 Chiến Binh Toán'}${lvTag}${petObj ? ' · ' + petObj.ico + ' ' + petObj.name : ''}`;
         }
         if ($('startSkinWp')) {
             const wpName = sigWp ? `${sigWp.ico} ${sigWp.name} (Bậc ${sigTier})` : '➕ Kiếm Cộng + (Bậc 1)';
-            $('startSkinWp').textContent = `🗡️ Khởi đầu (1/6): ${wpName}`;
+            const bonusTxt = enhLv > 1 ? ` · +${(enhLv - 1) * 5}% Dame, +${(enhLv - 1) * 10} HP` : '';
+            $('startSkinWp').textContent = `🗡️ Khởi đầu (1/6): ${wpName}${bonusTxt}`;
         }
         if ($('startSkinSkill')) {
-            $('startSkinSkill').textContent = skObj ? `✨ ${skObj.name} — ${skObj.desc}` : '✨ Đổi nhân vật trong Tủ Đồ để mở khóa Vũ khí & Chiêu độc quyền!';
+            $('startSkinSkill').textContent = skObj ? `✨ ${skObj.name} — ${skObj.desc}` : '✨ Đổi & đập nhân vật trong Tủ Đồ để mở khóa ngoại hình +10 & Vũ khí riêng!';
         }
         const cv = $('startSkinCv');
         if (cv && window.MWSkins && MWSkins.drawCharacter) {
             const c2 = cv.getContext('2d');
             c2.clearRect(0, 0, cv.width, cv.height);
-            MWSkins.drawCharacter(c2, 48, 52, 22, mySk, { time: performance.now() / 1000, moving: true });
+            MWSkins.drawCharacter(c2, 48, 52, 22, mySk, { time: performance.now() / 1000, moving: true, level: enhLv });
         }
     }
     setTimeout(renderStartEquippedCard, 120);
