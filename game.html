@@ -307,8 +307,17 @@
             <h1 class="title-grad">🥔 MATHTATO — PHIÊU LƯU TOÁN</h1>
             <div class="sub">Sinh tồn phong cách <b>Brotato</b>: <b>40 vũ khí Toán học</b> · <b>5 Hệ Bộ Tộc</b> · Ghép Cấp 4 Huyền Thoại · Giải Toán Trực Quan (đồ thị, hình học, phản xạ) nhận Siêu Buff &amp; Hồi Sinh!</div>
 
-            <div style="font:700 0.74rem 'Chakra Petch',monospace;color:var(--gold);margin-bottom:6px">🎭 CHỌN NHÂN VẬT KHỞI ĐẦU</div>
-            <div class="char-grid" id="charGrid"></div>
+            <!-- EQUIPPED ACCOUNT CHARACTER CARD (NO REDUNDANT CHAR PICKER!) -->
+            <div id="equippedCharCard" style="display:flex;align-items:center;gap:12px;padding:10px 12px;margin-bottom:12px;border-radius:16px;background:rgba(0,242,255,0.06);border:1px solid rgba(0,242,255,0.3);text-align:left">
+                <canvas id="startSkinCv" width="96" height="96" style="width:62px;height:62px;border-radius:14px;background:radial-gradient(circle,rgba(255,229,0,0.14),#020617);flex-shrink:0"></canvas>
+                <div style="flex:1;min-width:0">
+                    <div id="startSkinName" style="font:800 0.92rem 'Chakra Petch',sans-serif;color:var(--gold)">Nhân vật đang trang bị</div>
+                    <div id="startSkinWp" style="font-size:0.75rem;color:var(--cyan);margin-top:2px;font-weight:700">🗡️ Vũ khí khởi đầu (1/6): ...</div>
+                    <div id="startSkinSkill" style="font-size:0.72rem;color:#cbd5e1;margin-top:2px">✨ Tuyệt chiêu: ...</div>
+                </div>
+                <a class="btn btn-cyan" href="character.html" style="padding:7px 10px;font-size:0.72rem;text-decoration:none;flex-shrink:0">🎨 Đổi</a>
+            </div>
+            <div class="char-grid" id="charGrid" style="display:none"></div>
 
             <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:12px">
                 <a class="btn btn-cyan" href="character.html" style="padding:8px 14px;font-size:0.76rem;text-decoration:none">🎨 Nhân Vật &amp; Giftcode</a>
@@ -936,15 +945,16 @@
                 synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
                 lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
                 weapons: (() => {
-                    const baseIds = [...c.weapons];
+                    // Start Wave 1 with ONLY 1 default weapon of the account's equipped character (true Brotato!)
                     const mySk = getMySkin();
                     const sigWp = window.MWSkins && MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(mySk) : null;
                     const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
                     if (sigWp) {
                         WEAPONS[sigWp.id] = sigWp;
-                        baseIds[0] = sigWp.id;
+                        return [{ id: sigWp.id, tier: sigTier, cd: 0, ang: 0, thrust: 0 }];
                     }
-                    return baseIds.map((id, idx) => ({ id, tier: idx === 0 ? sigTier : 1, cd: 0, ang: 0, thrust: 0 }));
+                    const fallbackId = (c.weapons && c.weapons[0]) || 'plus';
+                    return [{ id: fallbackId, tier: 1, cd: 0, ang: 0, thrust: 0 }];
                 })()
             },
             spawns: [],   // warning X markers before enemy spawns
@@ -2735,10 +2745,64 @@
                 }
                 showToast(`🎉 Đã nhận +${def.reward}🪙 vào tài khoản!`);
                 renderDailyQuests();
+
+    function renderStartEquippedCard() {
+        const mySk = getMySkin();
+        const setObj = (window.MWSkins && MWSkins.findSet && mySk.set && mySk.set !== 'none') ? MWSkins.findSet(mySk.set) : null;
+        const sigWp = (window.MWSkins && MWSkins.getSkinWeapon) ? MWSkins.getSkinWeapon(mySk) : null;
+        const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
+        const skObj = (window.MWSkins && MWSkins.getSkinSkill) ? MWSkins.getSkinSkill(mySk) : null;
+        const petObj = (window.MWSkins && MWSkins.PETS && mySk.pet && mySk.pet !== 'none') ? MWSkins.PETS.find(x => x.id === mySk.pet) : null;
+        if ($('startSkinName')) {
+            $('startSkinName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🥔 Chiến Binh Toán'}${petObj ? ' · ' + petObj.ico + ' ' + petObj.name : ''}`;
+        }
+        if ($('startSkinWp')) {
+            const wpName = sigWp ? `${sigWp.ico} ${sigWp.name} (Bậc ${sigTier})` : '➕ Kiếm Cộng + (Bậc 1)';
+            $('startSkinWp').textContent = `🗡️ Khởi đầu (1/6): ${wpName}`;
+        }
+        if ($('startSkinSkill')) {
+            $('startSkinSkill').textContent = skObj ? `✨ ${skObj.name} — ${skObj.desc}` : '✨ Đổi nhân vật trong Tủ Đồ để mở khóa Vũ khí & Chiêu độc quyền!';
+        }
+        const cv = $('startSkinCv');
+        if (cv && window.MWSkins && MWSkins.drawCharacter) {
+            const c2 = cv.getContext('2d');
+            c2.clearRect(0, 0, cv.width, cv.height);
+            MWSkins.drawCharacter(c2, 48, 52, 22, mySk, { time: performance.now() / 1000, moving: true });
+        }
+    }
+    setTimeout(renderStartEquippedCard, 120);
+    if (window.MWAuth && MWAuth.onChange) MWAuth.onChange(renderStartEquippedCard);
             });
         });
     }
     renderDailyQuests();
+
+    function renderStartEquippedCard() {
+        const mySk = getMySkin();
+        const setObj = (window.MWSkins && MWSkins.findSet && mySk.set && mySk.set !== 'none') ? MWSkins.findSet(mySk.set) : null;
+        const sigWp = (window.MWSkins && MWSkins.getSkinWeapon) ? MWSkins.getSkinWeapon(mySk) : null;
+        const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
+        const skObj = (window.MWSkins && MWSkins.getSkinSkill) ? MWSkins.getSkinSkill(mySk) : null;
+        const petObj = (window.MWSkins && MWSkins.PETS && mySk.pet && mySk.pet !== 'none') ? MWSkins.PETS.find(x => x.id === mySk.pet) : null;
+        if ($('startSkinName')) {
+            $('startSkinName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🥔 Chiến Binh Toán'}${petObj ? ' · ' + petObj.ico + ' ' + petObj.name : ''}`;
+        }
+        if ($('startSkinWp')) {
+            const wpName = sigWp ? `${sigWp.ico} ${sigWp.name} (Bậc ${sigTier})` : '➕ Kiếm Cộng + (Bậc 1)';
+            $('startSkinWp').textContent = `🗡️ Khởi đầu (1/6): ${wpName}`;
+        }
+        if ($('startSkinSkill')) {
+            $('startSkinSkill').textContent = skObj ? `✨ ${skObj.name} — ${skObj.desc}` : '✨ Đổi nhân vật trong Tủ Đồ để mở khóa Vũ khí & Chiêu độc quyền!';
+        }
+        const cv = $('startSkinCv');
+        if (cv && window.MWSkins && MWSkins.drawCharacter) {
+            const c2 = cv.getContext('2d');
+            c2.clearRect(0, 0, cv.width, cv.height);
+            MWSkins.drawCharacter(c2, 48, 52, 22, mySk, { time: performance.now() / 1000, moving: true });
+        }
+    }
+    setTimeout(renderStartEquippedCard, 120);
+    if (window.MWAuth && MWAuth.onChange) MWAuth.onChange(renderStartEquippedCard);
 
     function loop(now) {
         rafId = requestAnimationFrame(loop);
