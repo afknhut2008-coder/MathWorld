@@ -1131,35 +1131,148 @@
         if (!petId || petId === 'none') return;
         const p = PETS.find(k => k.id === petId);
         if (!p) return;
-        const bob = Math.sin(t * 5.2) * (pr * 0.35);
-        const flap = Math.sin(t * 18) * 0.45;
+        const bob = Math.sin(t * 5.2) * (pr * 0.32);
+        const flap = Math.sin(t * 18) * 0.52;
+        const wag = Math.sin(t * 8) * 0.28;
         ctx.save();
         ctx.translate(x, y + bob);
         // Soft aura halo
-        ctx.fillStyle = p.col; ctx.globalAlpha = 0.24;
+        ctx.fillStyle = p.col; ctx.globalAlpha = 0.2;
         ctx.beginPath(); ctx.arc(0, 0, pr * 1.45, 0, Math.PI * 2); ctx.fill();
         ctx.globalAlpha = 1;
-        // Flapping mini wings
-        ctx.fillStyle = 'rgba(255,255,255,0.75)';
-        ctx.save(); ctx.translate(-pr * 0.45, -pr * 0.15); ctx.rotate(-0.5 + flap);
-        ctx.beginPath(); ctx.ellipse(-pr * 0.35, 0, pr * 0.5, pr * 0.25, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        ctx.save(); ctx.translate(pr * 0.45, -pr * 0.15); ctx.rotate(0.5 - flap);
-        ctx.beginPath(); ctx.ellipse(pr * 0.35, 0, pr * 0.5, pr * 0.25, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-        // Cute pet body
-        ctx.fillStyle = p.col;
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = Math.max(1.2, pr * 0.14);
-        ctx.beginPath(); ctx.arc(0, 0, pr * 0.85, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        // Ears for cat/fox/dragon
-        if (petId === 'pi_cat' || petId === 'sin_fox' || petId === 'inf_dragon') {
-            ctx.fillStyle = p.col;
-            ctx.beginPath(); ctx.moveTo(-pr * 0.65, -pr * 0.4); ctx.lineTo(-pr * 0.35, -pr * 1.15); ctx.lineTo(-pr * 0.05, -pr * 0.65); ctx.closePath(); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(pr * 0.65, -pr * 0.4); ctx.lineTo(pr * 0.35, -pr * 1.15); ctx.lineTo(pr * 0.05, -pr * 0.65); ctx.closePath(); ctx.fill();
+        const lw = Math.max(1.2, pr * 0.13);
+
+        if (petId === 'firefly_king') {
+            // ✨ Đom Đóm Chúa: Cánh côn trùng vỗ + đuôi phát sáng vàng + râu + vương miện nhỏ!
+            ctx.fillStyle = 'rgba(255,253,224,0.82)';
+            ctx.save(); ctx.translate(-pr * 0.2, -pr * 0.3); ctx.rotate(-0.65 + flap);
+            ctx.beginPath(); ctx.ellipse(-pr * 0.55, 0, pr * 0.72, pr * 0.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            ctx.save(); ctx.translate(pr * 0.2, -pr * 0.3); ctx.rotate(0.65 - flap);
+            ctx.beginPath(); ctx.ellipse(pr * 0.55, 0, pr * 0.72, pr * 0.3, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            // Glowing lantern abdomen
+            const pulse = 0.8 + Math.sin(t * 12) * 0.2;
+            ctx.fillStyle = `rgba(255,229,0,${(0.45 * pulse).toFixed(2)})`;
+            ctx.beginPath(); ctx.arc(0, pr * 0.52, pr * 0.85 * pulse, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffe500'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.ellipse(0, pr * 0.45, pr * 0.52, pr * 0.58, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath(); ctx.arc(0, pr * 0.52, pr * 0.26, 0, Math.PI * 2); ctx.fill();
+            // Cute dark head + antennae
+            ctx.fillStyle = '#1e1b4b';
+            ctx.beginPath(); ctx.arc(0, -pr * 0.25, pr * 0.46, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#ffe500'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(-pr * 0.2, -pr * 0.62); ctx.quadraticCurveTo(-pr * 0.5, -pr * 1.1, -pr * 0.7, -pr * 0.95);
+            ctx.moveTo(pr * 0.2, -pr * 0.62); ctx.quadraticCurveTo(pr * 0.5, -pr * 1.1, pr * 0.7, -pr * 0.95); ctx.stroke();
+            // Tiny golden crown
+            ctx.fillStyle = '#ffe500';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.3, -pr * 0.65); ctx.lineTo(-pr * 0.22, -pr * 1.0); ctx.lineTo(0, -pr * 0.82); ctx.lineTo(pr * 0.22, -pr * 1.0); ctx.lineTo(pr * 0.3, -pr * 0.65); ctx.closePath(); ctx.fill();
+            // Bright eyes
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(-pr * 0.16, -pr * 0.28, pr * 0.11, 0, Math.PI * 2); ctx.arc(pr * 0.16, -pr * 0.28, pr * 0.11, 0, Math.PI * 2); ctx.fill();
+        } else if (petId === 'pi_cat') {
+            // 🐱 Mèo Số π: Tai mèo hồng + râu mèo + mũi hồng + đuôi cong vẫy + kí hiệu π!
+            ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = pr * 0.22; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(pr * 0.6, pr * 0.3); ctx.quadraticCurveTo(pr * 1.35, -pr * 0.1 + wag * pr, pr * 1.05, -pr * 0.65); ctx.stroke();
+            // Cat ears
+            ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0369a1'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(-pr * 0.75, -pr * 0.3); ctx.lineTo(-pr * 0.6, -pr * 1.15); ctx.lineTo(-pr * 0.1, -pr * 0.65); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pr * 0.75, -pr * 0.3); ctx.lineTo(pr * 0.6, -pr * 1.15); ctx.lineTo(pr * 0.1, -pr * 0.65); ctx.closePath(); ctx.fill(); ctx.stroke();
+            // Pink inner ears
+            ctx.fillStyle = '#f472b6';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.62, -pr * 0.42); ctx.lineTo(-pr * 0.54, -pr * 0.92); ctx.lineTo(-pr * 0.22, -pr * 0.6); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(pr * 0.62, -pr * 0.42); ctx.lineTo(pr * 0.54, -pr * 0.92); ctx.lineTo(pr * 0.22, -pr * 0.6); ctx.closePath(); ctx.fill();
+            // Round cute cat head
+            ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#0284c7'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.ellipse(0, 0, pr * 0.92, pr * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Eyes + pink nose + whiskers
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(-pr * 0.32, -pr * 0.08, pr * 0.15, 0, Math.PI * 2); ctx.arc(pr * 0.32, -pr * 0.08, pr * 0.15, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff';
+            ctx.beginPath(); ctx.arc(-pr * 0.28, -pr * 0.13, pr * 0.06, 0, Math.PI * 2); ctx.arc(pr * 0.36, -pr * 0.13, pr * 0.06, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f472b6';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.12, pr * 0.1); ctx.lineTo(pr * 0.12, pr * 0.1); ctx.lineTo(0, pr * 0.24); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = '#0369a1'; ctx.lineWidth = Math.max(1, pr * 0.09);
+            ctx.beginPath();
+            ctx.moveTo(-pr * 0.55, pr * 0.05); ctx.lineTo(-pr * 1.05, -pr * 0.02);
+            ctx.moveTo(-pr * 0.55, pr * 0.2); ctx.lineTo(-pr * 1.05, pr * 0.26);
+            ctx.moveTo(pr * 0.55, pr * 0.05); ctx.lineTo(pr * 1.05, -pr * 0.02);
+            ctx.moveTo(pr * 0.55, pr * 0.2); ctx.lineTo(pr * 1.05, pr * 0.26); ctx.stroke();
+            // Forehead cyan π stripe
+            ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = Math.max(1.2, pr * 0.11);
+            ctx.beginPath(); ctx.moveTo(-pr * 0.2, -pr * 0.48); ctx.lineTo(pr * 0.2, -pr * 0.48);
+            ctx.moveTo(-pr * 0.08, -pr * 0.48); ctx.lineTo(-pr * 0.08, -pr * 0.28);
+            ctx.moveTo(pr * 0.08, -pr * 0.48); ctx.lineTo(pr * 0.08, -pr * 0.28); ctx.stroke();
+        } else if (petId === 'sin_fox') {
+            // 🦊 Cáo Lượng Giác: Tai cáo dài chóp đen + má trắng + mõm nhọn + đuôi cáo xù!
+            ctx.save(); ctx.translate(pr * 0.55, pr * 0.35); ctx.rotate(-0.4 + wag);
+            ctx.fillStyle = '#f97316';
+            ctx.beginPath(); ctx.ellipse(pr * 0.48, 0, pr * 0.62, pr * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fff7ed';
+            ctx.beginPath(); ctx.arc(pr * 0.92, 0, pr * 0.24, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            // Tall fox ears with dark tips
+            ctx.fillStyle = '#f97316'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(-pr * 0.72, -pr * 0.2); ctx.lineTo(-pr * 0.68, -pr * 1.28); ctx.lineTo(-pr * 0.08, -pr * 0.62); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(pr * 0.72, -pr * 0.2); ctx.lineTo(pr * 0.68, -pr * 1.28); ctx.lineTo(pr * 0.08, -pr * 0.62); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#1e1b4b';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.7, -pr * 0.88); ctx.lineTo(-pr * 0.68, -pr * 1.28); ctx.lineTo(-pr * 0.4, -pr * 0.92); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(pr * 0.7, -pr * 0.88); ctx.lineTo(pr * 0.68, -pr * 1.28); ctx.lineTo(pr * 0.4, -pr * 0.92); ctx.closePath(); ctx.fill();
+            // Pointed orange fox face + white cheeks
+            ctx.fillStyle = '#f97316'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(-pr * 0.95, -pr * 0.15); ctx.quadraticCurveTo(0, -pr * 0.95, pr * 0.95, -pr * 0.15);
+            ctx.quadraticCurveTo(pr * 0.6, pr * 0.72, 0, pr * 0.82); ctx.quadraticCurveTo(-pr * 0.6, pr * 0.72, -pr * 0.95, -pr * 0.15); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#fff7ed';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.82, 0); ctx.quadraticCurveTo(-pr * 0.25, pr * 0.1, 0, pr * 0.76);
+            ctx.quadraticCurveTo(pr * 0.25, pr * 0.1, pr * 0.82, 0); ctx.quadraticCurveTo(pr * 0.5, pr * 0.65, 0, pr * 0.78); ctx.quadraticCurveTo(-pr * 0.5, pr * 0.65, -pr * 0.82, 0); ctx.fill();
+            // Fox eyes + black nose
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(-pr * 0.34, -pr * 0.12, pr * 0.14, 0, Math.PI * 2); ctx.arc(pr * 0.34, -pr * 0.12, pr * 0.14, 0, Math.PI * 2); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, pr * 0.56, pr * 0.15, 0, Math.PI * 2); ctx.fill();
+        } else if (petId === 'sum_bot') {
+            // 🤖 Mini Bot ∑: Đầu robot vuông bo góc + ăng-ten neon + màn hình mắt LED xanh + lửa phản lực!
+            const thr = 0.7 + Math.sin(t * 22) * 0.3;
+            ctx.fillStyle = '#00f2ff';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.35, pr * 0.75); ctx.lineTo(0, pr * (1.28 * thr)); ctx.lineTo(pr * 0.35, pr * 0.75); ctx.closePath(); ctx.fill();
+            // Antenna
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.moveTo(0, -pr * 0.75); ctx.lineTo(0, -pr * 1.18); ctx.stroke();
+            ctx.fillStyle = '#00ff9d';
+            ctx.beginPath(); ctx.arc(0, -pr * 1.22, pr * 0.2, 0, Math.PI * 2); ctx.fill();
+            // Metallic rounded square chassis
+            ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = '#334155'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.roundRect(-pr * 0.85, -pr * 0.72, pr * 1.7, pr * 1.44, pr * 0.32); ctx.fill(); ctx.stroke();
+            // Side ear bolts
+            ctx.fillStyle = '#00ff9d';
+            ctx.fillRect(-pr * 1.02, -pr * 0.22, pr * 0.18, pr * 0.44);
+            ctx.fillRect(pr * 0.84, -pr * 0.22, pr * 0.18, pr * 0.44);
+            // Dark LED screen visor
+            ctx.fillStyle = '#020617';
+            ctx.beginPath(); ctx.roundRect(-pr * 0.66, -pr * 0.44, pr * 1.32, pr * 0.88, pr * 0.2); ctx.fill();
+            // Glowing green LED eyes
+            ctx.fillStyle = '#00ff9d';
+            ctx.fillRect(-pr * 0.44, -pr * 0.18, pr * 0.28, pr * 0.32);
+            ctx.fillRect(pr * 0.16, -pr * 0.18, pr * 0.28, pr * 0.32);
+        } else {
+            // 🐉 Rồng Vô Cực ∞: Cánh rồng dơi vỗ + sừng vàng cong + đầu rồng tím-vàng + đuôi gai!
+            ctx.fillStyle = '#7e22ce'; ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = lw;
+            // Bat-like dragon wings
+            ctx.save(); ctx.translate(-pr * 0.45, -pr * 0.1); ctx.rotate(-0.35 + flap);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-pr * 1.15, -pr * 0.72); ctx.lineTo(-pr * 0.95, pr * 0.22); ctx.lineTo(-pr * 0.48, pr * 0.05); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+            ctx.save(); ctx.translate(pr * 0.45, -pr * 0.1); ctx.rotate(0.35 - flap);
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(pr * 1.15, -pr * 0.72); ctx.lineTo(pr * 0.95, pr * 0.22); ctx.lineTo(pr * 0.48, pr * 0.05); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+            // Curved golden dragon horns
+            ctx.strokeStyle = '#ffe500'; ctx.lineWidth = pr * 0.22; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.35, -pr * 0.55); ctx.quadraticCurveTo(-pr * 0.72, -pr * 1.15, -pr * 0.32, -pr * 1.25);
+            ctx.moveTo(pr * 0.35, -pr * 0.55); ctx.quadraticCurveTo(pr * 0.72, -pr * 1.15, pr * 0.32, -pr * 1.25); ctx.stroke();
+            // Dragon head + snout
+            ctx.fillStyle = '#9333ea'; ctx.strokeStyle = '#3b0764'; ctx.lineWidth = lw;
+            ctx.beginPath(); ctx.ellipse(0, 0, pr * 0.85, pr * 0.74, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            // Golden under-snout + fierce glowing yellow eyes
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath(); ctx.ellipse(0, pr * 0.38, pr * 0.52, pr * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ffe500';
+            ctx.beginPath(); ctx.moveTo(-pr * 0.48, -pr * 0.18); ctx.lineTo(-pr * 0.15, -pr * 0.05); ctx.lineTo(-pr * 0.38, pr * 0.1); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(pr * 0.48, -pr * 0.18); ctx.lineTo(pr * 0.15, -pr * 0.05); ctx.lineTo(pr * 0.38, pr * 0.1); ctx.closePath(); ctx.fill();
         }
-        // Cute glowing eyes
-        ctx.fillStyle = petId === 'sum_bot' ? '#020617' : '#0f172a';
-        ctx.beginPath(); ctx.arc(-pr * 0.28, -pr * 0.08, pr * 0.16, 0, Math.PI * 2); ctx.arc(pr * 0.28, -pr * 0.08, pr * 0.16, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(-pr * 0.24, -pr * 0.14, pr * 0.07, 0, Math.PI * 2); ctx.arc(pr * 0.32, -pr * 0.14, pr * 0.07, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 
