@@ -68,20 +68,26 @@ window.MTData = (function () {
         infinity_core:{ id:'infinity_core',ico:'♾️', name:'Lõi Vô Cực ∞',    tag:'calc', kind:'aoe',       dmg:36, cd:1.05, range:380, cost:34, aoe:105, desc:'Vũ khí tối thượng nổ sóng vô cực!' }
     };
 
-    // 12 VẬT PHẨM NỘI TẠI TRONG SHOP
+    // 18 VẬT PHẨM NỘI TẠI CHUẨN BROTATO (TĂNG CHỈ SỐ NÀY · GIẢM CHỈ SỐ KIA — BUILD CHIẾN THUẬT!)
     const ITEMS = [
-        { id:'glasses', ico:'👓', name:'Kính Lúp lim',      cost:22, tier:1, desc:'+12% Chí Mạng, +25 Tầm hút', apply: p => { p.crit += 12; p.pickup += 25; } },
-        { id:'boots',   ico:'👟', name:'Giày Vector v⃗',     cost:20, tier:1, desc:'+12% Tốc chạy, +10 HP tối đa', apply: p => { p.spdPct += 12; p.maxHp += 10; p.hp += 10; } },
-        { id:'matrix',  ico:'🧱', name:'Giáp Ma Trận',      cost:26, tier:2, desc:'+3 Giáp, +20 HP tối đa', apply: p => { p.armor += 3; p.maxHp += 20; p.hp += 20; } },
-        { id:'coffee',  ico:'☕', name:'Cà Phê Giải Tích',  cost:28, tier:2, desc:'+18% Tốc bắn, +8% Sát thương', apply: p => { p.atkPct += 18; p.dmgPct += 8; } },
-        { id:'magnet',  ico:'🧲', name:'Nam Châm ∞',        cost:18, tier:1, desc:'+75 Tầm hút vật liệu, +1 Hồi máu/s', apply: p => { p.pickup += 75; p.regen += 1; } },
-        { id:'crown',   ico:'👑', name:'Vương Miện Gauss',  cost:42, tier:3, desc:'+25% Sát thương, +15% Tốc bắn, +10% Crit', apply: p => { p.dmgPct += 25; p.atkPct += 15; p.crit += 10; } },
-        { id:'medkit',  ico:'🌿', name:'Hồi Phục Euler',    cost:24, tier:2, desc:'+2.5 Hồi máu/giây, +15 HP tối đa', apply: p => { p.regen += 2.5; p.maxHp += 15; p.hp += 15; } },
-        { id:'chalk',   ico:'🖍️', name:'Phấn Thần Kỳ',      cost:19, tier:1, desc:'+12% Sát thương, +6% Tốc chạy', apply: p => { p.dmgPct += 12; p.spdPct += 6; } },
-        { id:'abacus',  ico:'🧮', name:'Bàn Tính Cổ',       cost:25, tier:2, desc:'+15% Tốc bắn, +15 HP tối đa', apply: p => { p.atkPct += 15; p.maxHp += 15; p.hp += 15; } },
-        { id:'prism',   ico:'💎', name:'Lăng Kính Newton',  cost:34, tier:3, desc:'+20% Chí Mạng, +15% Sát thương', apply: p => { p.crit += 20; p.dmgPct += 15; } },
-        { id:'shield2', ico:'🛡️', name:'Lá Chắn Bernoulli', cost:30, tier:2, desc:'+4 Giáp, +1.5 Hồi máu/s', apply: p => { p.armor += 4; p.regen += 1.5; } },
-        { id:'goldenpi',ico:'🪙', name:'Đồng Xu Pi Vàng',   cost:24, tier:2, desc:'+20 HP tối đa, +10% Sát thương, +10% Tốc bắn', apply: p => { p.maxHp += 20; p.hp += 20; p.dmgPct += 10; p.atkPct += 10; } }
+        { id:'glasses',  ico:'👓', name:'Kính Lúp lim',        cost:22, tier:1, desc:'+16% Chí Mạng, +30 Tầm hút | -1 Giáp', apply: p => { p.crit += 16; p.pickup += 30; p.armor -= 1; } },
+        { id:'boots',    ico:'👟', name:'Giày Vector v⃗',       cost:20, tier:1, desc:'+18% Tốc chạy | -10 HP tối đa', apply: p => { p.spdPct += 18; p.maxHp = Math.max(35, p.maxHp - 10); p.hp = Math.min(p.hp, p.maxHp); } },
+        { id:'matrix',   ico:'🧱', name:'Giáp Ma Trận',        cost:28, tier:2, desc:'+5 Giáp, +25 HP tối đa | -10% Tốc chạy', apply: p => { p.armor += 5; p.maxHp += 25; p.hp += 25; p.spdPct = Math.max(-35, p.spdPct - 10); } },
+        { id:'coffee',   ico:'☕', name:'Cà Phê Giải Tích',    cost:26, tier:2, desc:'+24% Tốc bắn | -12% Sát thương', apply: p => { p.atkPct += 24; p.dmgPct -= 12; } },
+        { id:'magnet',   ico:'🧲', name:'Nam Châm ∞',          cost:18, tier:1, desc:'+90 Tầm hút vật liệu, +1.5 Hồi máu/s | -5% Tốc chạy', apply: p => { p.pickup += 90; p.regen += 1.5; p.spdPct = Math.max(-35, p.spdPct - 5); } },
+        { id:'crown',    ico:'👑', name:'Vương Miện Gauss',    cost:46, tier:3, desc:'+35% Sát thương, +18% Tốc bắn | -20 HP tối đa, -2 Giáp', apply: p => { p.dmgPct += 35; p.atkPct += 18; p.maxHp = Math.max(35, p.maxHp - 20); p.hp = Math.min(p.hp, p.maxHp); p.armor -= 2; } },
+        { id:'medkit',   ico:'🌿', name:'Hồi Phục Euler',      cost:26, tier:2, desc:'+4 Hồi máu/giây, +15 HP tối đa | -10% Tốc bắn', apply: p => { p.regen += 4; p.maxHp += 15; p.hp += 15; p.atkPct = Math.max(-40, p.atkPct - 10); } },
+        { id:'chalk',    ico:'🖍️', name:'Phấn Đột Biến',       cost:20, tier:1, desc:'+18% Sát thương | -6% Tốc bắn', apply: p => { p.dmgPct += 18; p.atkPct = Math.max(-40, p.atkPct - 6); } },
+        { id:'abacus',   ico:'🧮', name:'Bàn Tính Cổ',         cost:24, tier:2, desc:'+20% Tốc bắn, +12% Chí mạng | -15 HP tối đa', apply: p => { p.atkPct += 20; p.crit += 12; p.maxHp = Math.max(35, p.maxHp - 15); p.hp = Math.min(p.hp, p.maxHp); } },
+        { id:'prism',    ico:'💎', name:'Lăng Kính Newton',    cost:36, tier:3, desc:'+28% Chí Mạng, +20% Sát thương | -2 Giáp, -1 Hồi máu/s', apply: p => { p.crit += 28; p.dmgPct += 20; p.armor -= 2; p.regen = Math.max(0, p.regen - 1); } },
+        { id:'shield2',  ico:'🛡️', name:'Lá Chắn Bernoulli',   cost:32, tier:2, desc:'+6 Giáp, +2 Hồi máu/s | -14% Sát thương', apply: p => { p.armor += 6; p.regen += 2; p.dmgPct -= 14; } },
+        { id:'goldenpi', ico:'🪙', name:'Đồng Xu Pi Đen',      cost:28, tier:2, desc:'+35 HP tối đa, +16% Sát thương | -12% Tốc chạy', apply: p => { p.maxHp += 35; p.hp += 35; p.dmgPct += 16; p.spdPct = Math.max(-35, p.spdPct - 12); } },
+        { id:'glasscan', ico:'🔥', name:'Pháo Thủy Tinh Δ',    cost:48, tier:4, desc:'+50% Sát thương, +20% Chí mạng | -30 HP tối đa, -3 Giáp', apply: p => { p.dmgPct += 50; p.crit += 20; p.maxHp = Math.max(35, p.maxHp - 30); p.hp = Math.min(p.hp, p.maxHp); p.armor -= 3; } },
+        { id:'titanbk',  ico:'🗿', name:'Tượng Khối Lập Phương',cost:44, tier:4, desc:'+65 HP tối đa, +7 Giáp, +3 Hồi máu/s | -18% Tốc chạy, -12% Tốc bắn', apply: p => { p.maxHp += 65; p.hp += 65; p.armor += 7; p.regen += 3; p.spdPct = Math.max(-35, p.spdPct - 18); p.atkPct = Math.max(-40, p.atkPct - 12); } },
+        { id:'overclk',  ico:'⚡', name:'Ép Xung Lượng Giác',  cost:38, tier:3, desc:'+32% Tốc bắn, +16% Tốc chạy | -2 Giáp, -1.5 Hồi máu/s', apply: p => { p.atkPct += 32; p.spdPct += 16; p.armor -= 2; p.regen = Math.max(0, p.regen - 1.5); } },
+        { id:'vampire',  ico:'🩸', name:'Hàm Số Hút Máu',      cost:34, tier:3, desc:'+5 Hồi máu/giây, +12% Sát thương | -20 HP tối đa', apply: p => { p.regen += 5; p.dmgPct += 12; p.maxHp = Math.max(35, p.maxHp - 20); p.hp = Math.min(p.hp, p.maxHp); } },
+        { id:'feather',  ico:'🪽', name:'Cánh Đạo Hàm Nhẹ',    cost:24, tier:2, desc:'+24% Tốc chạy, +10% Tốc bắn | -2 Giáp', apply: p => { p.spdPct += 24; p.atkPct += 10; p.armor -= 2; } },
+        { id:'blackhole',ico:'🌀', name:'Hố Đen Tích Phân',    cost:42, tier:4, desc:'+140 Tầm hút, +28% Sát thương, +20 HP | -15% Tốc chạy', apply: p => { p.pickup += 140; p.dmgPct += 28; p.maxHp += 20; p.hp += 20; p.spdPct = Math.max(-35, p.spdPct - 15); } }
     ];
 
     // ============================================================

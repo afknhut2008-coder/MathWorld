@@ -13,7 +13,7 @@
     <script src="skins.js"></script>
     <script src="auth.js"></script>
     <script src="math-quiz.js?v=20261130b"></script>
-    <script src="mathtato-data.js"></script>
+    <script src="mathtato-data.js?v=20261203"></script>
     <style>
         :root {
             --bg: #050914;
@@ -890,14 +890,15 @@
         else if (h.length >= 4) { setTimeout(() => coopConnect(h, true), 300); }
     })();
 
-    // ================== BROTATO PROGRESSIVE WAVE SCALING (AUTO-ESCALATING + ENDLESS!) ==================
+    // ================== BROTATO DANGER-5 PROGRESSIVE WAVE SCALING (CHALLENGING + ENDLESS!) ==================
     function getWaveScale(w) {
-        // Smooth Brotato curve: Wave 1-2 gentle, Wave 5+ ramps up, Wave 10+ intense, Wave 21+ Endless!
-        const hpMul = 1 + (w - 1) * 0.24 + Math.pow(Math.max(0, w - 5), 1.32) * 0.085;
-        const spdMul = Math.min(1.65, 1 + (w - 1) * 0.028);
-        const dmgMul = 1 + (w - 1) * 0.14 + Math.max(0, w - 10) * 0.08;
-        const dur = w === 20 ? 75 : (w >= 9 ? 60 : (15 + w * 5)); // Brotato pacing: 20s, 25s, 30s... 60s, Wave 20 = 75s!
-        return { hpMul, spdMul, dmgMul, dur };
+        // Real Brotato tension: Wave 1-2 warm-up, Wave 4+ Elites, Wave 6/12/18 Horde Waves, Wave 10+ brutal, Wave 21+ Endless!
+        const hpMul = 1.25 + (w - 1) * 0.36 + Math.pow(Math.max(0, w - 3), 1.42) * 0.14;
+        const spdMul = Math.min(1.88, 1.08 + (w - 1) * 0.042);
+        const dmgMul = 1.2 + (w - 1) * 0.22 + Math.pow(Math.max(0, w - 6), 1.2) * 0.12;
+        const dur = w === 20 ? 75 : (w >= 9 ? 60 : (15 + w * 5));
+        const isHorde = (w === 6 || w === 12 || w === 18 || (w > 20 && w % 6 === 0));
+        return { hpMul, spdMul, dmgMul, dur, isHorde };
     }
     const selDanger = 0; // kept for legacy safety; difficulty scales organically by wave!
     const DANGERS = [{ name: 'Brotato Vô Tận', hpMul: 1, spdMul: 1, dmgMul: 1, coinMul: 1 }];
@@ -1032,8 +1033,10 @@
             showToast(`⚠️ ${bd.name} XUẤT HIỆN Ở ĐỢT ${w}!`);
             state.shake = 6;
         } else {
-            if (window.MWBgm) MWBgm.setMood(w > 20 ? 'intense' : 'normal');
-            showToast(w > 20 ? `♾️ VÔ TẬN — ĐỢT ${w} (${ws.dur}s)!` : (coop.active ? `🤝 CO-OP ĐỢT ${w} (${ws.dur}s)!` : `⚔️ ĐỢT ${w} (${ws.dur}s)`));
+            if (window.MWBgm) MWBgm.setMood((w > 20 || ws.isHorde) ? 'intense' : 'normal');
+            showToast(ws.isHorde
+                ? `🔥 ĐỢT BẦY ĐÀN (HORDE) — ĐỢT ${w}! Quái tràn ra gấp đôi!`
+                : (w > 20 ? `♾️ VÔ TẬN — ĐỢT ${w} (${ws.dur}s)!` : (coop.active ? `🤝 CO-OP ĐỢT ${w} (${ws.dur}s)!` : `⚔️ ĐỢT ${w} (${ws.dur}s)`)));
         }
         updateHUD();
     }
@@ -1049,31 +1052,36 @@
 
         const r = Math.random();
         let kind = 'sub';
-        if ((w >= 5 || selDanger >= 2) && r < 0.14) kind = 'sum';          // Summoner ∑
-        else if ((w >= 3 || selDanger >= 1) && r < 0.30) kind = 'delta';   // Charger Δ
-        else if (w >= 2 && r < 0.48) kind = 'div';                         // Shooter ÷
-        else if (w >= 4 && r < 0.62) kind = 'sqrt';                        // Tank √
-        else if (w >= 2 && r < 0.80) kind = 'mul';                         // Bruiser ×
-        state.spawns.push({ x, y, kind, t: Math.max(0.55, 0.9 - selDanger * 0.05) });
+        if (w >= 4 && r < 0.16) kind = 'sum';          // Summoner ∑ (earlier!)
+        else if (w >= 2 && r < 0.34) kind = 'delta';   // Charger Δ (earlier!)
+        else if (w >= 2 && r < 0.54) kind = 'div';     // Shooter ÷
+        else if (w >= 3 && r < 0.68) kind = 'sqrt';    // Tank √
+        else if (w >= 2 && r < 0.84) kind = 'mul';     // Bruiser ×
+        const eliteChance = w >= 4 ? Math.min(0.28, 0.12 + (w - 4) * 0.015) : 0;
+        const elite = Math.random() < eliteChance;
+        state.spawns.push({ x, y, kind, elite, t: Math.max(0.45, 0.82 - w * 0.015) });
     }
 
     function materializeEnemy(s) {
         const w = state.wave;
         const ws = getWaveScale(w);
         const defs = {
-            sub:   { sym: '−', color: '#ff2d78', r: 15, hp: 20, spd: 118, dmg: 7 },
-            mul:   { sym: '×', color: '#ff8c00', r: 17, hp: 34, spd: 94,  dmg: 9 },
-            div:   { sym: '÷', color: '#bf5fff', r: 16, hp: 26, spd: 78,  dmg: 8, shooter: true, cd: 1.7 },
-            sqrt:  { sym: '√', color: '#38bdf8', r: 23, hp: 68, spd: 68,  dmg: 12 },
-            delta: { sym: 'Δ', color: '#ffe500', r: 16, hp: 28, spd: 110, dmg: 11, charger: true, dashCd: 2.2 },
-            sum:   { sym: '∑', color: '#00ff9d', r: 20, hp: 52, spd: 60,  dmg: 10, summoner: true, shooter: true, cd: 2.8 }
+            sub:   { sym: '−', color: '#ff2d78', r: 15, hp: 22, spd: 124, dmg: 8 },
+            mul:   { sym: '×', color: '#ff8c00', r: 17, hp: 38, spd: 98,  dmg: 10 },
+            div:   { sym: '÷', color: '#bf5fff', r: 16, hp: 30, spd: 82,  dmg: 9, shooter: true, cd: 1.55 },
+            sqrt:  { sym: '√', color: '#38bdf8', r: 23, hp: 78, spd: 72,  dmg: 14 },
+            delta: { sym: 'Δ', color: '#ffe500', r: 16, hp: 32, spd: 118, dmg: 12, charger: true, dashCd: 1.9 },
+            sum:   { sym: '∑', color: '#00ff9d', r: 20, hp: 60, spd: 64,  dmg: 11, summoner: true, shooter: true, cd: 2.5 }
         };
         const d = defs[s.kind] || defs.sub;
-        const mult = (coop.active ? (1 + coop.mates.size * 0.45) : 1) * ws.hpMul;
+        const mult = (coop.active ? (1 + coop.mates.size * 0.45) : 1) * ws.hpMul * (s.elite ? 2.5 : 1);
         state.enemies.push({
-            ...d, eid: coop.nextEid++,
+            ...d, eid: coop.nextEid++, elite: !!s.elite,
+            r: s.elite ? Math.round(d.r * 1.35) : d.r,
+            color: s.elite ? '#ff2d78' : d.color,
             hp: Math.round(d.hp * mult), maxHp: Math.round(d.hp * mult),
-            spd: Math.round(d.spd * ws.spdMul), dmg: Math.round(d.dmg * ws.dmgMul),
+            spd: Math.round(d.spd * ws.spdMul * (s.elite ? 1.1 : 1)),
+            dmg: Math.round(d.dmg * ws.dmgMul * (s.elite ? 1.35 : 1)),
             x: s.x, y: s.y, vx: 0, vy: 0, flash: 0
         });
     }
@@ -1113,10 +1121,11 @@
         // Enemy spawn waves (only Host spawns in Co-op!)
         if (!coop.active || coop.isHost) {
             state.spawnTimer -= dt;
-            if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < Math.min(72, 28 + state.wave * 3)) {
-                const batch = Math.min(6, 1 + Math.floor(state.wave / 3) + (coop.active ? coop.mates.size : 0));
+            if (state.spawnTimer <= 0 && state.enemies.length + state.spawns.length < Math.min(72, 32 + state.wave * 3)) {
+                const ws = getWaveScale(state.wave);
+                const batch = Math.min(8, (ws.isHorde ? 2 : 1) * (1 + Math.floor(state.wave / 2)) + (coop.active ? coop.mates.size : 0));
                 for (let i = 0; i < batch; i++) spawnEnemyMarker();
-                state.spawnTimer = Math.max(0.42, 1.55 - state.wave * 0.055);
+                state.spawnTimer = Math.max(0.28, (ws.isHorde ? 0.65 : 1.18) - state.wave * 0.05);
             }
             for (let i = state.spawns.length - 1; i >= 0; i--) {
                 state.spawns[i].t -= dt;
@@ -1883,7 +1892,9 @@
                     <span class="s-ico">${info.ico}</span>
                     <div><div class="s-name">${info.name}</div><div class="s-tier">${TIER_NAMES[(of.tier || 1) - 1]}${tagHtml}</div></div>
                 </div>
-                <div class="s-desc">${info.desc}</div>
+                <div class="s-desc">${String(info.desc || '').includes('|')
+                    ? `<span style="color:#00ff9d">${info.desc.split('|')[0].trim()}</span><br><span style="color:#ff6b9a">${info.desc.split('|')[1].trim()}</span>`
+                    : info.desc}</div>
                 <div class="s-acts">
                     <button class="s-buy" type="button" ${canBuy ? '' : 'disabled'}>${canMergeDirect ? '⬆️ Ghép' : 'Mua'} ${of.price}🪙</button>
                     <button class="s-lock${of.locked ? ' on' : ''}" type="button" title="Khóa cho đợt sau">🔒</button>
