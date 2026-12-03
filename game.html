@@ -10,7 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=Chakra+Petch:wght@600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
     <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-    <script src="skins.js?v=20261203c"></script>
+    <script src="skins.js?v=20261203d"></script>
     <script src="auth.js?v=20261203c"></script>
     <script src="math-quiz.js?v=20261130b"></script>
     <script src="mathtato-data.js?v=20261203"></script>
@@ -2493,7 +2493,8 @@
                 time: nowSec,
                 moving: Math.hypot(mvNow.dx, mvNow.dy) > 0.05,
                 flash: p.invuln > 0 && Math.floor(p.invuln * 20) % 2,
-                level: p.enhLv || 1
+                level: p.enhLv || 1,
+                alwaysShowLevel: true
             });
         } else {
             ctx.save(); ctx.translate(p.x, p.y);
@@ -2764,7 +2765,7 @@
         const sigTier = (sigWp && window.MWAuth && MWAuth.getSkinTier) ? MWAuth.getSkinTier(mySk.set) : 1;
         const skObj = (window.MWSkins && MWSkins.getSkinSkill) ? MWSkins.getSkinSkill(mySk) : null;
         const petObj = (window.MWSkins && MWSkins.PETS && mySk.pet && mySk.pet !== 'none') ? MWSkins.PETS.find(x => x.id === mySk.pet) : null;
-        const lvTag = enhLv > 1 ? ` (+${enhLv})` : '';
+        const lvTag = ` [Cấp +${enhLv}]`;
         if ($('startSkinName')) {
             $('startSkinName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🥔 Chiến Binh Toán'}${lvTag}${petObj ? ' · ' + petObj.ico + ' ' + petObj.name : ''}`;
         }

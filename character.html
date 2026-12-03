@@ -6,7 +6,7 @@
     <title>🎨 MathWorld — Tủ Nhân Vật Chibi, Hộp May Mắn &amp; Giftcode</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-    <script src="skins.js?v=20261203c"></script>
+    <script src="skins.js?v=20261203d"></script>
     <script src="auth.js?v=20261203c"></script>
     <style>
         :root {
@@ -169,10 +169,30 @@
         }
         .forge-protect input { width: 18px; height: 18px; accent-color: #00f2ff; cursor: pointer; }
         .lv-pill { display: inline-block; padding: 1px 6px; border-radius: 99px; font: 800 .66rem 'JetBrains Mono', monospace; margin-left: 4px; }
-        .lv-low { background: rgba(0,242,255,0.18); color: #00f2ff; }
-        .lv-mid { background: rgba(255,140,0,0.22); color: #fb923c; }
-        .lv-high { background: rgba(191,95,255,0.25); color: #e879f9; }
-        .lv-max { background: linear-gradient(135deg,#ffe500,#ff8c00); color: #020617; }
+        .lv-base { background: rgba(148,163,184,0.2); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.3); }
+        .lv-low { background: rgba(0,242,255,0.18); color: #00f2ff; border: 1px solid rgba(0,242,255,0.35); }
+        .lv-mid { background: rgba(16,185,129,0.22); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+        .lv-hot { background: rgba(255,140,0,0.24); color: #fb923c; border: 1px solid rgba(255,140,0,0.45); }
+        .lv-high { background: rgba(191,95,255,0.25); color: #e879f9; border: 1px solid rgba(191,95,255,0.48); }
+        .lv-max { background: linear-gradient(135deg,#ffe500,#ff8c00); color: #020617; box-shadow: 0 0 10px rgba(255,229,0,0.5); }
+        .lv-ladder { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; width: 100%; margin: 6px 0 2px; }
+        .lv-step {
+            height: 20px; border-radius: 6px; display: flex; align-items: center; justify-content: center;
+            font: 800 .62rem 'JetBrains Mono', monospace; background: rgba(255,255,255,0.06);
+            border: 1px solid rgba(255,255,255,0.1); color: #64748b; transition: .2s;
+        }
+        .lv-step.on { color: #020617; border-color: transparent; }
+        .lv-step.on.t1 { background: #94a3b8; }
+        .lv-step.on.t2 { background: #00f2ff; }
+        .lv-step.on.t4 { background: #10b981; color: #fff; }
+        .lv-step.on.t6 { background: #fb923c; color: #020617; }
+        .lv-step.on.t8 { background: #c084fc; color: #fff; }
+        .lv-step.on.t10 { background: linear-gradient(135deg,#ffe500,#ff8c00); color: #020617; box-shadow: 0 0 8px rgba(255,229,0,0.65); }
+        .lv-step.cur { transform: scale(1.12); outline: 2px solid #fff; z-index: 2; }
+        .forge-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.18s; z-index: 6; }
+        .forge-flash.gold { background: radial-gradient(circle, #fffbeb 10%, rgba(255,229,0,0.85) 60%, rgba(0,242,255,0.4)); opacity: 0.92; }
+        .forge-flash.red { background: radial-gradient(circle, #fecdd3 10%, rgba(255,45,120,0.85) 65%, rgba(127,29,29,0.5)); opacity: 0.88; }
+        .forge-flash.cyan { background: radial-gradient(circle, #e0f2fe 10%, rgba(0,242,255,0.8) 65%, rgba(14,165,233,0.4)); opacity: 0.85; }
     </style>
 
     <link rel="manifest" href="manifest.json">
@@ -198,6 +218,7 @@
             <canvas id="previewCv" width="220" height="205"></canvas>
             <div class="stage-meta">
                 <div style="font-weight:800;font-size:.9rem;color:#fff;line-height:1.25" id="charTitle">Nhân vật của bạn</div>
+                <div class="lv-ladder" id="previewLvLadder" style="margin:6px auto 4px;max-width:250px"></div>
                 <div style="font-size:.7rem;color:#00ff9d;margin-top:3px;font-weight:700" id="charWeaponTxt"></div>
                 <div style="font-size:.68rem;color:#94a3b8;margin-top:2px;line-height:1.35" id="charSkillTxt">Chạm nhân vật bên dưới để xem trước tạo hình &amp; hiệu ứng chiêu!</div>
                 <div class="stage-actions">
@@ -307,12 +328,14 @@
         </div>
 
         <div class="forge-stage" id="forgeStage">
-            <canvas id="forgeCv" width="220" height="175" style="width:205px;height:164px;display:block"></canvas>
-            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+            <div class="forge-flash" id="forgeFlash"></div>
+            <canvas id="forgeCv" width="260" height="200" style="width:240px;height:185px;display:block;position:relative;z-index:2"></canvas>
+            <div class="lv-ladder" id="forgeLvLadder" style="position:relative;z-index:3"></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:6px;position:relative;z-index:3">
                 <span id="forgeLvBadge" class="lv-pill lv-low" style="font-size:.82rem;padding:3px 10px">+1</span>
                 <button id="forgePreviewMaxBtn" type="button" style="padding:3px 9px;border-radius:99px;border:1px solid rgba(255,229,0,0.45);background:rgba(255,229,0,0.12);color:#ffe500;font:700 .68rem 'Be Vietnam Pro',sans-serif;cursor:pointer">👀 Xem thử +10</button>
             </div>
-            <div id="forgeEvoHint" style="font-size:.69rem;color:#fde68a;margin-top:5px;line-height:1.35"></div>
+            <div id="forgeEvoHint" style="font-size:.69rem;color:#fde68a;margin-top:5px;line-height:1.35;position:relative;z-index:3"></div>
         </div>
 
         <div class="forge-stat-row">
@@ -349,7 +372,204 @@
     const defaultDemoWeapons = ['🗡️', '📈', '🪄', '⚡'];
     let forgeSkinId = null, forgePreviewMax = false, forging = false;
 
-    function lvPillClass(lv) { return lv >= 10 ? 'lv-max' : lv >= 7 ? 'lv-high' : lv >= 4 ? 'lv-mid' : 'lv-low'; }
+    function lvPillClass(lv) { return lv >= 10 ? 'lv-max' : lv >= 8 ? 'lv-high' : lv >= 6 ? 'lv-hot' : lv >= 4 ? 'lv-mid' : lv >= 2 ? 'lv-low' : 'lv-base'; }
+    function renderLevelLadder(el, lv) {
+        if (!el) return;
+        let html = '';
+        for (let i = 1; i <= 10; i++) {
+            const tierCls = i >= 10 ? 't10' : i >= 8 ? 't8' : i >= 6 ? 't6' : i >= 4 ? 't4' : i >= 2 ? 't2' : 't1';
+            const cls = 'lv-step' + (i <= lv ? ' on ' + tierCls : '') + (i === lv ? ' cur' : '');
+            html += `<div class="${cls}" title="Cấp +${i}">${i === 10 ? '👑' : i}</div>`;
+        }
+        el.innerHTML = html;
+    }
+
+    // Epic Canvas Forge VFX State (Runes, 3 Hammer Slams, Shockwaves, Starbursts, Cracks, Aegis Shield!)
+    const forgeFx = { phase: 'idle', t0: 0, sparks: [], rings: [], cracks: [], banner: '', bannerCol: '#ffe500', shake: 0 };
+    function spawnForgeBurst(kind, bannerTxt) {
+        const cx = 130, cy = 104;
+        forgeFx.phase = kind;
+        forgeFx.t0 = performance.now() / 1000;
+        forgeFx.banner = bannerTxt || '';
+        forgeFx.bannerCol = kind === 'win' ? '#ffe500' : kind === 'protect' ? '#00f2ff' : '#ff2d78';
+        forgeFx.shake = kind === 'drop' ? 12 : 9;
+        forgeFx.sparks = [];
+        forgeFx.rings = [{ r: 16, maxR: 120, col: forgeFx.bannerCol, alpha: 1 }, { r: 6, maxR: 86, col: '#ffffff', alpha: 0.9 }];
+        forgeFx.cracks = [];
+        const cols = kind === 'win' ? ['#ffe500', '#00ff9d', '#00f2ff', '#ffffff', '#ff8c00']
+            : kind === 'protect' ? ['#00f2ff', '#38bdf8', '#ffffff']
+            : ['#ff2d78', '#ef4444', '#fb923c', '#fda4af'];
+        const count = kind === 'win' ? 48 : 32;
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = (kind === 'win' ? 1.8 : 1.4) + Math.random() * 4.2;
+            forgeFx.sparks.push({
+                x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (kind === 'win' ? 1.2 : 0.4),
+                sz: 2.2 + Math.random() * 3.8, col: cols[i % cols.length], life: 1, star: kind === 'win' && i % 3 === 0
+            });
+        }
+        if (kind === 'drop') {
+            for (let i = 0; i < 7; i++) {
+                const a = (i / 7) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+                const pts = [[cx, cy]];
+                let px = cx, py = cy;
+                for (let k = 1; k <= 4; k++) {
+                    px += Math.cos(a + (Math.random() - 0.5) * 0.7) * 20;
+                    py += Math.sin(a + (Math.random() - 0.5) * 0.7) * 20;
+                    pts.push([px, py]);
+                }
+                forgeFx.cracks.push(pts);
+            }
+        }
+        const fl = $('forgeFlash');
+        if (fl) {
+            fl.className = 'forge-flash ' + (kind === 'win' ? 'gold' : kind === 'protect' ? 'cyan' : 'red');
+            setTimeout(() => { fl.className = 'forge-flash'; }, 220);
+        }
+    }
+    function drawForgeCanvas(t, acc, rk) {
+        if (!fCtx || !forgeSkinId) return;
+        const W = forgeCv.width, H = forgeCv.height, cx = W / 2, cy = H / 2 + 4;
+        fCtx.clearRect(0, 0, W, H);
+        const curFLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(forgeSkinId) : 1;
+        const drawLv = forgePreviewMax ? 10 : curFLv;
+        const dt = t - forgeFx.t0;
+
+        fCtx.save();
+        if (forgeFx.shake > 0.2) {
+            fCtx.translate((Math.random() - 0.5) * forgeFx.shake, (Math.random() - 0.5) * forgeFx.shake);
+            forgeFx.shake *= 0.86;
+        }
+
+        // Background glowing anvil magic circle
+        const charging = forgeFx.phase === 'forging';
+        fCtx.save();
+        fCtx.translate(cx, cy);
+        fCtx.rotate(t * (charging ? 4.8 : 0.9));
+        fCtx.strokeStyle = charging ? '#ff8c00' : (drawLv >= 10 ? '#ffe500' : 'rgba(0,242,255,0.45)');
+        fCtx.globalAlpha = charging ? 0.82 : 0.35;
+        fCtx.lineWidth = charging ? 2.6 : 1.5;
+        fCtx.setLineDash([12, 8]);
+        fCtx.beginPath(); fCtx.arc(0, 0, charging ? 68 + Math.sin(t * 24) * 5 : 64, 0, Math.PI * 2); fCtx.stroke();
+        fCtx.setLineDash([]);
+        fCtx.rotate(-t * (charging ? 8.2 : 1.5));
+        fCtx.strokeStyle = charging ? '#ffe500' : 'rgba(255,140,0,0.35)';
+        fCtx.beginPath(); fCtx.arc(0, 0, 50, 0, Math.PI * 2); fCtx.stroke();
+        fCtx.restore();
+
+        // Inward energy embers while forging!
+        if (charging) {
+            for (let i = 0; i < 14; i++) {
+                const p = ((t * 2.4 + i / 14) % 1);
+                const rad = (1 - p) * 95;
+                const a = i * 1.15 + t * 5.2;
+                fCtx.fillStyle = i % 2 ? '#ffe500' : '#ff6b35';
+                fCtx.globalAlpha = p;
+                fCtx.beginPath(); fCtx.arc(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad, 2.5 + p * 2, 0, Math.PI * 2); fCtx.fill();
+            }
+            fCtx.globalAlpha = 1;
+        }
+
+        // Draw character with current (or +10 preview) evolution + alwaysShowLevel emblem!
+        MWSkins.drawCharacter(fCtx, cx, cy, 34, { ...acc.skin, set: forgeSkinId, pet: 'none' }, { time: t, moving: true, rankId: rk, level: drawLv, alwaysShowLevel: true });
+
+        // Animated 3-Slam Forge Hammer during forging!
+        if (charging) {
+            const prog = Math.min(1, dt / 0.96);
+            const swingCycle = (prog * 3) % 1; // 3 distinct slams!
+            const angle = swingCycle < 0.65 ? (-1.25 + (swingCycle / 0.65) * 0.25) : (-1.0 + ((swingCycle - 0.65) / 0.35) * 1.45);
+            fCtx.save();
+            fCtx.translate(cx + 48, cy + 10);
+            fCtx.rotate(angle);
+            fCtx.font = '46px sans-serif';
+            fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
+            fCtx.fillText('🔨', -26, -34);
+            fCtx.restore();
+            // Mini impact spark ring on each slam!
+            if (swingCycle > 0.88) {
+                fCtx.strokeStyle = '#ffe500'; fCtx.lineWidth = 3; fCtx.globalAlpha = 0.85;
+                fCtx.beginPath(); fCtx.arc(cx, cy, 24 + (swingCycle - 0.88) * 320, 0, Math.PI * 2); fCtx.stroke();
+                fCtx.globalAlpha = 1;
+            }
+            // Charge bar at top
+            fCtx.fillStyle = 'rgba(2,6,23,0.75)';
+            fCtx.fillRect(cx - 65, 10, 130, 8);
+            const grad = fCtx.createLinearGradient(cx - 65, 0, cx + 65, 0);
+            grad.addColorStop(0, '#ff8c00'); grad.addColorStop(1, '#ffe500');
+            fCtx.fillStyle = grad;
+            fCtx.fillRect(cx - 65, 10, 130 * prog, 8);
+        }
+
+        // Expanding shockwave rings
+        for (let i = forgeFx.rings.length - 1; i >= 0; i--) {
+            const rg = forgeFx.rings[i];
+            rg.r += 4.2;
+            rg.alpha *= 0.91;
+            if (rg.alpha < 0.04) { forgeFx.rings.splice(i, 1); continue; }
+            fCtx.strokeStyle = rg.col; fCtx.globalAlpha = rg.alpha; fCtx.lineWidth = 3.2;
+            fCtx.beginPath(); fCtx.arc(cx, cy, rg.r, 0, Math.PI * 2); fCtx.stroke();
+        }
+        fCtx.globalAlpha = 1;
+
+        // Shattering red cracks on drop!
+        if (forgeFx.phase === 'drop' && dt < 1.3 && forgeFx.cracks.length) {
+            fCtx.strokeStyle = '#ff2d78'; fCtx.lineWidth = 2.2; fCtx.globalAlpha = Math.max(0, 1 - dt / 1.3);
+            forgeFx.cracks.forEach(pts => {
+                fCtx.beginPath();
+                pts.forEach((p, idx) => idx === 0 ? fCtx.moveTo(p[0], p[1]) : fCtx.lineTo(p[0], p[1]));
+                fCtx.stroke();
+            });
+            fCtx.globalAlpha = 1;
+        }
+
+        // Cyan Aegis Shield Hexagon on protect!
+        if (forgeFx.phase === 'protect' && dt < 1.3) {
+            fCtx.save(); fCtx.translate(cx, cy);
+            fCtx.strokeStyle = '#00f2ff'; fCtx.fillStyle = 'rgba(0,242,255,0.16)';
+            fCtx.lineWidth = 3; fCtx.globalAlpha = Math.max(0, 1 - dt / 1.3);
+            fCtx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                const a = i * Math.PI / 3 - Math.PI / 6;
+                const px = Math.cos(a) * 62, py = Math.sin(a) * 62;
+                if (i === 0) fCtx.moveTo(px, py); else fCtx.lineTo(px, py);
+            }
+            fCtx.closePath(); fCtx.fill(); fCtx.stroke();
+            fCtx.restore();
+        }
+
+        // Starburst / Ember Particles
+        for (let i = forgeFx.sparks.length - 1; i >= 0; i--) {
+            const sp = forgeFx.sparks[i];
+            sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.09; sp.life -= 0.022;
+            if (sp.life <= 0) { forgeFx.sparks.splice(i, 1); continue; }
+            fCtx.fillStyle = sp.col; fCtx.globalAlpha = sp.life;
+            if (sp.star) {
+                fCtx.beginPath();
+                fCtx.moveTo(sp.x, sp.y - sp.sz * 1.4); fCtx.lineTo(sp.x + sp.sz * 0.5, sp.y - sp.sz * 0.5);
+                fCtx.lineTo(sp.x + sp.sz * 1.4, sp.y); fCtx.lineTo(sp.x + sp.sz * 0.5, sp.y + sp.sz * 0.5);
+                fCtx.lineTo(sp.x, sp.y + sp.sz * 1.4); fCtx.lineTo(sp.x - sp.sz * 0.5, sp.y + sp.sz * 0.5);
+                fCtx.lineTo(sp.x - sp.sz * 1.4, sp.y); fCtx.lineTo(sp.x - sp.sz * 0.5, sp.y - sp.sz * 0.5);
+                fCtx.closePath(); fCtx.fill();
+            } else {
+                fCtx.beginPath(); fCtx.arc(sp.x, sp.y, sp.sz, 0, Math.PI * 2); fCtx.fill();
+            }
+        }
+        fCtx.globalAlpha = 1;
+
+        // Floating Result Banner right inside Forge Canvas!
+        if (forgeFx.banner && forgeFx.phase !== 'forging' && dt < 1.8) {
+            const rise = Math.min(26, dt * 36);
+            fCtx.globalAlpha = dt > 1.2 ? Math.max(0, 1 - (dt - 1.2) / 0.6) : 1;
+            fCtx.font = '900 22px "Chakra Petch", sans-serif';
+            fCtx.textAlign = 'center'; fCtx.textBaseline = 'middle';
+            fCtx.strokeStyle = '#020617'; fCtx.lineWidth = 5;
+            fCtx.strokeText(forgeFx.banner, cx, 36 - rise * 0.4);
+            fCtx.fillStyle = forgeFx.bannerCol;
+            fCtx.fillText(forgeFx.banner, cx, 36 - rise * 0.4);
+            fCtx.globalAlpha = 1;
+        }
+        fCtx.restore();
+    }
     function getCharEvoHint(skinId, lv) {
         const m = {
             j97:     { 2: 'Vòng ánh sáng sân khấu vàng', 4: 'Đàn Đom Đóm phát sáng bay quanh', 6: 'Đôi Cánh Đom Đóm Vàng rực rỡ', 8: 'Vòng Sao Sân Khấu & Vương Miện J97', 10: '👑 Song Vòng Tối Thượng + 6 Đom Đóm + Vương Miện Đế Vương' },
@@ -412,12 +632,9 @@
             ctx.restore();
         });
         const pvLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(pvSkin.set || 'none') : 1;
-        MWSkins.drawCharacter(ctx, 110, 112, 32, pvSkin, { time: t, moving: true, rankId: rk, level: pvLv });
+        MWSkins.drawCharacter(ctx, 110, 108, 32, pvSkin, { time: t, moving: true, rankId: rk, level: pvLv, alwaysShowLevel: true });
         if (fCtx && $('forgeModal').classList.contains('open') && forgeSkinId) {
-            fCtx.clearRect(0, 0, forgeCv.width, forgeCv.height);
-            const curFLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(forgeSkinId) : 1;
-            const drawLv = forgePreviewMax ? 10 : curFLv;
-            MWSkins.drawCharacter(fCtx, 110, 96, 33, { ...acc.skin, set: forgeSkinId, pet: 'none' }, { time: t, moving: true, rankId: rk, level: drawLv });
+            drawForgeCanvas(t, acc, rk);
         }
         requestAnimationFrame(renderPreview);
     }
@@ -427,11 +644,14 @@
         const activeSkill = MWSkins.getSkinSkill ? MWSkins.getSkinSkill(pvSkin) : null;
         const activeWeapon = MWSkins.getSkinWeapon ? MWSkins.getSkinWeapon(pvSkin) : null;
 
+        const pvLvNow = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(pvSkin.set || 'none') : 1;
         if (previewPick) {
-            $('charTitle').textContent = `${previewPick.item.ico || '🎭'} ${previewPick.item.name}`;
+            const pTag = previewPick.cat === 'set' ? ` <span class="lv-pill ${lvPillClass(pvLvNow)}">${pvLvNow >= 10 ? '👑+10' : '+' + pvLvNow}</span>` : '';
+            $('charTitle').innerHTML = `${previewPick.item.ico || '🎭'} ${previewPick.item.name}${pTag}`;
         } else {
-            $('charTitle').textContent = acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn';
+            $('charTitle').innerHTML = `${acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn'} <span class="lv-pill ${lvPillClass(pvLvNow)}">${pvLvNow >= 10 ? '👑+10' : '+' + pvLvNow}</span>`;
         }
+        renderLevelLadder($('previewLvLadder'), pvLvNow);
         $('charWeaponTxt').textContent = activeWeapon ? `🗡️ Vũ khí riêng: ${activeWeapon.ico} ${activeWeapon.name}` : '';
         if (activeSkill) {
             $('charSkillTxt').innerHTML = `<span style="color:#ffe500;font-weight:700">${activeSkill.name}</span> — ${activeSkill.desc}`;
@@ -530,8 +750,8 @@
             el.type = 'button';
             el.className = 'item' + (equipped ? ' eq' : '') + (item.exclusive ? ' vip' : '');
             if (isSelected) el.style.boxShadow = '0 0 0 2px #ffe500';
-            const lvVal = (curCat === 'set' && owned && window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(item.id) : 1;
-            const tierTag = lvVal > 1 ? ` <span class="lv-pill ${lvPillClass(lvVal)}">${lvVal >= 10 ? '👑+10' : '+' + lvVal}</span>` : '';
+            const lvVal = (curCat === 'set' && owned && window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(item.id) : 0;
+            const tierTag = lvVal >= 1 ? ` <span class="lv-pill ${lvPillClass(lvVal)}">${lvVal >= 10 ? '👑+10' : '+' + lvVal}</span>` : '';
             const badgeHtml = equipped ? '<span class="badge on">✓ Mặc</span>'
                 : owned ? '<span class="badge own">Đã có</span>'
                 : curCat === 'title' ? '<span class="badge gift">🔒 Khóa</span>'
@@ -703,7 +923,8 @@
         $('forgeCoins').textContent = acc.coins || 0;
         const badge = $('forgeLvBadge');
         badge.className = 'lv-pill ' + lvPillClass(showLv);
-        badge.textContent = forgePreviewMax ? '👀 XEM THỬ +10' : (lv >= 10 ? '👑 +10 TỐI THƯỢNG' : `+${lv} / +10`);
+        badge.textContent = forgePreviewMax ? '👀 XEM THỬ +10' : (lv >= 10 ? '👑 +10 TỐI THƯỢNG' : `CẤP +${lv} / +10`);
+        renderLevelLadder($('forgeLvLadder'), showLv);
         $('forgePreviewMaxBtn').textContent = forgePreviewMax ? '↩️ Về cấp thật (+' + lv + ')' : '👀 Xem thử +10';
         $('forgeEvoHint').textContent = getCharEvoHint(forgeSkinId, showLv);
         $('forgeCurBonus').textContent = `+${(lv - 1) * 5}% Dame · +${(lv - 1) * 10} HP`;
@@ -769,54 +990,70 @@
         }
         forging = true;
         forgePreviewMax = false;
+        forgeFx.phase = 'forging';
+        forgeFx.t0 = performance.now() / 1000;
+        forgeFx.banner = '';
+        forgeFx.sparks = [];
+        forgeFx.rings = [];
+        forgeFx.cracks = [];
         $('forgeMsg').className = 'msg';
-        $('forgeMsg').textContent = '🔥 Đang nung lò & giáng búa...';
+        $('forgeMsg').style.color = '';
+        $('forgeMsg').textContent = '🔥 Đang nung lò & giáng 3 nhát búa thần...';
         const stage = $('forgeStage');
         stage.classList.remove('win', 'fail');
         stage.classList.add('shaking');
         renderForgeModal();
 
-        let beat = 0;
-        const anvil = setInterval(() => {
-            sfx(220 + beat * 90, 0.08, 'sawtooth', 0.06);
-            beat++;
-            if (beat >= 6) clearInterval(anvil);
-        }, 125);
+        // 3 rhythmic metallic anvil CLANGS synchronized with the 3 Canvas hammer slams!
+        [280, 590, 900].forEach((ms, i) => {
+            setTimeout(() => {
+                sfx(310 + i * 115, 0.11, 'triangle', 0.09);
+                sfx(620 + i * 210, 0.08, 'sine', 0.06);
+                forgeFx.shake = 5 + i * 2;
+            }, ms);
+        });
 
         setTimeout(() => {
             stage.classList.remove('shaking');
             const res = MWAuth.enhanceSkin(forgeSkinId, useProt);
             forging = false;
             if (!res.ok) {
+                forgeFx.phase = 'idle';
                 $('forgeMsg').className = 'msg err';
                 $('forgeMsg').textContent = '❌ ' + res.error;
             } else if (res.success) {
                 stage.classList.add('win');
-                sfx(880, 0.14, 'triangle', 0.1);
-                setTimeout(() => sfx(1320, 0.22, 'sine', 0.09), 90);
+                spawnForgeBurst('win', res.nextLv >= 10 ? '👑 +10 TỐI THƯỢNG!' : `✨ +${res.nextLv} THÀNH CÔNG!`);
+                sfx(784, 0.14, 'triangle', 0.1);
+                setTimeout(() => sfx(1046, 0.16, 'triangle', 0.1), 90);
+                setTimeout(() => sfx(1318, 0.28, 'sine', 0.1), 180);
                 $('forgeMsg').className = 'msg ok';
                 $('forgeMsg').textContent = res.nextLv >= 10
                     ? `👑 CHÚC MỪNG! ĐẬP THÀNH CÔNG LÊN +10 TỐI THƯỢNG!`
                     : `🎉 THÀNH CÔNG! Nhân vật đã thăng cấp lên +${res.nextLv}!`;
             } else if (res.protected) {
-                sfx(320, 0.16, 'triangle', 0.07);
+                spawnForgeBurst('protect', `🛡️ BẢO HỘ +${res.nextLv}`);
+                sfx(420, 0.16, 'sine', 0.08);
+                setTimeout(() => sfx(560, 0.2, 'triangle', 0.07), 90);
                 $('forgeMsg').className = 'msg';
                 $('forgeMsg').style.color = '#00f2ff';
                 $('forgeMsg').textContent = `🛡️ Đập xịt nhưng Bùa Bảo Hộ đã giữ nguyên cấp +${res.nextLv}!`;
             } else if (res.dropped) {
                 stage.classList.add('fail');
-                sfx(190, 0.18, 'sawtooth', 0.09);
-                setTimeout(() => sfx(130, 0.25, 'sawtooth', 0.08), 110);
+                spawnForgeBurst('drop', `💥 RỚT +${res.prevLv} → +${res.nextLv}`);
+                sfx(210, 0.2, 'sawtooth', 0.1);
+                setTimeout(() => sfx(135, 0.3, 'sawtooth', 0.09), 120);
                 $('forgeMsg').className = 'msg err';
                 $('forgeMsg').textContent = `💥 XỊT RỒI! Nhân vật bị rớt từ +${res.prevLv} xuống +${res.nextLv}!`;
             } else {
+                spawnForgeBurst('drop', `😅 XỊT · GIỮ +${res.nextLv}`);
                 sfx(260, 0.15, 'triangle', 0.07);
                 $('forgeMsg').className = 'msg err';
                 $('forgeMsg').textContent = `😅 Đập xịt! May mắn vẫn giữ nguyên cấp +${res.nextLv}.`;
             }
             renderWardrobe();
             renderForgeModal();
-        }, 820);
+        }, 980);
     });
 
     if (window.MWAuth) {

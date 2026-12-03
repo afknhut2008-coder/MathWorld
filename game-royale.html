@@ -12,7 +12,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
     <script src="mathtato-data.js"></script>
-    <script src="skins.js?v=20261203c"></script>
+    <script src="skins.js?v=20261203d"></script>
     <script src="math-quiz.js?v=20261130b"></script>
     <script src="auth.js?v=20261203c"></script>
     <style>
@@ -432,14 +432,14 @@
         if (window.MWAuth && MWAuth.get().name && !$('nameInp').value) $('nameInp').value = MWAuth.get().name;
         const setObj = (window.MWSkins && MWSkins.SETS) ? MWSkins.SETS.find(s => s.id === sk.set) : null;
         const enhLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(sk.set || 'none') : 1;
-        $('skinPrevName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🧮 Chiến Binh Toán'}${enhLv > 1 ? ' (+' + enhLv + ')' : ''}`;
+        $('skinPrevName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🧮 Chiến Binh Toán'} [Cấp +${enhLv}]`;
         $('skinPrevWp').textContent = `Vũ khí độc quyền: ${wp.ico || '⚔️'} ${wp.name} (${wp.kind === 'firefly' ? 'Bắn đàn đom đóm truy đuổi!' : wp.desc || 'Tự động tấn công'})`;
         $('skinPrevSkill').textContent = `Chiêu riêng (E): ${skl.name} — ${skl.desc}`;
         const cv = $('skinPrevCv');
         if (cv && window.MWSkins && MWSkins.drawCharacter) {
             const c = cv.getContext('2d');
             c.clearRect(0, 0, cv.width, cv.height);
-            MWSkins.drawCharacter(c, 48, 52, 24, sk, { time: performance.now() / 1000, moving: true, level: enhLv });
+            MWSkins.drawCharacter(c, 48, 52, 24, sk, { time: performance.now() / 1000, moving: true, level: enhLv, alwaysShowLevel: true });
         }
     }
     setTimeout(renderLobbySkin, 120);

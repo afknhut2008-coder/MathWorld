@@ -1288,6 +1288,53 @@
         ctx.restore();
     }
 
+    // Pre-rendered offscreen bitmap cache for +1..+10 Level Emblem Badges (0 fillText per frame!)
+    const LV_BADGE_CACHE = {};
+    function getLevelBadgeCanvas(lv) {
+        if (LV_BADGE_CACHE[lv]) return LV_BADGE_CACHE[lv];
+        const c = document.createElement('canvas');
+        c.width = 96; c.height = 38;
+        const g = c.getContext('2d');
+        const palette = lv >= 10
+            ? { bg: '#f59e0b', bg2: '#ffe500', bd: '#fffbeb', fg: '#020617', txt: '★+10' }
+            : lv >= 8
+            ? { bg: '#6d28d9', bg2: '#c084fc', bd: '#f5d0fe', fg: '#ffffff', txt: '+' + lv }
+            : lv >= 6
+            ? { bg: '#c2410c', bg2: '#fb923c', bd: '#fed7aa', fg: '#ffffff', txt: '+' + lv }
+            : lv >= 4
+            ? { bg: '#047857', bg2: '#10b981', bd: '#a7f3d0', fg: '#ffffff', txt: '+' + lv }
+            : lv >= 2
+            ? { bg: '#0369a1', bg2: '#00f2ff', bd: '#bae6fd', fg: '#020617', txt: '+' + lv }
+            : { bg: '#1e293b', bg2: '#334155', bd: '#94a3b8', fg: '#e2e8f0', txt: '+1' };
+        const grad = g.createLinearGradient(0, 0, 96, 38);
+        grad.addColorStop(0, palette.bg); grad.addColorStop(1, palette.bg2);
+        const w = lv >= 10 ? 84 : 62, h = 28, x = (96 - w) / 2, y = 5, rad = 14;
+        g.fillStyle = grad;
+        g.beginPath();
+        g.moveTo(x + rad, y); g.lineTo(x + w - rad, y); g.quadraticCurveTo(x + w, y, x + w, y + rad);
+        g.lineTo(x + w, y + h - rad); g.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        g.lineTo(x + rad, y + h); g.quadraticCurveTo(x, y + h, x, y + h - rad);
+        g.lineTo(x, y + rad); g.quadraticCurveTo(x, y, x + rad, y);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = palette.bd; g.lineWidth = 2.6; g.stroke();
+        g.fillStyle = palette.fg;
+        g.font = '900 18px "JetBrains Mono", monospace';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(palette.txt, 48, 20);
+        LV_BADGE_CACHE[lv] = c;
+        return c;
+    }
+
+    function drawLevelBadge(ctx, r, lv) {
+        try {
+            const bmp = getLevelBadgeCanvas(lv);
+            const bw = r * 1.42;
+            const bh = bw * (38 / 96);
+            ctx.drawImage(bmp, -bw / 2, r * 0.86, bw, bh);
+        } catch (e) {}
+    }
+
     // ============ MAIN DRAW ENTRY ============
     function drawCharacter(ctx, x, y, r, skinObj, opts) {
         opts = opts || {};
@@ -1452,6 +1499,14 @@
             drawPet(ctx, -r * 1.45, -r * 0.85, s.pet, t || 0, r * 0.48);
         }
         ctx.restore();
+
+        // Crisp +1..+10 Level Emblem right below feet (cached offscreen bitmap, 0 fillText/frame!)
+        if (opts.showLevel !== false && (enhLv >= 2 || opts.alwaysShowLevel)) {
+            ctx.save();
+            ctx.translate(x, y);
+            drawLevelBadge(ctx, r, enhLv);
+            ctx.restore();
+        }
     }
 
     // ============ MATH PETS (6 ANIMATED COMPANION PETS — 60FPS PURE CANVAS) ============
