@@ -6,7 +6,7 @@
     <title>🎨 MathWorld — Tủ Nhân Vật Chibi, Hộp May Mắn &amp; Giftcode</title>
     <link rel="icon" type="image/png" href="logo.png">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
-    <script src="skins.js?v=20261203d"></script>
+    <script src="skins.js?v=20261204"></script>
     <script src="auth.js?v=20261203e"></script>
     <style>
         :root {
@@ -381,18 +381,23 @@
     const cv = $('previewCv'), ctx = cv.getContext('2d');
     const forgeCv = $('forgeCv'), fCtx = forgeCv ? forgeCv.getContext('2d') : null;
     const defaultDemoWeapons = ['🗡️', '📈', '🪄', '⚡'];
-    let forgeSkinId = null, forgePreviewMax = false, forging = false;
+    let forgeSkinId = null, forgePreviewLv = 0, previewStageLv = 0, forging = false;
 
     function lvPillClass(lv) { return lv >= 10 ? 'lv-max' : lv >= 8 ? 'lv-high' : lv >= 6 ? 'lv-hot' : lv >= 4 ? 'lv-mid' : lv >= 2 ? 'lv-low' : 'lv-base'; }
-    function renderLevelLadder(el, lv) {
+    function renderLevelLadder(el, lv, onPick) {
         if (!el) return;
         let html = '';
         for (let i = 1; i <= 10; i++) {
             const tierCls = i >= 10 ? 't10' : i >= 8 ? 't8' : i >= 6 ? 't6' : i >= 4 ? 't4' : i >= 2 ? 't2' : 't1';
             const cls = 'lv-step' + (i <= lv ? ' on ' + tierCls : '') + (i === lv ? ' cur' : '');
-            html += `<div class="${cls}" title="Cấp +${i}">${i === 10 ? '👑' : i}</div>`;
+            html += `<div class="${cls}" data-lv="${i}" style="cursor:pointer" title="Bấm xem thử tiến hóa +${i}">${i === 10 ? '👑' : i}</div>`;
         }
         el.innerHTML = html;
+        if (onPick) {
+            el.querySelectorAll('.lv-step').forEach(node => {
+                node.addEventListener('click', () => onPick(Number(node.dataset.lv)));
+            });
+        }
     }
 
     // Epic Canvas Forge VFX State (Runes, 3 Hammer Slams, Shockwaves, Starbursts, Cracks, Aegis Shield!)
@@ -443,7 +448,7 @@
         const W = forgeCv.width, H = forgeCv.height, cx = W / 2, cy = H / 2 + 4;
         fCtx.clearRect(0, 0, W, H);
         const curFLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(forgeSkinId) : 1;
-        const drawLv = forgePreviewMax ? 10 : curFLv;
+        const drawLv = forgePreviewLv > 0 ? forgePreviewLv : curFLv;
         const dt = t - forgeFx.t0;
 
         fCtx.save();
@@ -583,13 +588,23 @@
     }
     function getCharEvoHint(skinId, lv) {
         const m = {
-            j97:     { 2: 'Vòng ánh sáng sân khấu vàng', 4: 'Đàn Đom Đóm phát sáng bay quanh', 6: 'Đôi Cánh Đom Đóm Vàng rực rỡ', 8: 'Vòng Sao Sân Khấu & Vương Miện J97', 10: '👑 Song Vòng Tối Thượng + 6 Đom Đóm + Vương Miện Đế Vương' },
-            sontung: { 2: 'Hào quang Spotlight hồng Sky', 4: 'Sao băng Hồng-Vàng xoay quanh', 6: 'Áo choàng Siêu Sao Đỏ-Hồng tung bay', 8: 'Cánh Pha Lê Hồng & Vương Miện M-TP', 10: '👑 Song Vòng Siêu Sao + Vương Miện Kim Cương' },
-            doremon: { 2: 'Vòng sóng tương lai Xanh Cyan', 4: 'Chuông & Bảo bối 4D xoay quanh', 6: 'Đôi Cánh Phản Lực Tương Lai', 8: 'Cổng Không Gian 4D & Vương Miện Tech', 10: '👑 Song Vòng 4D Tối Thượng + Vương Miện Tương Lai' },
-            pika:    { 2: 'Hào quang điện áp vàng chói', 4: 'Tia sét cao thế giật quanh người', 6: 'Đôi Cánh Sấm Sét Neon', 8: 'Bão Sấm Super-Saiyan & Vương Miện Sét', 10: '👑 Song Vòng Lôi Thần + Vương Miện Tối Thượng' },
-            ninja:   { 2: 'Sương mù Ám Ảnh tím huyền bí', 4: 'Phi tiêu Shuriken xoay vù vù', 6: 'Song Kiếm Katana chéo sau lưng', 8: 'Vòng Ấn Nhẫn Thuật & Vương Miện Bóng Đêm', 10: '👑 Song Vòng Ám Thần + 6 Shuriken Huyết Nguyệt' }
+            goku:    { 2: 'Khí Ki Saiyan bốc lửa quanh người', 4: 'Cân Đẩu Vân dưới chân & 3 Viên Ngọc Rồng', 6: '⚡ BIẾN HÌNH SUPER SAIYAN (Tóc Vàng Chói!)', 8: '🔵 SUPER SAIYAN BLUE + 7 Viên Ngọc Rồng', 10: '🌌 BẢN NĂNG VÔ CỰC (Tóc Bạc + Hào Quang Ngân Hà!)' },
+            conan:   { 2: 'Radar quét manh mối xanh Cyan', 4: 'Ván trượt phản lực & Kính lóe sáng Anime', 6: 'Tia điện Giày Tăng Lực đỏ & Huy hiệu Thám Tử', 8: 'Vòng Đồng Hồ Phá Án 12 số quay sau lưng', 10: '🔎 CHẾ ĐỘ "SỰ THẬT CHỈ CÓ MỘT" + Áo Choàng Trắng!' },
+            shin:    { 2: 'Vòng nét vẽ Bút Chì & Sao Pastel', 4: 'Chú chó Bạch Tuyết (Shiro) bay hộ tống!', 6: '🦸 BIẾN HÌNH SIÊU NHÂN HÀNH ĐỘNG (Mũ + Khăn Choàng)', 8: 'Vòng Xoáy Cầu Vồng 4 màu Siêu Nhân', 10: '⚡ SIÊU NHÂN HÀNH ĐỘNG ĐẠI ĐẾ (Áo Choàng Hoàng Kim!)' },
+            luffy:   { 2: 'Hơi nước hồng Gear 2 bốc nghi ngút', 4: 'Nắm đấm Haki Vũ Trang đen-đỏ cực gắt', 6: 'Dải khói Haki Gear 4 cuộn quanh người', 8: 'Áo Choàng Thuyền Trưởng Đỏ tung bay', 10: '☀️ THỨC TỈNH GEAR 5 NIKA (Tóc Trắng + Mặt Trăng Khổng Lồ!)' },
+            gojo:    { 2: 'Vòng Vô Hạ Hạn (Infinity) xanh lam', 4: 'Song Cầu Lam (Blue) & Hách (Red) xoay đối xứng', 6: '👁️ KÉO BỊT MẮT LỘ LỤC NHÃN (SIX EYES) PHÁT SÁNG!', 8: 'Vòng xoáy Hư Thức: Tử (Hollow Purple)', 10: '🌌 LÃNH ĐỊA VÔ LƯỢNG KHÔNG XỨ (Hố Đen Nhật Thực!)' },
+            ironman: { 2: 'Vòng HUD J.A.R.V.I.S quét mục tiêu', 4: 'Lửa đẩy Repulsor bay lơ lửng dưới chân', 6: 'Bộ Pháo Nano Mark-50 sau lưng & Lò Hồ Quang Tam Giác', 8: 'Khiên Năng Lượng Lục Giác Cyan', 10: '💎 MARK-85 VÔ CỰC (6 Viên Đá Vô Cực xoay quanh!)' },
+            doremon: { 2: 'Vòng sóng tương lai 4D Xanh Cyan', 4: '🚁 Chong Chóng Tre quay tít trên đầu!', 6: '🚪 Cánh Cửa Thần Kỳ hồng mở sau lưng!', 8: 'Vòng xoáy Cỗ Máy Thời Gian 4D', 10: '✨ Cổng Không-Thời Gian Hoàng Kim 2112!' },
+            pika:    { 2: 'Hào quang điện áp vàng chói', 4: 'Tia sét cao thế giật quanh người', 6: '🧢 Đội Mũ Lưỡi Trai Đỏ-Trắng của Ash!', 8: '☁️ 3 Đám Mây Bão Gigantamax Đỏ Rực!', 10: '⚡ Z-MOVE 10 TRIỆU VÔN TỐI THƯỢNG!' },
+            minion:  { 2: 'Hào quang Chuối Vàng lấp lánh', 4: 'Cầu năng lượng chuối xoay quanh', 6: '🚀 Ba-lô Phản Lực Jetpack xịt lửa!', 8: '🚨 Đèn còi báo động "BEE-DO BEE-DO" trên đầu!', 10: '🍌 SIÊU MINION MEGA JETPACK!' },
+            tungtung:{ 2: 'Vòng sóng trống Sahur rực lửa', 4: 'Cầu năng lượng Sahur xoay quanh', 6: '🏏 Cặp Gậy Bóng Chày Khổng Lồ chéo sau lưng!', 8: 'Vòng Lửa Sahur Hoàng Kim', 10: '🪵 TUNG TUNG HOÀNG KIM BẤT BẠI!' },
+            j97:     { 2: 'Ánh đèn Spotlight sân khấu vàng', 4: 'Đàn Đom Đóm phát sáng bay quanh', 6: '🎚️ Dàn Sóng Nhạc Equalizer nhảy theo nhịp!', 8: 'Khung Sao Sân Khấu Đom Đóm', 10: '✨ CONCERT ĐOM ĐÓM HUYỀN THOẠI!' },
+            sontung: { 2: 'Hào quang Spotlight hồng Sky', 4: 'Sao băng Hồng-Vàng xoay quanh', 6: '🎚️ Dàn Sóng Nhạc Sân Khấu Đỏ-Hồng rực cháy!', 8: 'Khung Sao Hào Quang Siêu Sao SKY', 10: '🌟 HOÀNG TỬ SÂN KHẤU VŨ TRỤ!' },
+            ninja:   { 2: 'Sương mù Ám Ảnh tím huyền bí', 4: 'Phi tiêu Shuriken xoay vù vù', 6: '⚔️ Song Kiếm Katana chéo sau lưng', 8: 'Vòng Ấn Nhẫn Thuật', 10: '⚫ ÁM THẦN LỤC ĐẠO (6 Cầu Đạo Ngọc sau lưng!)' },
+            astro:   { 2: 'Quỹ đạo hành tinh xanh', 4: '🪐 3 Hành Tinh Sao Thổ có vành đai xoay quanh!', 6: '🚀 Ba-lô Phản Lực NASA Jetpack!', 8: 'Vòng Hố Đen Không Gian', 10: '🌌 DU HÀNH GIA NGÂN HÀ +10!' },
+            mage:    { 2: 'Vòng Ma Pháp Giải Tích tím', 4: 'Cầu phép tích phân xoay quanh', 6: '✨ Ma Trận Phép Thuật 8 Cánh xoay!', 8: 'Vòng Ma Trận Hoàng Kim', 10: '♾️ BIỂU TƯỢNG VÔ CỰC ∞ HOÀNG KIM TRÊN ĐỈNH!' }
         };
-        const map = m[skinId] || { 2: 'Hào quang năng lượng riêng', 4: 'Cầu năng lượng xoay quanh', 6: 'Đôi Cánh Năng Lượng rực rỡ', 8: 'Vòng Ma Trận & Vương Miện Chiến Thần', 10: '👑 Song Vòng Tối Thượng + Vương Miện Đế Vương' };
+        const map = m[skinId] || { 2: 'Hào quang năng lượng riêng', 4: 'Cầu năng lượng xoay quanh', 6: 'Ma Trận Năng Lượng 8 Cánh', 8: 'Vòng Ma Trận Hoàng Kim', 10: '✨ TIẾN HÓA TỐI THƯỢNG CẤP +10!' };
         const nextMilestone = [2, 4, 6, 8, 10].find(k => k > lv);
         if (!nextMilestone) return '✨ ĐÃ ĐẠT TIẾN HÓA TỐI THƯỢNG: ' + map[10];
         return `✨ Mốc tiến hóa tiếp theo (+${nextMilestone}): ${map[nextMilestone]}`;
@@ -642,7 +657,8 @@
             ctx.fillText(ico, 0, 0);
             ctx.restore();
         });
-        const pvLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(pvSkin.set || 'none') : 1;
+        const realPvLv = (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(pvSkin.set || 'none') : 1;
+        const pvLv = previewStageLv > 0 ? previewStageLv : realPvLv;
         MWSkins.drawCharacter(ctx, 110, 108, 32, pvSkin, { time: t, moving: true, rankId: rk, level: pvLv, alwaysShowLevel: true });
         if (fCtx && $('forgeModal').classList.contains('open') && forgeSkinId) {
             drawForgeCanvas(t, acc, rk);
@@ -662,7 +678,8 @@
         } else {
             $('charTitle').innerHTML = `${acc.name ? `${acc.name} · Lv.${MWAuth.getLevel()}` : 'Nhân vật Chibi của bạn'} <span class="lv-pill ${lvPillClass(pvLvNow)}">${pvLvNow >= 10 ? '👑+10' : '+' + pvLvNow}</span>`;
         }
-        renderLevelLadder($('previewLvLadder'), pvLvNow);
+        const dispPvLv = previewStageLv > 0 ? previewStageLv : pvLvNow;
+        renderLevelLadder($('previewLvLadder'), dispPvLv, picked => { previewStageLv = (picked === pvLvNow ? 0 : picked); renderWardrobe(); });
         $('charWeaponTxt').textContent = activeWeapon ? `🗡️ Vũ khí riêng: ${activeWeapon.ico} ${activeWeapon.name}` : '';
         if (activeSkill) {
             $('charSkillTxt').innerHTML = `<span style="color:#ffe500;font-weight:700">${activeSkill.name}</span> — ${activeSkill.desc}`;
@@ -778,6 +795,7 @@
             `;
             el.addEventListener('click', () => {
                 previewPick = { cat: curCat, item };
+                previewStageLv = 0;
                 if (item.skill) skillDemoProg = 0.01;
                 $('shopMsg').textContent = '';
                 renderWardrobe();
@@ -929,14 +947,14 @@
         const setObj = MWSkins.getAllSets ? MWSkins.getAllSets().find(x => x.id === forgeSkinId) : null;
         const info = MWAuth.getForgeInfo(forgeSkinId);
         const lv = Number(info.level || info.lv || 1);
-        const showLv = forgePreviewMax ? 10 : lv;
+        const showLv = forgePreviewLv > 0 ? forgePreviewLv : lv;
         $('forgeCharName').textContent = setObj ? `${setObj.ico || '🎭'} ${setObj.name}` : (forgeSkinId === 'none' ? '🥔 Chiến Binh Toán' : forgeSkinId);
         $('forgeCoins').textContent = acc.coins || 0;
         const badge = $('forgeLvBadge');
         badge.className = 'lv-pill ' + lvPillClass(showLv);
-        badge.textContent = forgePreviewMax ? '👀 XEM THỬ +10' : (lv >= 10 ? '👑 +10 TỐI THƯỢNG' : `CẤP +${lv} / +10`);
-        renderLevelLadder($('forgeLvLadder'), showLv);
-        $('forgePreviewMaxBtn').textContent = forgePreviewMax ? '↩️ Về cấp thật (+' + lv + ')' : '👀 Xem thử +10';
+        badge.textContent = forgePreviewLv > 0 ? `👀 XEM THỬ +${forgePreviewLv}` : (lv >= 10 ? '👑 +10 TỐI THƯỢNG' : `CẤP +${lv} / +10`);
+        renderLevelLadder($('forgeLvLadder'), showLv, picked => { forgePreviewLv = (picked === lv ? 0 : picked); renderForgeModal(); });
+        $('forgePreviewMaxBtn').textContent = forgePreviewLv > 0 ? '↩️ Về cấp thật (+' + lv + ')' : '👀 Xem thử +10';
         $('forgeEvoHint').textContent = getCharEvoHint(forgeSkinId, showLv);
         $('forgeCurBonus').textContent = `+${(lv - 1) * 5}% Dame · +${(lv - 1) * 10} HP`;
 
@@ -974,7 +992,7 @@
     function openForge(skinId) {
         const acc = window.MWAuth ? MWAuth.get() : { skin: MWSkins.DEFAULT_SKIN };
         forgeSkinId = skinId || (previewPick && previewPick.cat === 'set' ? previewPick.item.id : (acc.skin && acc.skin.set) || 'none');
-        forgePreviewMax = false;
+        forgePreviewLv = 0;
         $('forgeProtectChk').checked = false;
         $('forgeMsg').textContent = '';
         $('forgeStage').classList.remove('shaking', 'win', 'fail');
@@ -985,7 +1003,7 @@
     $('openForgeTopBtn').addEventListener('click', () => openForge(null));
     $('closeForgeBtn').addEventListener('click', () => fModal.classList.remove('open'));
     fModal.addEventListener('click', e => { if (e.target === fModal) fModal.classList.remove('open'); });
-    $('forgePreviewMaxBtn').addEventListener('click', () => { forgePreviewMax = !forgePreviewMax; renderForgeModal(); });
+    $('forgePreviewMaxBtn').addEventListener('click', () => { forgePreviewLv = forgePreviewLv === 10 ? 0 : 10; renderForgeModal(); });
     $('forgeProtectChk').addEventListener('change', renderForgeModal);
 
     $('forgeHammerBtn').addEventListener('click', () => {
@@ -1000,7 +1018,7 @@
             return;
         }
         forging = true;
-        forgePreviewMax = false;
+        forgePreviewLv = 0;
         forgeFx.phase = 'forging';
         forgeFx.t0 = performance.now() / 1000;
         forgeFx.banner = '';
