@@ -111,6 +111,7 @@
             const snap = await db.getDoc(ref);
             if (!snap.exists()) return { ok: false, error: 'Mã Giftcode không tồn tại hoặc đã hết hạn!' };
             const gc = snap.data();
+            if (gc.expiresAt && Date.now() > Number(gc.expiresAt)) return { ok: false, error: 'Mã Giftcode này đã hết hạn sử dụng!' };
             const used = gc.usedCount || 0;
             const maxUses = gc.maxUses || 9999;
             if (used >= maxUses) return { ok: false, error: 'Mã Giftcode này đã hết lượt sử dụng!' };
@@ -279,6 +280,7 @@
             const snap = await db.getDoc(db.doc(db.fs, 'accounts', uname));
             if (!snap.exists()) return { ok: false, error: 'Không tìm thấy tài khoản này! Hãy bấm tab Tạo tài khoản.' };
             const acc = snap.data();
+            if (acc.banned) return { ok: false, error: '🔒 Tài khoản này đã bị tạm khóa bởi Quản trị viên!' };
             const passHash = await hashPass(pass);
             if (acc.passHash !== passHash) return { ok: false, error: 'Mật khẩu không đúng!' };
             user = {
@@ -308,9 +310,51 @@
         notify();
     }
 
+    let serverCfg = { bannerOn: false, bannerText: '', bannerColor: 'gold', eventX2Until: 0 };
+    function isX2Active() { return Number(serverCfg.eventX2Until || 0) > Date.now(); }
+
+    function renderGlobalBanner() {
+        try {
+            const p = (location.pathname || '').toLowerCase();
+            if (/game(-duel|-online|-royale)?\.html$|admin\.html$/.test(p)) return;
+            const old = document.getElementById('mwGlobalBanner');
+            const x2 = isX2Active();
+            const showBanner = serverCfg.bannerOn && serverCfg.bannerText;
+            if (!showBanner && !x2) { if (old) old.remove(); return; }
+            const themes = {
+                gold:  { bg: 'linear-gradient(90deg,rgba(255,229,0,0.18),rgba(255,140,0,0.16))', bd: 'rgba(255,229,0,0.55)', fg: '#ffe500' },
+                pink:  { bg: 'linear-gradient(90deg,rgba(255,45,120,0.2),rgba(191,95,255,0.18))', bd: 'rgba(255,45,120,0.55)', fg: '#ff8fb8' },
+                cyan:  { bg: 'linear-gradient(90deg,rgba(0,242,255,0.18),rgba(0,255,157,0.15))', bd: 'rgba(0,242,255,0.55)', fg: '#00f2ff' },
+                green: { bg: 'linear-gradient(90deg,rgba(0,255,157,0.18),rgba(16,185,129,0.16))', bd: 'rgba(0,255,157,0.55)', fg: '#00ff9d' }
+            };
+            const th = themes[serverCfg.bannerColor] || themes.gold;
+            const el = old || document.createElement('div');
+            el.id = 'mwGlobalBanner';
+            el.style.cssText = `position:relative;z-index:9800;width:100%;padding:7px 36px 7px 14px;background:${th.bg};border-bottom:1px solid ${th.bd};color:${th.fg};font:700 0.78rem 'Be Vietnam Pro',sans-serif;text-align:center;line-height:1.4;backdrop-filter:blur(8px);`;
+            const x2Tag = x2 ? `<span style="display:inline-block;padding:1px 7px;margin-right:6px;border-radius:99px;background:#ffe500;color:#020617;font:800 0.68rem 'Chakra Petch',sans-serif">🔥 X2 XU &amp; XP</span>` : '';
+            const safeTxt = String(serverCfg.bannerText || (x2 ? 'Sự kiện Giờ Vàng đang diễn ra! Mọi hoạt động đều nhận gấp đôi Xu & XP!' : '')).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+            el.innerHTML = `${x2Tag}<span>${safeTxt}</span><button type="button" aria-label="Đóng" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;color:inherit;font-size:0.95rem;cursor:pointer;opacity:0.75">✕</button>`;
+            el.querySelector('button').onclick = () => el.remove();
+            if (!old && document.body) document.body.insertBefore(el, document.body.firstChild);
+        } catch (e) {}
+    }
+
+    async function loadServerConfig() {
+        try {
+            const db = await getDb();
+            const snap = await db.getDoc(db.doc(db.fs, 'config', 'server'));
+            if (snap.exists()) {
+                serverCfg = { ...serverCfg, ...(snap.data() || {}) };
+                renderGlobalBanner();
+            }
+        } catch (e) {}
+    }
+
     function recordActivity(entry) {
-        const gain = Number(entry.xp || 0);
-        const coinGain = typeof entry.coins === 'number' ? entry.coins : Math.max(10, Math.round(gain * 0.8));
+        const mult = isX2Active() ? 2 : 1;
+        const gain = Number(entry.xp || 0) * mult;
+        const baseCoins = typeof entry.coins === 'number' ? entry.coins : Math.max(10, Math.round(Number(entry.xp || 0) * 0.8));
+        const coinGain = baseCoins * mult;
         const rpGain = typeof entry.rp === 'number' ? entry.rp
             : (entry.statsDelta && (entry.statsDelta.duelWins || entry.statsDelta.arenaWins)) ? 45
             : Math.round(gain * 0.25);
@@ -1068,6 +1112,7 @@
     window.addEventListener('focus', () => { if (user.username) syncFromCloud(); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden && user.username) syncFromCloud(); });
     loadCustomSkins();
+    setTimeout(loadServerConfig, 350);
 
     async function getLeaderboard(maxN = 10) {
         const list = [];
@@ -1105,6 +1150,9 @@
 
     window.MWAuth = {
         get: () => user,
+        getServerConfig: () => serverCfg,
+        isX2Active,
+        loadServerConfig,
         getLevel,
         getRank,
         addRankPoints,

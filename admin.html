@@ -108,6 +108,30 @@
             background: rgba(255,255,255,0.05); color: #cbd5e1; font-size: 0.72rem; font-weight: 700; cursor: pointer;
         }
         .acc-pill.on { border-color: var(--cyan); background: rgba(0,242,255,0.2); color: #fff; }
+        .kpi-grid {
+            max-width: 1220px; margin: 14px auto 0; padding: 0 18px;
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        }
+        @media (max-width: 780px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+        .kpi-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 12px 14px; display: flex; flex-direction: column; gap: 2px;
+        }
+        .kpi-lbl { font-size: 0.72rem; color: #94a3b8; font-weight: 700; }
+        .kpi-val { font: 900 1.35rem 'Chakra Petch', sans-serif; color: #fff; }
+        .full-span { grid-column: 1 / -1; }
+        .live-ops-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 14px; }
+        @media (max-width: 820px) { .live-ops-grid { grid-template-columns: 1fr; } }
+        .pl-modal-bg {
+            position: fixed; inset: 0; z-index: 950; display: none;
+            background: rgba(2,6,23,0.85); backdrop-filter: blur(8px);
+            align-items: center; justify-content: center; padding: 16px;
+        }
+        .pl-modal-bg.show { display: flex; }
+        .pl-modal {
+            width: 100%; max-width: 420px; background: var(--card);
+            border: 1.5px solid var(--gold); border-radius: 20px; padding: 18px;
+        }
     </style>
 </head>
 <body>
@@ -123,17 +147,60 @@
 </div>
 
 <header>
-    <div class="brand">👑 MATHWORLD — AI SKIN &amp; GIFTCODE STUDIO</div>
+    <div class="brand">👑 MATHWORLD — GAME MASTER LIVE-OPS STUDIO</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <a class="btn btn-ghost" href="character.html" style="text-decoration:none">🎨 Tủ Nhân Vật</a>
-        <a class="btn btn-ghost" href="game.html" style="text-decoration:none">🥔 MathTato</a>
+        <button class="btn btn-cyan" id="refreshAllBtn" type="button" style="padding:7px 12px;font-size:0.74rem">🔄 Làm mới dữ liệu</button>
+        <a class="btn btn-ghost" href="index.html" style="text-decoration:none;padding:7px 12px;font-size:0.74rem">🏠 Trang chủ</a>
+        <a class="btn btn-ghost" href="character.html" style="text-decoration:none;padding:7px 12px;font-size:0.74rem">🎨 Tủ Skin</a>
     </div>
 </header>
 
+<!-- LIVE KPI DASHBOARD -->
+<div class="kpi-grid">
+    <div class="kpi-card"><span class="kpi-lbl">🟢 ĐANG ONLINE (60s)</span><span class="kpi-val" id="kpiOnline" style="color:var(--green)">0</span></div>
+    <div class="kpi-card"><span class="kpi-lbl">👥 TỔNG TÀI KHOẢN</span><span class="kpi-val" id="kpiUsers" style="color:var(--cyan)">0</span></div>
+    <div class="kpi-card"><span class="kpi-lbl">🎟️ LƯỢT NHẬP CODE</span><span class="kpi-val" id="kpiCodes" style="color:var(--gold)">0</span></div>
+    <div class="kpi-card"><span class="kpi-lbl">🎨 SKIN HOT NHẤT</span><span class="kpi-val" id="kpiTopSkin" style="color:#ff8fb8;font-size:1.02rem">—</span></div>
+</div>
+
 <div class="wrap">
-    <!-- LEFT: GIFTCODE GENERATOR -->
+    <!-- TOP FULL-WIDTH: LIVE BROADCAST BANNER + X2 EVENT SWITCH -->
+    <section class="card full-span">
+        <h2>📢 ĐIỀU HÀNH TOÀN SERVER (THÔNG BÁO NỔI &amp; SỰ KIỆN X2)</h2>
+        <div class="live-ops-grid">
+            <div>
+                <div class="field">
+                    <label>📢 Nội dung thông báo chạy trên trang chủ TẤT CẢ người chơi</label>
+                    <input id="srvBannerTxt" placeholder="VD: 🔥 Tối nay 20h mở phòng Royale — Nhập code VIP12B2 nhận 500🪙!">
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                    <select id="srvBannerCol" style="width:140px;padding:9px 10px;border-radius:10px;background:rgba(2,6,23,0.9);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:0.78rem">
+                        <option value="gold">🟡 Vàng Gold</option>
+                        <option value="pink">🔴 Hồng Neon</option>
+                        <option value="cyan">🔵 Xanh Cyan</option>
+                        <option value="green">🟢 Xanh Lá</option>
+                    </select>
+                    <button class="btn btn-gold" id="srvBannerOnBtn" type="button" style="flex:1">📢 PHÁT THÔNG BÁO</button>
+                    <button class="btn btn-ghost" id="srvBannerOffBtn" type="button">🔕 Tắt</button>
+                </div>
+                <div class="msg" id="srvBannerMsg"></div>
+            </div>
+            <div style="background:rgba(255,229,0,0.06);border:1px solid rgba(255,229,0,0.28);border-radius:16px;padding:12px">
+                <div style="font:800 0.84rem 'Chakra Petch',sans-serif;color:var(--gold);margin-bottom:6px">⚡ CÔNG TẮC SỰ KIỆN "GIỜ VÀNG X2 XU &amp; XP"</div>
+                <div id="srvX2Status" style="font-size:0.78rem;color:#cbd5e1;margin-bottom:10px">Trạng thái: Đang tắt</div>
+                <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px">
+                    <button class="btn btn-gold" type="button" data-x2h="1" style="padding:8px;font-size:0.74rem">⚡ Bật 1 Giờ</button>
+                    <button class="btn btn-cyan" type="button" data-x2h="6" style="padding:8px;font-size:0.74rem">🔥 Bật 6 Giờ</button>
+                    <button class="btn btn-pink" type="button" data-x2h="24" style="padding:8px;font-size:0.74rem">🌟 Bật 24 Giờ</button>
+                    <button class="btn btn-ghost" type="button" data-x2h="0" style="padding:8px;font-size:0.74rem">⏹️ Tắt X2</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- LEFT: GIFTCODE GENERATOR PRO -->
     <section class="card">
-        <h2>🎁 TẠO &amp; QUẢN LÝ GIFTCODE</h2>
+        <h2>🎁 TẠO &amp; QUẢN LÝ GIFTCODE PRO</h2>
         <div class="form-grid">
             <div class="field">
                 <label>Mã Giftcode (VD: VIP12B2, J97GIFT)</label>
@@ -152,13 +219,27 @@
                 <input id="gcXp" type="number" value="200" min="0" step="50">
             </div>
         </div>
-        <div class="field">
-            <label>🎭 Tặng kèm Bộ Trang Phục (kể cả Skin AI Độc Quyền)</label>
-            <select id="gcSkin"><option value="">— Không tặng trang phục —</option></select>
+        <div class="form-grid">
+            <div class="field">
+                <label>🎭 Tặng kèm Bộ Trang Phục</label>
+                <select id="gcSkin"><option value="">— Không tặng trang phục —</option></select>
+            </div>
+            <div class="field">
+                <label>⏰ Hạn sử dụng</label>
+                <select id="gcExpHours">
+                    <option value="0">♾️ Vĩnh viễn</option>
+                    <option value="1">⏳ 1 Giờ (FOMO)</option>
+                    <option value="6">⏳ 6 Giờ</option>
+                    <option value="24">📅 24 Giờ (1 ngày)</option>
+                    <option value="72">📅 3 Ngày</option>
+                    <option value="168">📅 7 Ngày</option>
+                </select>
+            </div>
         </div>
-        <div style="display:flex;gap:8px">
-            <button class="btn btn-gold" id="gcCreateBtn" type="button" style="flex:1">✨ TẠO GIFTCODE</button>
-            <button class="btn btn-ghost" id="gcRndBtn" type="button">🎲 Mã ngẫu nhiên</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-gold" id="gcCreateBtn" type="button" style="flex:1">✨ TẠO 1 MÃ</button>
+            <button class="btn btn-cyan" id="gcBatchBtn" type="button">⚡ TẠO 5 MÃ DÙNG 1 LẦN</button>
+            <button class="btn btn-ghost" id="gcRndBtn" type="button">🎲</button>
         </div>
         <div class="msg" id="gcMsg"></div>
 
@@ -291,6 +372,38 @@
         <h3 style="font:800 0.82rem 'Chakra Petch',sans-serif;color:#cbd5e1;margin-top:16px">✨ SKIN ĐỘC QUYỀN ĐÃ TẠO</h3>
         <div class="list" id="skList"><div class="item-meta">Chưa có skin độc quyền nào.</div></div>
     </section>
+
+    <!-- BOTTOM FULL-WIDTH: PLAYER MANAGER & DIRECT GIFT -->
+    <section class="card full-span">
+        <h2>👥 QUẢN LÝ NGƯỜI CHƠI &amp; TẶNG QUÀ TRỰC TIẾP</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <input id="plSearch" placeholder="🔍 Tìm theo tên hoặc @username..." style="flex:1;min-width:180px;padding:9px 12px;border-radius:10px;background:rgba(2,6,23,0.9);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:0.82rem">
+            <select id="plSort" style="padding:9px 10px;border-radius:10px;background:rgba(2,6,23,0.9);border:1px solid rgba(255,255,255,0.18);color:#fff;font-size:0.78rem">
+                <option value="online">🟢 Online trước</option>
+                <option value="rp">🏆 Top RP cao nhất</option>
+                <option value="coins">🪙 Nhiều Xu nhất</option>
+            </select>
+        </div>
+        <div class="list" id="plList" style="max-height:420px"><div class="item-meta">Đang tải danh sách tài khoản...</div></div>
+    </section>
+</div>
+
+<!-- DIRECT GIFT MODAL -->
+<div class="pl-modal-bg" id="giftModalBg">
+    <div class="pl-modal">
+        <h2 style="margin-bottom:6px">🎁 TẶNG QUÀ TRỰC TIẾP</h2>
+        <div id="giftTargetLbl" style="font-size:0.8rem;color:var(--cyan);margin-bottom:12px;font-weight:700">Người nhận: ...</div>
+        <div class="form-grid">
+            <div class="field"><label>🪙 Cộng thêm Xu</label><input id="giftCoins" type="number" value="200" step="50"></div>
+            <div class="field"><label>🏅 Cộng thêm RP</label><input id="giftRp" type="number" value="50" step="10"></div>
+        </div>
+        <div class="field"><label>🎭 Mở khóa thẳng Skin</label><select id="giftSkin"><option value="">— Không tặng Skin —</option></select></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn btn-gold" id="giftSendBtn" type="button" style="flex:1">✅ GỬI QUÀ NGAY</button>
+            <button class="btn btn-ghost" id="giftCloseBtn" type="button">Đóng</button>
+        </div>
+        <div class="msg" id="giftMsg"></div>
+    </div>
 </div>
 
 <script src="skins.js"></script>
@@ -722,16 +835,29 @@
                         <div class="item-code">${g.code}</div>
                         <div class="item-meta">🪙 ${g.coins || 0} Xu · ⭐ ${g.xp || 0} XP ${g.skinName ? '· 🎁 ' + g.skinName : ''} · Đã dùng: ${g.usedCount || 0}/${g.maxUses || 999}</div>
                     </div>
-                    <div style="display:flex;gap:6px">
-                        <button class="btn btn-ghost" style="padding:6px 10px;font-size:0.72rem" onclick="navigator.clipboard&&navigator.clipboard.writeText('${g.code}');alert('Đã copy mã: ${g.code}')">📋</button>
-                        <button class="btn btn-pink" style="padding:6px 10px;font-size:0.72rem" onclick="window._delCode('${g.code}')">Xóa</button>
+                    <div style="display:flex;gap:5px;flex-wrap:wrap">
+                        <button class="btn btn-ghost" style="padding:6px 9px;font-size:0.72rem" onclick="navigator.clipboard&&navigator.clipboard.writeText('${g.code}');alert('Đã copy mã: ${g.code}')" title="Copy mã">📋</button>
+                        <button class="btn btn-cyan" style="padding:6px 9px;font-size:0.72rem" onclick="window._copyPost('${g.code}',${g.coins||0},${g.xp||0},'${(g.skinName||'').replace(/'/g,'')}',${g.maxUses||50})" title="Copy bài đăng phát Code">📢</button>
+                        <button class="btn btn-pink" style="padding:6px 9px;font-size:0.72rem" onclick="window._delCode('${g.code}')">Xóa</button>
                     </div>
                 </div>
             `).join('');
+            const totalUses = list.reduce((acc, x) => acc + (x.usedCount || 0), 0);
+            if ($('kpiCodes')) $('kpiCodes').textContent = totalUses;
         } catch (e) {
             $('gcList').innerHTML = '<div class="item-meta" style="color:#ff6b9a">Lỗi tải giftcode: ' + e.message + '</div>';
         }
     }
+
+    window._copyPost = function (code, coins, xp, skinName, maxUses) {
+        const parts = [];
+        if (coins > 0) parts.push(`+${coins}🪙 Xu`);
+        if (xp > 0) parts.push(`+${xp}⭐ XP`);
+        if (skinName) parts.push(`Skin ${skinName}`);
+        const post = `🎁 GIFTCODE MATHWORLD MỚI!\n👉 Mã: ${code}\n✨ Quà tặng: ${parts.join(' + ') || 'Quà bí mật'}\n⚡ Giới hạn: ${maxUses} người nhanh tay nhất!\n🌐 Vào nhập ngay tại: https://mathworld-vn.vercel.app/character.html`;
+        if (navigator.clipboard) navigator.clipboard.writeText(post);
+        alert('📢 Đã copy mẫu bài đăng phát Code! Dán thẳng vào Zalo/Facebook nhé.');
+    };
 
     $('gcCreateBtn').addEventListener('click', async () => {
         const code = $('gcCode').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
@@ -741,6 +867,7 @@
         }
         const skinId = $('gcSkin').value;
         const setObj = skinId ? MWSkins.findSet(skinId) : null;
+        const expH = Number($('gcExpHours').value || 0);
         const data = {
             coins: Math.max(0, Number($('gcCoins').value) || 0),
             xp: Math.max(0, Number($('gcXp').value) || 0),
@@ -748,6 +875,7 @@
             usedCount: 0,
             skinId: skinId || '',
             skinName: setObj ? setObj.name : '',
+            expiresAt: expH > 0 ? Date.now() + expH * 3600000 : 0,
             createdAt: Date.now()
         };
         $('gcMsg').className = 'msg'; $('gcMsg').textContent = '⏳ Đang tạo Giftcode...';
@@ -755,12 +883,42 @@
             const { db, doc, setDoc } = await MWAuth.getDb();
             await setDoc(doc(db, 'giftcodes', code), data);
             $('gcMsg').className = 'msg ok';
-            $('gcMsg').textContent = `✅ Đã tạo mã ${code}! Gửi cho bạn bè nhập tại trang character.html.`;
+            $('gcMsg').textContent = `✅ Đã tạo mã ${code}${expH > 0 ? ` (hạn ${expH}h)` : ''}!`;
             $('gcCode').value = '';
             await refreshCodes();
         } catch (e) {
             $('gcMsg').className = 'msg err';
             $('gcMsg').textContent = '❌ Lỗi tạo mã: ' + e.message;
+        }
+    });
+
+    // BATCH 5 SINGLE-USE CODES GENERATOR
+    $('gcBatchBtn').addEventListener('click', async () => {
+        const skinId = $('gcSkin').value;
+        const setObj = skinId ? MWSkins.findSet(skinId) : null;
+        const expH = Number($('gcExpHours').value || 0);
+        const coins = Math.max(0, Number($('gcCoins').value) || 0);
+        const xp = Math.max(0, Number($('gcXp').value) || 0);
+        $('gcMsg').className = 'msg'; $('gcMsg').textContent = '⏳ Đang sinh 5 mã dùng 1 lần...';
+        try {
+            const { db, doc, setDoc } = await MWAuth.getDb();
+            const made = [];
+            for (let i = 0; i < 5; i++) {
+                const code = 'MW-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+                await setDoc(doc(db, 'giftcodes', code), {
+                    coins, xp, maxUses: 1, usedCount: 0,
+                    skinId: skinId || '', skinName: setObj ? setObj.name : '',
+                    expiresAt: expH > 0 ? Date.now() + expH * 3600000 : 0,
+                    createdAt: Date.now()
+                });
+                made.push(code);
+            }
+            if (navigator.clipboard) navigator.clipboard.writeText(made.join('\n'));
+            $('gcMsg').className = 'msg ok';
+            $('gcMsg').textContent = `✅ Đã tạo & copy 5 mã dùng 1 lần: ${made.join(', ')}`;
+            await refreshCodes();
+        } catch (e) {
+            $('gcMsg').className = 'msg err'; $('gcMsg').textContent = '❌ Lỗi tạo batch: ' + e.message;
         }
     });
 
@@ -770,6 +928,163 @@
         await deleteDoc(doc(db, 'giftcodes', code));
         await refreshCodes();
     };
+
+    // ================== LIVE SERVER BANNER & X2 EVENT ==================
+    async function refreshServerOps() {
+        try {
+            const { db, doc, getDoc } = await MWAuth.getDb();
+            const snap = await getDoc(doc(db, 'config', 'server'));
+            const cfg = snap.exists() ? (snap.data() || {}) : {};
+            $('srvBannerTxt').value = cfg.bannerText || '';
+            $('srvBannerCol').value = cfg.bannerColor || 'gold';
+            const leftMs = Number(cfg.eventX2Until || 0) - Date.now();
+            if (leftMs > 0) {
+                const hrs = Math.floor(leftMs / 3600000);
+                const mins = Math.floor((leftMs % 3600000) / 60000);
+                $('srvX2Status').innerHTML = `<b style="color:#00ff9d">🔥 ĐANG BẬT X2 XU &amp; XP</b> (còn ${hrs}g ${mins}p)`;
+            } else {
+                $('srvX2Status').innerHTML = 'Trạng thái: <span style="color:#94a3b8">Đang tắt</span>';
+            }
+        } catch (e) {}
+    }
+
+    $('srvBannerOnBtn').addEventListener('click', async () => {
+        const txt = $('srvBannerTxt').value.trim();
+        if (!txt) { $('srvBannerMsg').className = 'msg err'; $('srvBannerMsg').textContent = 'Nhập nội dung thông báo trước!'; return; }
+        try {
+            const { db, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(db, 'config', 'server'), { bannerOn: true, bannerText: txt, bannerColor: $('srvBannerCol').value, updatedAt: Date.now() }, { merge: true });
+            $('srvBannerMsg').className = 'msg ok'; $('srvBannerMsg').textContent = '✅ Đã phát thông báo toàn server!';
+        } catch (e) { $('srvBannerMsg').className = 'msg err'; $('srvBannerMsg').textContent = '❌ ' + e.message; }
+    });
+    $('srvBannerOffBtn').addEventListener('click', async () => {
+        try {
+            const { db, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(db, 'config', 'server'), { bannerOn: false, updatedAt: Date.now() }, { merge: true });
+            $('srvBannerMsg').className = 'msg ok'; $('srvBannerMsg').textContent = '🔕 Đã tắt thông báo toàn server.';
+        } catch (e) {}
+    });
+    document.querySelectorAll('[data-x2h]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            const h = Number(btn.dataset.x2h || 0);
+            try {
+                const { db, doc, setDoc } = await MWAuth.getDb();
+                await setDoc(doc(db, 'config', 'server'), { eventX2Until: h > 0 ? Date.now() + h * 3600000 : 0, updatedAt: Date.now() }, { merge: true });
+                await refreshServerOps();
+            } catch (e) {}
+        });
+    });
+
+    // ================== PLAYER MANAGER, KPI ANALYTICS & DIRECT GIFT ==================
+    let allPlayers = [], giftTarget = null;
+    async function refreshPlayers() {
+        try {
+            const { db, collection, getDocs } = await MWAuth.getDb();
+            const snap = await getDocs(collection(db, 'accounts'));
+            allPlayers = [];
+            let onlineCount = 0;
+            const skinCounts = {};
+            const now = Date.now();
+            snap.forEach(d => {
+                const v = d.data() || {};
+                const isOn = (now - Number(v.lastSeen || 0)) < 65000;
+                if (isOn) onlineCount++;
+                const sk = (v.skin && v.skin.set) || 'none';
+                if (sk && sk !== 'none') skinCounts[sk] = (skinCounts[sk] || 0) + 1;
+                allPlayers.push({
+                    username: d.id,
+                    name: v.name || d.id,
+                    coins: Number(v.coins || 0),
+                    rp: Number(v.rp || 0),
+                    xp: Number(v.xp || 0),
+                    ownedCount: Array.isArray(v.ownedSkins) ? v.ownedSkins.length : 0,
+                    banned: !!v.banned,
+                    online: isOn
+                });
+            });
+            $('kpiOnline').textContent = onlineCount;
+            $('kpiUsers').textContent = allPlayers.length;
+            const topSk = Object.entries(skinCounts).sort((a, b) => b[1] - a[1])[0];
+            if (topSk) {
+                const so = window.MWSkins && MWSkins.findSet ? MWSkins.findSet(topSk[0]) : null;
+                $('kpiTopSkin').textContent = so ? `${so.ico} ${so.name} (${topSk[1]})` : `${topSk[0]} (${topSk[1]})`;
+            }
+            renderPlayers();
+        } catch (e) {
+            $('plList').innerHTML = '<div class="item-meta" style="color:#ff6b9a">Lỗi tải tài khoản: ' + e.message + '</div>';
+        }
+    }
+
+    function renderPlayers() {
+        const q = ($('plSearch').value || '').trim().toLowerCase();
+        const sort = $('plSort').value;
+        let list = allPlayers.filter(p => !q || p.name.toLowerCase().includes(q) || p.username.toLowerCase().includes(q));
+        if (sort === 'online') list.sort((a, b) => (b.online - a.online) || (b.rp - a.rp));
+        else if (sort === 'rp') list.sort((a, b) => b.rp - a.rp);
+        else list.sort((a, b) => b.coins - a.coins);
+        $('plList').innerHTML = list.map(p => {
+            const rk = window.MWAuth && MWAuth.getRank ? MWAuth.getRank(p.rp) : { ico: '🥉', fullName: 'Đồng' };
+            return `<div class="item" style="${p.banned ? 'border-color:rgba(255,45,120,0.5);opacity:0.75' : ''}">
+                <div style="min-width:0">
+                    <div style="font-weight:800;font-size:0.86rem;color:#fff">${p.online ? '🟢' : '⚪'} ${p.name} <span style="color:#64748b;font-weight:600">@${p.username}</span> ${p.banned ? '<span style="color:#ff6b9a">[ĐÃ KHÓA]</span>' : ''}</div>
+                    <div class="item-meta">${rk.ico} ${rk.fullName} (${p.rp} RP) · 🪙 ${p.coins} · 🎨 ${p.ownedCount} Skin</div>
+                </div>
+                <div style="display:flex;gap:6px;flex-shrink:0">
+                    <button class="btn btn-gold" style="padding:6px 10px;font-size:0.72rem" onclick="window._openGift('${p.username}','${p.name.replace(/'/g,'')}')">🎁 Tặng</button>
+                    <button class="btn ${p.banned ? 'btn-cyan' : 'btn-pink'}" style="padding:6px 10px;font-size:0.72rem" onclick="window._toggleBan('${p.username}',${p.banned})">${p.banned ? '🔓 Mở' : '🔒 Khóa'}</button>
+                </div>
+            </div>`;
+        }).join('') || '<div class="item-meta">Không tìm thấy tài khoản nào.</div>';
+    }
+    $('plSearch').addEventListener('input', renderPlayers);
+    $('plSort').addEventListener('change', renderPlayers);
+
+    window._openGift = function (username, name) {
+        giftTarget = username;
+        $('giftTargetLbl').textContent = `Người nhận: ${name} (@${username})`;
+        $('giftSkin').innerHTML = $('gcSkin').innerHTML;
+        $('giftMsg').textContent = '';
+        $('giftModalBg').classList.add('show');
+    };
+    $('giftCloseBtn').addEventListener('click', () => $('giftModalBg').classList.remove('show'));
+    $('giftSendBtn').addEventListener('click', async () => {
+        if (!giftTarget) return;
+        const addCoins = Number($('giftCoins').value || 0);
+        const addRp = Number($('giftRp').value || 0);
+        const skinId = $('giftSkin').value;
+        $('giftMsg').className = 'msg'; $('giftMsg').textContent = '⏳ Đang gửi quà...';
+        try {
+            const { db, doc, getDoc, setDoc } = await MWAuth.getDb();
+            const ref = doc(db, 'accounts', giftTarget);
+            const snap = await getDoc(ref);
+            const cur = snap.exists() ? (snap.data() || {}) : {};
+            const owned = Array.isArray(cur.ownedSkins) ? [...cur.ownedSkins] : [];
+            if (skinId && !owned.includes('set:' + skinId)) owned.push('set:' + skinId);
+            await setDoc(ref, {
+                coins: Math.max(0, Number(cur.coins || 0) + addCoins),
+                rp: Math.max(0, Number(cur.rp || 0) + addRp),
+                ownedSkins: owned,
+                updatedAt: Date.now()
+            }, { merge: true });
+            $('giftMsg').className = 'msg ok'; $('giftMsg').textContent = `✅ Đã gửi quà thành công cho @${giftTarget}!`;
+            await refreshPlayers();
+        } catch (e) { $('giftMsg').className = 'msg err'; $('giftMsg').textContent = '❌ ' + e.message; }
+    });
+
+    window._toggleBan = async function (username, curBan) {
+        if (!confirm(`${curBan ? 'Mở khóa' : 'Tạm khóa'} tài khoản @${username}?`)) return;
+        try {
+            const { db, doc, setDoc } = await MWAuth.getDb();
+            await setDoc(doc(db, 'accounts', username), { banned: !curBan }, { merge: true });
+            await refreshPlayers();
+        } catch (e) { alert('Lỗi: ' + e.message); }
+    };
+
+    $('refreshAllBtn').addEventListener('click', () => { refreshCodes(); refreshServerOps(); refreshPlayers(); });
+    // Hook into PIN unlock / auto-load
+    const _origRefresh = refreshCodes;
+    setTimeout(() => { if (sessionStorage.getItem('mw_admin_ok') === '1') { refreshServerOps(); refreshPlayers(); } }, 400);
+    $('pinBtn').addEventListener('click', () => setTimeout(() => { if (sessionStorage.getItem('mw_admin_ok') === '1') { refreshServerOps(); refreshPlayers(); } }, 250));
 })();
 </script>
 </body>
