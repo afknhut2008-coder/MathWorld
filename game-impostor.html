@@ -1,0 +1,2230 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Kẻ Phá Hoại Toán Học — Ultimate Edition (4–6 Người)</title>
+    <link rel="icon" type="image/png" href="logo.png">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#040814">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Chakra+Petch:wght@600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script src="skins.js?v=20261204"></script>
+    <script src="math-quiz.js?v=20261130b"></script>
+    <script src="auth.js?v=20261203e"></script>
+    <style>
+        :root {
+            --bg: #040814;
+            --card: rgba(10, 18, 38, 0.92);
+            --border: rgba(0, 242, 255, 0.28);
+            --cyan: #00f2ff;
+            --green: #00ff9d;
+            --gold: #ffe500;
+            --pink: #ff2d78;
+            --purple: #bf5fff;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            background: var(--bg); color: var(--text);
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+            user-select: none; -webkit-user-select: none;
+        }
+        #lobbyView {
+            width: 100%; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 14px 12px 44px;
+            background:
+                radial-gradient(circle at 18% 8%, rgba(191, 95, 255, 0.18), transparent 42%),
+                radial-gradient(circle at 82% 88%, rgba(255, 45, 120, 0.16), transparent 44%),
+                var(--bg);
+        }
+        .lobby-wrap { max-width: 860px; margin: 0 auto; }
+        .top-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+        .pill-link {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 7px 12px; border-radius: 10px; text-decoration: none;
+            background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16);
+            color: #e2e8f0; font: 700 0.78rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+        }
+        .hero-box {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 22px; padding: 18px 16px; text-align: center; margin-bottom: 12px;
+        }
+        .hero-box h1 {
+            font: 800 clamp(1.3rem, 4.4vw, 1.95rem) 'Chakra Petch', sans-serif;
+            background: linear-gradient(90deg, var(--purple), var(--pink), var(--cyan));
+            -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 6px;
+        }
+        .hero-box p { font-size: 0.82rem; color: var(--muted); line-height: 1.5; max-width: 680px; margin: 0 auto 12px; }
+        .skin-banner {
+            display: flex; align-items: center; gap: 12px; text-align: left;
+            padding: 10px 12px; border-radius: 16px;
+            background: rgba(0, 242, 255, 0.06); border: 1px solid rgba(0, 242, 255, 0.28);
+            margin-bottom: 10px;
+        }
+        .skin-banner canvas {
+            width: 58px; height: 58px; border-radius: 12px;
+            background: radial-gradient(circle, rgba(191,95,255,0.18), #020617); flex-shrink: 0;
+        }
+        .card {
+            background: var(--card); border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 20px; padding: 16px; margin-bottom: 12px;
+        }
+        .card h3 { font: 800 0.9rem 'Chakra Petch', sans-serif; color: var(--cyan); margin-bottom: 10px; }
+        .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .inp {
+            flex: 1; min-width: 140px; padding: 11px 12px; border-radius: 12px;
+            background: rgba(2, 6, 23, 0.9); border: 1px solid rgba(255,255,255,0.18);
+            color: #fff; font: 700 0.86rem 'Be Vietnam Pro', sans-serif; outline: none;
+        }
+        .inp:focus { border-color: var(--cyan); }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            padding: 11px 16px; border-radius: 12px; border: none; cursor: pointer;
+            font: 800 0.84rem 'Chakra Petch', sans-serif; transition: transform 0.14s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .btn-gold { background: linear-gradient(135deg, var(--gold), #ff8c00); color: #020617; }
+        .btn-cyan { background: linear-gradient(135deg, var(--cyan), var(--green)); color: #020617; }
+        .btn-pink { background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff; }
+        .btn-ghost { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.16); color: #e2e8f0; }
+        .status-txt { margin-top: 8px; font-size: 0.78rem; color: var(--cyan); min-height: 18px; }
+        .status-txt.err { color: #ff6b9a; }
+        .status-txt.ok { color: var(--green); }
+
+        .map-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+        .map-card {
+            padding: 10px 8px; border-radius: 14px; text-align: left; cursor: pointer;
+            background: rgba(255,255,255,0.03); border: 1.5px solid rgba(255,255,255,0.12);
+        }
+        .map-card.on { border-color: var(--cyan); background: rgba(0,242,255,0.1); }
+        .map-card b { display: block; font: 800 0.8rem 'Chakra Petch', sans-serif; color: #fff; margin-bottom: 2px; }
+        .map-card small { font-size: 0.68rem; color: var(--muted); line-height: 1.35; display: block; }
+
+        .guide-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+        .gtab {
+            padding: 6px 12px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.04); color: #cbd5e1;
+            font: 700 0.74rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+        }
+        .gtab.on { background: rgba(0,242,255,0.18); border-color: var(--cyan); color: #fff; }
+        .role-grid, .mech-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+        .role-card, .mech-item {
+            padding: 10px 11px; border-radius: 14px;
+            background: rgba(255,255,255,0.03); border: 1px solid var(--rc, rgba(255,255,255,0.1));
+            font-size: 0.74rem; line-height: 1.45; color: #cbd5e1;
+        }
+        
+        .mech-table-wrap { overflow-x: auto; border-radius: 14px; border: 1px solid rgba(0,242,255,0.22); background: rgba(2,6,23,0.65); }
+        .mech-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; text-align: left; }
+        .mech-table th {
+            padding: 9px 10px; background: rgba(0,242,255,0.12); color: var(--cyan);
+            font: 800 0.72rem 'Chakra Petch', sans-serif; border-bottom: 1px solid rgba(0,242,255,0.25);
+            white-space: nowrap;
+        }
+        .mech-table td {
+            padding: 8px 10px; border-bottom: 1px solid rgba(255,255,255,0.07);
+            color: #cbd5e1; line-height: 1.42; vertical-align: top;
+        }
+        .mech-table tr:last-child td { border-bottom: none; }
+        .mech-table tr:hover td { background: rgba(255,255,255,0.03); }
+        .kbadge {
+            display: inline-block; padding: 2px 7px; border-radius: 6px;
+            background: rgba(255,229,0,0.14); border: 1px solid rgba(255,229,0,0.45);
+            color: var(--gold); font: 800 0.68rem 'JetBrains Mono', monospace; white-space: nowrap;
+        }
+        .tbadge {
+            display: inline-block; padding: 2px 7px; border-radius: 99px;
+            font: 700 0.66rem 'Be Vietnam Pro', sans-serif; white-space: nowrap;
+        }
+        .tbadge.good { background: rgba(0,242,255,0.14); color: #00f2ff; border: 1px solid rgba(0,242,255,0.35); }
+        .tbadge.evil { background: rgba(255,45,120,0.16); color: #ff6b9a; border: 1px solid rgba(255,45,120,0.4); }
+        .tbadge.all  { background: rgba(0,255,157,0.14); color: #00ff9d; border: 1px solid rgba(0,255,157,0.35); }
+        .tbadge.neu  { background: rgba(255,229,0,0.14); color: #ffe500; border: 1px solid rgba(255,229,0,0.4); }
+
+        .role-card b { display: block; font: 800 0.82rem 'Chakra Petch', sans-serif; color: var(--rc, #fff); margin-bottom: 3px; }
+
+        #roomPanel { display: none; }
+        .room-code-big { font: 900 1.8rem 'JetBrains Mono', monospace; color: var(--gold); letter-spacing: 4px; }
+        .slots-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0; }
+        .slot-card {
+            padding: 10px 8px; border-radius: 14px; text-align: center;
+            background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); font-size: 0.76rem;
+        }
+        .slot-card.filled { border-color: var(--sc, var(--cyan)); background: rgba(0,242,255,0.07); }
+
+        /* ===== MATCH VIEW ===== */
+        #matchView { display: none; position: fixed; inset: 0; width: 100%; height: 100%; background: #020617; touch-action: none; }
+        #gameCanvas { display: block; width: 100%; height: 100%; }
+
+        .hud-top {
+            position: fixed; top: 8px; left: 8px; right: 8px; z-index: 20;
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; pointer-events: none;
+        }
+        .hud-group { display: flex; flex-wrap: wrap; gap: 5px; pointer-events: auto; align-items: center; }
+        .hpill {
+            padding: 5px 10px; border-radius: 99px;
+            background: rgba(4, 10, 26, 0.88); border: 1px solid rgba(255,255,255,0.18);
+            font: 700 0.74rem 'JetBrains Mono', monospace; color: #fff; backdrop-filter: blur(8px);
+        }
+        .hpill.role { border-color: var(--rc, var(--cyan)); color: var(--rc, var(--cyan)); }
+        .task-bar-wrap { width: 115px; height: 10px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,0.12); border: 1px solid rgba(0,255,157,0.45); }
+        .task-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--cyan), var(--green)); transition: width 0.25s; }
+
+        .crisis-banner {
+            display: none; position: fixed; top: 48px; left: 50%; transform: translateX(-50%); z-index: 32;
+            padding: 6px 16px; border-radius: 99px;
+            background: rgba(225, 29, 72, 0.92); border: 1.5px solid #ffe500;
+            color: #fff; font: 800 0.8rem 'Chakra Petch', sans-serif;
+            animation: pulseRed 0.7s infinite alternate; max-width: 92vw; text-align: center;
+        }
+        @keyframes pulseRed { from { box-shadow: 0 0 8px rgba(255,45,120,0.4); } to { box-shadow: 0 0 24px rgba(255,229,0,0.85); } }
+
+        .toast {
+            position: fixed; top: 86px; left: 50%; transform: translateX(-50%);
+            z-index: 35; padding: 7px 14px; border-radius: 99px;
+            background: rgba(6, 12, 30, 0.95); border: 1px solid var(--gold);
+            color: var(--gold); font: 700 0.8rem 'Be Vietnam Pro', sans-serif;
+            opacity: 0; pointer-events: none; transition: opacity 0.22s; max-width: 92vw; text-align: center;
+        }
+        .toast.show { opacity: 1; }
+
+        .joy-zone {
+            position: fixed; bottom: 16px; left: 16px; z-index: 24;
+            width: 122px; height: 122px; border-radius: 50%;
+            background: rgba(0, 242, 255, 0.08); border: 2px solid rgba(0, 242, 255, 0.32);
+            touch-action: none; display: flex; align-items: center; justify-content: center;
+        }
+        .joy-knob { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle, var(--cyan), rgba(0,242,255,0.35)); border: 2px solid #fff; pointer-events: none; }
+        @media (pointer: fine) and (min-width: 900px) { .joy-zone { opacity: 0.32; width: 96px; height: 96px; } }
+
+        .act-pad {
+            position: fixed; bottom: 12px; right: 12px; z-index: 25;
+            display: grid; grid-template-columns: repeat(2, auto); gap: 7px;
+        }
+        .abtn {
+            min-width: 78px; height: 52px; padding: 5px 9px; border-radius: 15px;
+            border: 2px solid rgba(255,255,255,0.22); background: rgba(6, 12, 30, 0.9);
+            color: #fff; font: 800 0.68rem 'Chakra Petch', sans-serif;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+            cursor: pointer; backdrop-filter: blur(8px);
+        }
+        .abtn:active { transform: scale(0.92); }
+        .abtn:disabled { opacity: 0.36; cursor: not-allowed; }
+        .abtn.use { border-color: var(--green); color: var(--green); }
+        .abtn.report { border-color: var(--gold); color: var(--gold); }
+        .abtn.kill { border-color: var(--pink); color: #ff6b9a; }
+        .abtn.sab { border-color: var(--purple); color: #d8b4fe; }
+        .abtn.morph { border-color: #38bdf8; color: #7dd3fc; }
+        .abtn.lock { border-color: #fb923c; color: #fdba74; }
+        .abtn.crisis { border-color: #ff2d78; color: #ffe500; background: rgba(136, 19, 55, 0.72); }
+        .abtn small { font: 700 0.58rem 'JetBrains Mono', monospace; color: #cbd5e1; }
+
+        .ov {
+            position: fixed; inset: 0; z-index: 60; display: none;
+            background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(7px);
+            align-items: center; justify-content: center; padding: 12px;
+        }
+        .ov.show { display: flex; }
+        .modal {
+            width: 100%; max-width: 490px; max-height: 92vh; overflow-y: auto;
+            border-radius: 22px; padding: 18px 16px;
+            background: rgba(10, 18, 38, 0.97); border: 1.5px solid var(--cyan); text-align: center;
+        }
+        .topic-tag {
+            display: inline-block; padding: 3px 10px; border-radius: 99px; margin-bottom: 8px;
+            background: rgba(0,242,255,0.14); border: 1px solid rgba(0,242,255,0.45);
+            color: var(--cyan); font: 800 0.7rem 'Chakra Petch', sans-serif;
+        }
+        .q-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+        .q-opt {
+            padding: 12px 8px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.16);
+            background: rgba(255,255,255,0.06); color: #fff;
+            font: 800 0.9rem 'Be Vietnam Pro', sans-serif; cursor: pointer;
+        }
+        .q-opt:hover { border-color: var(--cyan); background: rgba(0,242,255,0.14); }
+        .parry-bar { width: 100%; height: 10px; border-radius: 99px; background: rgba(255,255,255,0.12); overflow: hidden; margin: 8px 0 10px; }
+        .parry-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--pink), var(--gold)); transition: width 0.08s linear; }
+
+        /* SECURITY CAMERAS OVERLAY */
+        .cam-modal { max-width: 720px; border-color: var(--green); }
+        .cam-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+        .cam-feed { border-radius: 12px; overflow: hidden; border: 1.5px solid rgba(0,255,157,0.45); background: #020617; }
+        .cam-feed canvas { display: block; width: 100%; height: 150px; }
+        .cam-lbl { font: 700 0.68rem 'JetBrains Mono', monospace; color: var(--green); padding: 4px 6px; background: rgba(0,255,157,0.1); }
+
+        .meet-modal { max-width: 670px; text-align: left; border-color: var(--gold); }
+        .meet-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; margin: 10px 0; }
+        .vote-list { display: flex; flex-direction: column; gap: 6px; }
+        .vote-row {
+            display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: 7px 9px; border-radius: 12px;
+            background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); font-size: 0.76rem;
+        }
+        .vote-row.dead { opacity: 0.45; }
+        .vote-btn {
+            padding: 5px 9px; border-radius: 8px; border: none; cursor: pointer;
+            background: linear-gradient(135deg, var(--pink), var(--purple)); color: #fff;
+            font: 800 0.7rem 'Chakra Petch', sans-serif;
+        }
+        .guess-btn {
+            padding: 5px 8px; border-radius: 8px; border: 1px solid var(--gold); cursor: pointer;
+            background: rgba(255,229,0,0.16); color: var(--gold);
+            font: 800 0.68rem 'Chakra Petch', sans-serif;
+        }
+        .vote-btn:disabled, .guess-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .evidence-box {
+            padding: 8px 10px; border-radius: 12px; background: rgba(0,242,255,0.06);
+            border: 1px solid rgba(0,242,255,0.24); font-size: 0.72rem; color: #cbd5e1;
+            max-height: 105px; overflow-y: auto; margin-bottom: 8px; line-height: 1.45;
+        }
+        .chat-box {
+            height: 150px; overflow-y: auto; padding: 8px; border-radius: 12px;
+            background: rgba(2,6,23,0.75); border: 1px solid rgba(255,255,255,0.1);
+            font-size: 0.74rem; display: flex; flex-direction: column; gap: 5px; margin-bottom: 6px;
+        }
+        .quick-chats { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+        .qchat { padding: 4px 8px; border-radius: 99px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.05); color: #e2e8f0; font-size: 0.68rem; cursor: pointer; }
+        .ghost-banner {
+            display: none; position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+            z-index: 30; padding: 7px 14px; border-radius: 99px;
+            background: rgba(191,95,255,0.22); border: 1px solid var(--purple); color: #f3e8ff; font: 700 0.76rem 'Be Vietnam Pro', sans-serif;
+        }
+        .radar-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; text-align: left; }
+        .radar-cell { padding: 8px 10px; border-radius: 10px; background: rgba(0,242,255,0.07); border: 1px solid rgba(0,242,255,0.24); font-size: 0.76rem; display: flex; justify-content: space-between; }
+
+        @media (max-width: 680px) {
+            .map-grid, .role-grid, .mech-list, .meet-grid, .radar-grid, .cam-grid { grid-template-columns: 1fr; }
+            .slots-grid { grid-template-columns: repeat(2, 1fr); }
+            .hpill { font-size: 0.66rem; padding: 4px 7px; }
+            .abtn { min-width: 66px; height: 46px; font-size: 0.62rem; }
+            .task-bar-wrap { width: 76px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- ==================== LOBBY ==================== -->
+    <div id="lobbyView">
+        <div class="lobby-wrap">
+            <div class="top-nav">
+                <a class="pill-link" href="index.html#giai-tri">← Trang chủ</a>
+                <a class="pill-link" href="character.html" style="border-color:rgba(0,255,157,0.45);color:#00ff9d">🎨 Đổi Skin &amp; Đập +10</a>
+            </div>
+
+            <div class="hero-box">
+                <h1>🕵️ KẺ PHÁ HOẠI TOÁN HỌC — ULTIMATE (4–6P)</h1>
+                <p>Full bộ cơ chế suy luận siêu cuốn: <b>Biến Hình Đồng Dạng (~)</b> đổ tội · <b>Khóa Cửa Laser Bất Đẳng Thức</b> · <b>Camera An Ninh f(x)</b> · <b>Nhiệm Vụ Đôi Hệ Phương Trình</b> · <b>Cược Đoán Vai Phòng Họp</b> · <b>Cổ Vật |x| &amp; lim</b> · <b>Khủng Hoảng ÷0</b>!</p>
+                <div class="skin-banner">
+                    <canvas id="skinPrevCv" width="96" height="96"></canvas>
+                    <div style="flex:1;min-width:0">
+                        <div id="skinPrevName" style="font:800 0.9rem 'Chakra Petch',sans-serif;color:#ffe500">Nhân vật của bạn</div>
+                        <div style="font-size:0.74rem;color:#00f2ff;margin-top:2px">✨ Tự động đồng bộ Skin Chibi &amp; Cấp cường hóa từ tài khoản MathWorld!</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ENTRY PANEL -->
+            <div class="card" id="entryPanel">
+                <h3>🚪 GHÉP PHÒNG HOẶC CHƠI VỚI BOT</h3>
+                <div class="row" style="margin-bottom:10px">
+                    <input class="inp" id="nameInp" maxlength="16" placeholder="Tên hiển thị của bạn...">
+                    <button class="btn btn-gold" id="createRoomBtn" type="button">🔥 TẠO PHÒNG (4–6P)</button>
+                </div>
+                <div class="row" style="margin-bottom:10px">
+                    <input class="inp" id="codeInp" maxlength="4" inputmode="numeric" placeholder="Nhập mã phòng 4 số...">
+                    <button class="btn btn-cyan" id="joinRoomBtn" type="button">🚪 VÀO PHÒNG</button>
+                    <button class="btn btn-pink" id="soloBotBtn" type="button">🤖 CHƠI NGAY VỚI 5 BOT</button>
+                </div>
+                <div style="font-size:0.74rem;color:var(--muted);font-weight:700;margin-top:6px">🗺️ CHỌN BẢN ĐỒ RỘNG 2400×1680 (8 TRẠM TOÁN + CAMERA + NHIỆM VỤ ĐÔI):</div>
+                <div class="map-grid" id="mapGridEntry"></div>
+                <div class="status-txt" id="entryStatus"></div>
+            </div>
+
+            <!-- WAITING ROOM PANEL -->
+            <div class="card" id="roomPanel">
+                <div class="row" style="justify-content:space-between;margin-bottom:8px">
+                    <div>
+                        <div style="font-size:0.7rem;color:var(--muted);font-weight:700">MÃ PHÒNG IMPOSTOR</div>
+                        <div class="room-code-big" id="roomCodeDisp">----</div>
+                    </div>
+                    <div class="row" style="gap:6px">
+                        <button class="pill-link" id="copyCodeBtn" type="button">📋 Copy mã</button>
+                        <button class="pill-link" id="copyLinkBtn" type="button">🔗 Link mời</button>
+                        <button class="pill-link" id="leaveRoomBtn" type="button" style="border-color:rgba(255,45,120,0.45);color:#ff6b9a">🚪 Rời</button>
+                    </div>
+                </div>
+                <div class="slots-grid" id="slotsGrid"></div>
+                <div class="map-grid" id="mapGridRoom"></div>
+                <div class="row" id="hostControls">
+                    <button class="btn btn-ghost" id="addBotBtn" type="button" style="flex:1">🤖 + Thêm Bot (cho đủ 6)</button>
+                    <button class="btn btn-gold" id="startMatchBtn" type="button" style="flex:2">🚀 BẮT ĐẦU VÁN CHƠI!</button>
+                </div>
+                <div class="status-txt" id="roomStatus"></div>
+            </div>
+
+            <!-- DETAILED HOW-TO-PLAY GUIDE -->
+            <div class="card">
+                <h3>📋 BẢNG HƯỚNG DẪN CHI TIẾT CƠ CHẾ CHƠI (ĐỌC TRƯỚC KHI VÀO TRẬN)</h3>
+                <div class="guide-tabs">
+                    <button class="gtab on" type="button" data-gt="mechs">🔥 Bảng Cơ Chế &amp; Phím Tắt</button>
+                    <button class="gtab" type="button" data-gt="roles">🎭 Bảng 4 Vai Trò &amp; Điều Kiện Thắng</button>
+                    <button class="gtab" type="button" data-gt="rooms">📚 8 Phòng Toán Chuyên Biệt</button>
+                </div>
+
+                <!-- TAB 1: FULL MECHANICS TABLE (DEFAULT VISIBLE ON MATCHMAKING SCREEN) -->
+                <div id="gt-mechs" class="mech-table-wrap">
+                    <table class="mech-table">
+                        <thead>
+                            <tr>
+                                <th>Cơ Chế / Tính Năng</th>
+                                <th>Phe Dùng</th>
+                                <th>Phím / Cách Kích Hoạt</th>
+                                <th>Chi Tiết Cách Hoạt Động &amp; Mẹo Lật Kèo</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><b style="color:#00f2ff">⚡ Trạm Toán + Tăng Tốc Vector</b></td>
+                                <td><span class="tbadge all">Tất cả</span></td>
+                                <td><span class="kbadge">E</span> tại Trạm</td>
+                                <td>Giải đúng câu hỏi đúng chuyên đề của phòng để nạp năng lượng. Giải xong nhận <b>+35% tốc độ chạy trong 5s</b>. Kẻ Phá Hoại bấm vào sẽ <b>cài Bẫy Đảo Phím 6s</b>!</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#ffe500">🤝 Nhiệm Vụ Đôi (Hệ PT)</b></td>
+                                <td><span class="tbadge good">Phe Thiện</span></td>
+                                <td><span class="kbadge">E</span> tại Trạm Vàng</td>
+                                <td>Cần <b>2 người đứng gần</b> (chế độ Bot tự mở) để giải Hệ PT 2 bước tìm <b>x</b> rồi <b>y</b>. Hoàn thành cộng ngay <b>+25% thanh năng lượng</b> và chứng minh trong sạch!</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#ff6b9a">🛡️ Phản Đòn Sinh Tử (3s)</b></td>
+                                <td><span class="tbadge good">Nạn nhân</span></td>
+                                <td>Tự bật khi bị ×0</td>
+                                <td>Khi bị Kẻ Phá Hoại bấm <b>Nhân 0 (Q)</b>, bạn có <b>3 giây</b> tính nhẩm nhanh! Đúng = bật khiên đẩy văng hung thủ và sống sót; Sai / hết giờ = bị hạ gục.</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#7dd3fc">🎭 Phép Đồng Dạng (~)</b></td>
+                                <td><span class="tbadge evil">Phá Hoại</span></td>
+                                <td><span class="kbadge">C</span> (hồi 34s)</td>
+                                <td>Sao chép y hệt <b>Skin Chibi &amp; Tên</b> của 1 người chơi khác trong <b>10 giây</b> để gây án ngay trước mặt nhân chứng và đổ tội cực gắt!</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#fdba74">🚪 Khóa Cửa Laser Bất Đẳng Thức</b></td>
+                                <td><span class="tbadge evil">Phá Hoại</span></td>
+                                <td><span class="kbadge">V</span> (hồi 32s)</td>
+                                <td>Bật lưới laser đỏ khóa toàn bộ cửa thông phòng trong <b>10 giây</b>. Người bị nhốt đứng sát cửa bấm <span class="kbadge">E</span> <b>giải nhanh 1 bất đẳng thức</b> để phá khóa sớm!</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#ff2d78">☢️ Khủng Hoảng Chia Cho 0 (÷0)</b></td>
+                                <td><span class="tbadge evil">Phá Hoại</span></td>
+                                <td><span class="kbadge">G</span> (hồi 42s)</td>
+                                <td>Kích hoạt báo động đỏ <b>35 giây</b>! Phe Thiện phải chạy theo mũi tên đỏ tới <b>cả 2 Lõi ÷0</b> ở 2 đầu bản đồ giải khóa — không kịp sẽ nổ tung và thua ngay!</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#d8b4fe">💡 Tắt Đèn &amp; 🌀 Cổng ∞</b></td>
+                                <td><span class="tbadge evil">Phá Hoại</span></td>
+                                <td><span class="kbadge">F</span> · <span class="kbadge">E</span> ở ∞</td>
+                                <td><b>Tắt Đèn (F):</b> Thu hẹp tầm nhìn phe Thiện 14s (hồi 26s). <b>Cổng ∞:</b> Dịch chuyển tức thời qua 4 góc bản đồ để tẩu thoát.</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#00ff9d">📹 Camera An Ninh f(x)</b></td>
+                                <td><span class="tbadge all">Tất cả</span></td>
+                                <td><span class="kbadge">E</span> dưới Sảnh</td>
+                                <td>Mở <b>3 màn hình trực tiếp</b> soi 3 ngã tư hành lang. Khi có người đang soi, <b>đèn LED đỏ</b> trên 3 mắt Cam ngoài hành lang sẽ nhấp nháy!</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#38bdf8">📡 Đài Radar Quét Nhiệt Σ</b></td>
+                                <td><span class="tbadge all">Tất cả</span></td>
+                                <td><span class="kbadge">E</span> trên Sảnh</td>
+                                <td>Hiển thị <b>số lượng người còn sống trong từng phòng</b> theo thời gian thực — cực dễ bắt bài kẻ vừa chui Cổng ∞ nhảy xuyên bản đồ.</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#c084fc">✨ Cổ Vật Toán Học (35s/lần)</b></td>
+                                <td><span class="tbadge all">Tất cả</span></td>
+                                <td>Chạy vào nhặt</td>
+                                <td><b>Khiên |x|:</b> Tự động đỡ miễn phí 1 đòn ×0. <b>Kính Lúp lim:</b> Bật mũi tên tím 8s chỉ thẳng về xác chết gần nhất hoặc Cổng ∞ vừa có người dùng.</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#ffe500">⚖️ Cược Đoán Vai Phòng Họp</b></td>
+                                <td><span class="tbadge evil">Phá Hoại</span></td>
+                                <td>Nút 🎯 khi họp</td>
+                                <td>1 lần duy nhất mỗi ván: đoán đích danh ai là <b>Thám Tử ∇</b> hoặc <b>Số Ảo i</b>. <b>Đoán đúng</b> = loại ngay tại chỗ; <b>Đoán sai</b> = tự nổ tung và thua luôn!</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- TAB 2: 4 ROLES TABLE -->
+                <div id="gt-roles" class="mech-table-wrap" style="display:none">
+                    <table class="mech-table">
+                        <thead>
+                            <tr>
+                                <th>Vai Trò</th>
+                                <th>Phe</th>
+                                <th>Năng Lực Riêng</th>
+                                <th>Điều Kiện Chiến Thắng</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><b style="color:#00f2ff">🎓 HỌC SINH</b></td>
+                                <td><span class="tbadge good">Thiện</span></td>
+                                <td>Giải Trạm Toán, Nhiệm Vụ Đôi, soi Camera f(x) &amp; Radar Σ, Phản Đòn 3 giây khi bị tấn công.</td>
+                                <td>Nạp đầy <b>100% thanh năng lượng</b> hoặc vote loại Kẻ Phá Hoại ×0.</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#00ff9d">🕵️ THÁM TỬ ∇</b></td>
+                                <td><span class="tbadge good">Thiện (1P)</span></td>
+                                <td>Nhìn thấy <b>dấu chân phát sáng</b> của mọi người trong 12 giây gần nhất để lần theo hung thủ.</td>
+                                <td>Cùng Phe Thiện thắng. <i>Lưu ý: Đừng lộ vai sớm kẻo bị Phá Hoại đoán trúng!</i></td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#ff2d78">💀 KẺ PHÁ HOẠI ×0</b></td>
+                                <td><span class="tbadge evil">Ác (1P)</span></td>
+                                <td>Nhân 0 (Q), Đồng Dạng ~ (C), Khóa Cửa (V), Tắt Đèn (F), Khủng Hoảng ÷0 (G), Cổng ∞ &amp; Đoán Vai.</td>
+                                <td>Hạ gục cho tới khi áp đảo số lượng, hoặc để <b>Khủng Hoảng ÷0</b> nổ / hết giờ.</td>
+                            </tr>
+                            <tr>
+                                <td><b style="color:#ffe500">🃏 SỐ ẢO i</b></td>
+                                <td><span class="tbadge neu">Thứ 3 (5–6P)</span></td>
+                                <td>Không có kỹ năng tấn công — chỉ cần chạy lảng vảng, diễn thật khả nghi để đánh lạc hướng.</td>
+                                <td><b>Bị cả phòng họp vote loại ra ngoài</b> là thắng độc lập ngay lập tức!</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- TAB 3: 8 ROOM TOPICS & CONTROLS -->
+                <div id="gt-rooms" class="mech-table-wrap" style="display:none">
+                    <table class="mech-table">
+                        <thead>
+                            <tr>
+                                <th>Trạm / Phòng</th>
+                                <th>Chuyên Đề Toán Đặc Trưng</th>
+                                <th>Điều Khiển Nhanh</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><b>📐 Phòng Hình Học</b></td><td>Tam giác, góc, Pytago, diện tích trực quan (có hình vẽ)</td><td rowspan="4"><b>PC / Laptop:</b><br><span class="kbadge">WASD</span> / Mũi tên: Di chuyển<br><span class="kbadge">E</span>: Tương tác / Phá khóa<br><span class="kbadge">R</span>: Báo cáo xác / Chuông<br><span class="kbadge">Q</span> <span class="kbadge">C</span> <span class="kbadge">V</span> <span class="kbadge">F</span> <span class="kbadge">G</span>: Chiêu Phá Hoại</td></tr>
+                            <tr><td><b>∫ Phòng Giải Tích</b></td><td>Nguyên hàm &amp; Tích phân cơ bản</td></tr>
+                            <tr><td><b>🎲 Phòng Xác Suất</b></td><td>Tổ hợp, chỉnh hợp &amp; Xác suất cổ điển</td></tr>
+                            <tr><td><b>⚡ Trạm Mũ–Log</b></td><td>Lũy thừa, phương trình Mũ &amp; Logarit</td></tr>
+                            <tr><td><b>📈 Thư Viện Hàm Số</b></td><td>Đạo hàm, cực trị &amp; tiệm cận hàm số</td><td rowspan="4"><b>Điện thoại:</b><br>• Kéo <b>Joystick trái</b> để chạy theo mũi tên dẫn đường dưới chân.<br>• Bấm <b>cụm nút bên phải</b> tự đổi tên &amp; phát sáng khi đứng gần mục tiêu.</td></tr>
+                            <tr><td><b>🧭 Trạm Oxyz</b></td><td>Tọa độ không gian 3D, vectơ, mặt phẳng</td></tr>
+                            <tr><td><b>🌊 Phòng Lượng Giác</b></td><td>Giá trị lượng giác &amp; phương trình cơ bản</td></tr>
+                            <tr><td><b>📊 Trạm Thống Kê</b></td><td>Cấp số cộng/nhân &amp; thống kê mẫu số liệu</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MATCH VIEW ==================== -->
+    <div id="matchView">
+        <canvas id="gameCanvas"></canvas>
+
+        <div class="hud-top">
+            <div class="hud-group">
+                <span class="hpill role" id="hudRole">🎓 HỌC SINH</span>
+                <div class="hpill" style="display:flex;align-items:center;gap:6px">
+                    <span>⚡</span>
+                    <div class="task-bar-wrap"><div class="task-bar-fill" id="taskBarFill"></div></div>
+                    <span id="taskBarTxt">0%</span>
+                </div>
+                <span class="hpill" id="hudRelic" style="display:none;color:var(--gold);border-color:var(--gold)">🛡️ |x|</span>
+            </div>
+            <div class="hud-group">
+                <span class="hpill" id="hudRoomName" style="color:var(--cyan)">🏛️ Sảnh Σ</span>
+                <span class="hpill" id="hudTimer">⏱️ 04:30</span>
+                <button class="hpill" id="leaveMatchBtn" type="button" style="cursor:pointer;border-color:rgba(255,45,120,0.5);color:#ff85b3">✕</button>
+            </div>
+        </div>
+
+        <div class="crisis-banner" id="crisisBanner">☢️ KHỦNG HOẢNG CHIA CHO 0 (÷0)!</div>
+        <div class="toast" id="toastEl"></div>
+
+        <div class="joy-zone" id="joyZone"><div class="joy-knob" id="joyKnob"></div></div>
+
+        <div class="act-pad" id="actPad">
+            <button class="abtn use" id="useBtn" type="button"><span>⚡ TƯƠNG TÁC</span><small id="useLbl">PHÍM E</small></button>
+            <button class="abtn report" id="reportBtn" type="button"><span>📣 BÁO CÁO</span><small id="reportLbl">PHÍM R</small></button>
+            <button class="abtn kill" id="killBtn" type="button" style="display:none"><span>💀 NHÂN 0</span><small id="killLbl">PHÍM Q</small></button>
+            <button class="abtn morph" id="morphBtn" type="button" style="display:none"><span>🎭 ĐỒNG DẠNG</span><small id="morphLbl">PHÍM C</small></button>
+            <button class="abtn lock" id="lockBtn" type="button" style="display:none"><span>🚪 KHÓA CỬA</span><small id="lockLbl">PHÍM V</small></button>
+            <button class="abtn sab" id="sabBtn" type="button" style="display:none"><span>💡 TẮT ĐÈN</span><small id="sabLbl">PHÍM F</small></button>
+            <button class="abtn crisis" id="crisisBtn" type="button" style="display:none;grid-column:span 2;height:40px"><span>☢️ KHỦNG HOẢNG ÷0</span><small id="crisisLbl">PHÍM G</small></button>
+        </div>
+
+        <div class="ghost-banner" id="ghostBanner">👻 Bạn là Hồn Ma — Đi xuyên tường làm nốt Trạm Toán giúp phe Thiện!</div>
+
+        <!-- MATH TASK / CO-OP / DOOR UNLOCK MODAL -->
+        <div class="ov" id="taskOv">
+            <div class="modal">
+                <div class="topic-tag" id="taskTopicTag">📐 CHUYÊN ĐỀ HÌNH HỌC</div>
+                <div style="font:800 0.88rem 'Chakra Petch',sans-serif;color:var(--green);margin-bottom:6px" id="taskTitle">⚡ TRẠM TOÁN HỌC</div>
+                <div id="taskSvg" style="display:flex;justify-content:center;margin-bottom:8px"></div>
+                <div id="taskQ" style="font-size:1.02rem;font-weight:700;color:#fff;line-height:1.45"></div>
+                <div class="q-opts" id="taskOpts"></div>
+                <button class="btn btn-ghost" id="closeTaskBtn" type="button" style="margin-top:10px;padding:7px 14px;font-size:0.74rem">Đóng (Esc)</button>
+            </div>
+        </div>
+
+        <!-- RADAR MODAL -->
+        <div class="ov" id="radarOv">
+            <div class="modal" style="border-color:var(--cyan)">
+                <div style="font:800 0.96rem 'Chakra Petch',sans-serif;color:var(--cyan)">📡 ĐÀI RADAR QUÉT NHIỆT Σ</div>
+                <div style="font-size:0.75rem;color:var(--muted);margin-top:3px">Số lượng người còn sống đang có mặt trong từng phòng (Realtime):</div>
+                <div class="radar-grid" id="radarGrid"></div>
+                <button class="btn btn-cyan" id="closeRadarBtn" type="button" style="margin-top:12px;padding:8px 18px">Đóng Radar</button>
+            </div>
+        </div>
+
+        <!-- LIVE 3-FEED SECURITY CAMERAS MODAL -->
+        <div class="ov" id="camOv">
+            <div class="modal cam-modal">
+                <div style="font:800 0.98rem 'Chakra Petch',sans-serif;color:var(--green)">📹 PHÒNG CAMERA AN NINH f(x) — TRỰC TIẾP</div>
+                <div style="font-size:0.74rem;color:var(--muted);margin-top:2px">Đèn đỏ trên 3 mắt Cam ngoài hành lang đang nhấp nháy!</div>
+                <div class="cam-grid">
+                    <div class="cam-feed"><div class="cam-lbl">🔴 CAM 1 · NGÃ TƯ TÂY</div><canvas id="camCv0" width="210" height="150"></canvas></div>
+                    <div class="cam-feed"><div class="cam-lbl">🔴 CAM 2 · HÀNH LANG BẮC</div><canvas id="camCv1" width="210" height="150"></canvas></div>
+                    <div class="cam-feed"><div class="cam-lbl">🔴 CAM 3 · NGÃ TƯ ĐÔNG</div><canvas id="camCv2" width="210" height="150"></canvas></div>
+                </div>
+                <button class="btn btn-ghost" id="closeCamBtn" type="button" style="padding:8px 18px">Đóng Camera (Esc)</button>
+            </div>
+        </div>
+
+        <!-- 3-SECOND MATH PARRY MODAL -->
+        <div class="ov" id="parryOv">
+            <div class="modal" style="border-color:var(--pink);box-shadow:0 0 40px rgba(255,45,120,0.45)">
+                <div style="font:900 0.95rem 'Chakra Petch',sans-serif;color:#ff6b9a">🛡️ PHẢN ĐÒN SINH TỬ (3 GIÂY)!</div>
+                <div style="font-size:0.76rem;color:#cbd5e1;margin-top:3px">Kẻ Phá Hoại vừa tấn công bạn! Giải đúng để bật khiên sống sót!</div>
+                <div class="parry-bar"><div class="parry-fill" id="parryFill"></div></div>
+                <div id="parryQ" style="font:900 1.45rem 'JetBrains Mono',monospace;color:var(--gold);margin:6px 0"></div>
+                <div class="q-opts" id="parryOpts"></div>
+            </div>
+        </div>
+
+        <!-- EMERGENCY MEETING MODAL (WITH IMPOSTOR ROLE GAMBLE!) -->
+        <div class="ov" id="meetOv">
+            <div class="modal meet-modal">
+                <div class="row" style="justify-content:space-between;margin-bottom:6px">
+                    <h2 id="meetTitle" style="font:800 1.02rem 'Chakra Petch',sans-serif;color:var(--gold)">🚨 CUỘC HỌP KHẨN CẤP</h2>
+                    <span class="hpill" id="meetTimer" style="color:var(--pink)">⏱️ 26s</span>
+                </div>
+                <div class="evidence-box" id="evidenceBox">🔎 Nhật ký gần nhất...</div>
+                <div class="meet-grid">
+                    <div>
+                        <div style="font:800 0.74rem 'Chakra Petch',sans-serif;color:var(--cyan);margin-bottom:6px">🗳️ BỎ PHIẾU / 🎯 CƯỢC ĐOÁN VAI</div>
+                        <div class="vote-list" id="voteList"></div>
+                        <button class="btn btn-ghost" id="skipVoteBtn" type="button" style="width:100%;margin-top:6px;padding:8px;font-size:0.76rem">⏭️ Bỏ qua (Skip Vote)</button>
+                    </div>
+                    <div>
+                        <div style="font:800 0.74rem 'Chakra Petch',sans-serif;color:var(--green);margin-bottom:6px">💬 THẢO LUẬN NHANH</div>
+                        <div class="chat-box" id="meetChatBox"></div>
+                        <div class="quick-chats">
+                            <button class="qchat" type="button" data-msg="Tôi vừa làm Nhiệm Vụ Đôi xong!">🤝 Làm Nhiệm Vụ Đôi</button>
+                            <button class="qchat" type="button" data-msg="Vừa soi Camera thấy người biến hình!">📹 Soi Cam thấy!</button>
+                            <button class="qchat" type="button" data-msg="Skip đi, chưa đủ bằng chứng">⏭️ Skip đi</button>
+                        </div>
+                        <div class="row" style="gap:5px">
+                            <input class="inp" id="meetChatInp" maxlength="80" placeholder="Nhắn suy luận..." style="padding:7px 9px;font-size:0.78rem;min-width:0">
+                            <button class="btn btn-cyan" id="meetChatSend" type="button" style="padding:7px 10px;font-size:0.74rem">Gửi</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- IMPOSTOR GUESS ROLE SUB-MODAL -->
+        <div class="ov" id="guessOv" style="z-index:75">
+            <div class="modal" style="max-width:360px;border-color:var(--gold)">
+                <div style="font:900 0.96rem 'Chakra Petch',sans-serif;color:var(--gold)">⚖️ CƯỢC ĐOÁN VAI SINH TỬ</div>
+                <div id="guessTargetName" style="font-size:0.82rem;color:#fff;margin:6px 0 10px">Đoán đúng = loại ngay! Đoán sai = bạn tự nổ tung!</div>
+                <div class="row" style="justify-content:center">
+                    <button class="btn btn-cyan" id="guessDetBtn" type="button" style="flex:1">🕵️ THÁM TỬ ∇</button>
+                    <button class="btn btn-gold" id="guessJesBtn" type="button" style="flex:1">🃏 SỐ ẢO i</button>
+                </div>
+                <button class="btn btn-ghost" id="closeGuessBtn" type="button" style="margin-top:10px;padding:7px 14px;font-size:0.74rem">Hủy</button>
+            </div>
+        </div>
+
+        <!-- RESULT MODAL -->
+        <div class="ov" id="resOv">
+            <div class="modal" style="border-color:var(--gold)">
+                <div style="font-size:2.5rem" id="resEmoji">🏆</div>
+                <h2 id="resTitle" style="font:800 1.35rem 'Chakra Petch',sans-serif;color:var(--gold);margin:4px 0">PHE HỌC SINH CHIẾN THẮNG!</h2>
+                <div id="resSub" style="font-size:0.82rem;color:var(--muted);margin-bottom:12px"></div>
+                <div id="resRolesList" style="display:flex;flex-direction:column;gap:6px;margin-bottom:14px;text-align:left"></div>
+                <div class="row" style="justify-content:center">
+                    <button class="btn btn-gold" id="rematchBtn" type="button">🔄 VỀ PHÒNG CHỜ</button>
+                    <button class="btn btn-ghost" id="exitResBtn" type="button">🏠 SẢNH CHÍNH</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+    const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+    // ================== 3 LARGE MAPS (2400 x 1680) ==================
+    const WORLD_W = 2400, WORLD_H = 1680;
+    const TOPIC_NAMES = {
+        geometry:  '📐 Chuyên đề Hình Học',
+        tichphan:  '∫ Chuyên đề Nguyên Hàm & Tích Phân',
+        xacsuat:   '🎲 Chuyên đề Tổ Hợp & Xác Suất',
+        mulog:     '⚡ Chuyên đề Mũ & Logarit',
+        hamso:     '📈 Chuyên đề Hàm Số & Đạo Hàm',
+        oxyz:      '🧭 Chuyên đề Không Gian Oxyz',
+        luonggiac: '🌊 Chuyên đề Lượng Giác',
+        capso:     '📊 Chuyên đề Cấp Số & Thống Kê'
+    };
+
+    const MAPS = [
+        {
+            id: 'academy', name: '🏛️ Học Viện Số Học', desc: '8 phòng chuyên đề, Nhiệm Vụ Đôi, Camera f(x) & Radar Σ',
+            floorA: '#0b142c', wallCol: '#1e3a8a', wallGlow: '#38bdf8',
+            bell: { x: 1200, y: 840 }, radar: { x: 1200, y: 690 },
+            camTerm: { x: 1200, y: 990 },
+            coopTask: { x: 1200, y: 400, label: '🤝 Hệ Phương Trình (Đôi)' },
+            cams: [{ x: 740, y: 840 }, { x: 1200, y: 480 }, { x: 1660, y: 840 }],
+            doors: [
+                { x: 720, y: 380, w: 32, h: 110 }, { x: 1648, y: 380, w: 32, h: 110 },
+                { x: 720, y: 1190, w: 32, h: 110 }, { x: 1648, y: 1190, w: 32, h: 110 }
+            ],
+            cores: [{ id: 0, x: 240, y: 840, label: '☢️ Lõi ÷0 Tây' }, { id: 1, x: 2160, y: 840, label: '☢️ Lõi ÷0 Đông' }],
+            rooms: [
+                { name: '🏛️ Sảnh Chuông Σ', x: 860, y: 580, w: 680, h: 520, col: 'rgba(0,242,255,0.06)' },
+                { name: '📐 Phòng Hình Học △', x: 100, y: 100, w: 620, h: 520, col: 'rgba(16,185,129,0.07)' },
+                { name: '∫ Phòng Giải Tích', x: 1680, y: 100, w: 620, h: 520, col: 'rgba(191,95,255,0.07)' },
+                { name: '🎲 Phòng Xác Suất', x: 100, y: 1060, w: 620, h: 520, col: 'rgba(255,229,0,0.06)' },
+                { name: '⚡ Trạm Mũ–Log Δ', x: 1680, y: 1060, w: 620, h: 520, col: 'rgba(255,45,120,0.07)' },
+                { name: '📈 Thư Viện Hàm Số', x: 860, y: 100, w: 680, h: 360, col: 'rgba(56,189,248,0.06)' },
+                { name: '🌊 Phòng Lượng Giác', x: 860, y: 1220, w: 680, h: 360, col: 'rgba(0,255,157,0.06)' }
+            ],
+            walls: [
+                { x: 720, y: 100, w: 32, h: 280 }, { x: 720, y: 490, w: 32, h: 170 },
+                { x: 1648, y: 100, w: 32, h: 280 }, { x: 1648, y: 490, w: 32, h: 170 },
+                { x: 720, y: 1020, w: 32, h: 170 }, { x: 720, y: 1300, w: 32, h: 280 },
+                { x: 1648, y: 1020, w: 32, h: 170 }, { x: 1648, y: 1300, w: 32, h: 280 },
+                { x: 100, y: 620, w: 260, h: 30 }, { x: 470, y: 620, w: 282, h: 30 },
+                { x: 1648, y: 620, w: 282, h: 30 }, { x: 2040, y: 620, w: 260, h: 30 },
+                { x: 100, y: 1030, w: 260, h: 30 }, { x: 470, y: 1030, w: 282, h: 30 },
+                { x: 1648, y: 1030, w: 282, h: 30 }, { x: 2040, y: 1030, w: 260, h: 30 }
+            ],
+            tasks: [
+                { id: 0, x: 310, y: 280, label: '📐 Trạm Hình Học', ico: '📐', topic: 'geometry' },
+                { id: 1, x: 2080, y: 280, label: '∫ Trạm Tích Phân', ico: '∫', topic: 'tichphan' },
+                { id: 2, x: 310, y: 1380, label: '🎲 Trạm Xác Suất', ico: '🎲', topic: 'xacsuat' },
+                { id: 3, x: 2080, y: 1380, label: '⚡ Trạm Mũ–Log', ico: '⚡', topic: 'mulog' },
+                { id: 4, x: 1200, y: 210, label: '📈 Trạm Hàm Số', ico: '📈', topic: 'hamso' },
+                { id: 5, x: 1200, y: 1440, label: '🌊 Trạm Lượng Giác', ico: '🌊', topic: 'luonggiac' },
+                { id: 6, x: 520, y: 840, label: '🧭 Trạm Oxyz', ico: '🧭', topic: 'oxyz' },
+                { id: 7, x: 1880, y: 840, label: '📊 Trạm Thống Kê', ico: '📊', topic: 'capso' }
+            ],
+            vents: [{ x: 190, y: 190 }, { x: 2210, y: 190 }, { x: 2210, y: 1490 }, { x: 190, y: 1490 }]
+        },
+        {
+            id: 'space', name: '🚀 Trạm Không Gian Oxyz', desc: 'Tàu vũ trụ rộng lớn, 4 cửa laser & 3 mắt Camera hành lang',
+            floorA: '#080e20', wallCol: '#312e81', wallGlow: '#c084fc',
+            bell: { x: 1200, y: 840 }, radar: { x: 1200, y: 690 },
+            camTerm: { x: 1200, y: 990 },
+            coopTask: { x: 1200, y: 340, label: '🤝 Hệ PT Lò Phản Ứng (Đôi)' },
+            cams: [{ x: 675, y: 840 }, { x: 1200, y: 460 }, { x: 1725, y: 840 }],
+            doors: [
+                { x: 660, y: 720, w: 30, h: 240 }, { x: 1710, y: 720, w: 30, h: 240 },
+                { x: 1100, y: 450, w: 200, h: 30 }, { x: 1100, y: 1200, w: 200, h: 30 }
+            ],
+            cores: [{ id: 0, x: 260, y: 840, label: '☢️ Lò ÷0 Trái' }, { id: 1, x: 2140, y: 840, label: '☢️ Lò ÷0 Phải' }],
+            rooms: [
+                { name: '🛸 Khoang Chỉ Huy', x: 880, y: 580, w: 640, h: 520, col: 'rgba(191,95,255,0.08)' },
+                { name: '⚛️ Lò Phản Ứng Tây', x: 120, y: 360, w: 540, h: 960, col: 'rgba(0,242,255,0.07)' },
+                { name: '📡 Khoang Radar Đông', x: 1740, y: 360, w: 540, h: 960, col: 'rgba(255,45,120,0.07)' },
+                { name: '🌌 Động Cơ Bắc', x: 760, y: 90, w: 880, h: 360, col: 'rgba(0,255,157,0.06)' },
+                { name: '🔋 Khoang Pin Nam', x: 760, y: 1230, w: 880, h: 360, col: 'rgba(255,229,0,0.06)' }
+            ],
+            walls: [
+                { x: 660, y: 340, w: 30, h: 380 }, { x: 660, y: 960, w: 30, h: 380 },
+                { x: 1710, y: 340, w: 30, h: 380 }, { x: 1710, y: 960, w: 30, h: 380 },
+                { x: 840, y: 450, w: 260, h: 30 }, { x: 1300, y: 450, w: 260, h: 30 },
+                { x: 840, y: 1200, w: 260, h: 30 }, { x: 1300, y: 1200, w: 260, h: 30 }
+            ],
+            tasks: [
+                { id: 0, x: 340, y: 520, label: '🧭 Tọa Độ Oxyz A', ico: '🧭', topic: 'oxyz' },
+                { id: 1, x: 340, y: 1160, label: '∫ Tích Phân Lò B', ico: '∫', topic: 'tichphan' },
+                { id: 2, x: 2060, y: 520, label: '🌊 Sóng Lượng Giác', ico: '🌊', topic: 'luonggiac' },
+                { id: 3, x: 2060, y: 1160, label: '🎲 Xác Suất Radar', ico: '🎲', topic: 'xacsuat' },
+                { id: 4, x: 960, y: 200, label: '⚡ Mũ–Log Động Cơ', ico: '⚡', topic: 'mulog' },
+                { id: 5, x: 1440, y: 200, label: '📈 Đạo Hàm Tăng Tốc', ico: '📈', topic: 'hamso' },
+                { id: 6, x: 960, y: 1440, label: '📐 Hình Học Khoang', ico: '📐', topic: 'geometry' },
+                { id: 7, x: 1440, y: 1440, label: '📊 Thống Kê Pin', ico: '📊', topic: 'capso' }
+            ],
+            vents: [{ x: 200, y: 840 }, { x: 2200, y: 840 }, { x: 1200, y: 160 }, { x: 1200, y: 1520 }]
+        },
+        {
+            id: 'matrix', name: '🏰 Mê Cung Ma Trận', desc: '4 khu đối xứng, khóa cửa laser & phục kích cực gắt',
+            floorA: '#07151a', wallCol: '#0f766e', wallGlow: '#00ff9d',
+            bell: { x: 1200, y: 840 }, radar: { x: 1200, y: 690 },
+            camTerm: { x: 1200, y: 990 },
+            coopTask: { x: 1200, y: 380, label: '🤝 Hệ PT Ma Trận (Đôi)' },
+            cams: [{ x: 640, y: 840 }, { x: 1200, y: 480 }, { x: 1760, y: 840 }],
+            doors: [
+                { x: 520, y: 640, w: 36, h: 400 }, { x: 1844, y: 640, w: 36, h: 400 },
+                { x: 800, y: 380, w: 800, h: 36 }, { x: 800, y: 1264, w: 800, h: 36 }
+            ],
+            cores: [{ id: 0, x: 1200, y: 180, label: '☢️ Lõi ÷0 Bắc' }, { id: 1, x: 1200, y: 1500, label: '☢️ Lõi ÷0 Nam' }],
+            rooms: [
+                { name: '💠 Lõi Ma Trận', x: 900, y: 590, w: 600, h: 500, col: 'rgba(0,255,157,0.08)' },
+                { name: '📐 Khu Tây Bắc', x: 100, y: 100, w: 720, h: 640, col: 'rgba(0,242,255,0.05)' },
+                { name: '∫ Khu Đông Bắc', x: 1580, y: 100, w: 720, h: 640, col: 'rgba(255,229,0,0.05)' },
+                { name: '🎲 Khu Tây Nam', x: 100, y: 940, w: 720, h: 640, col: 'rgba(191,95,255,0.05)' },
+                { name: '⚡ Khu Đông Nam', x: 1580, y: 940, w: 720, h: 640, col: 'rgba(255,45,120,0.05)' }
+            ],
+            walls: [
+                { x: 520, y: 380, w: 280, h: 36 }, { x: 520, y: 380, w: 36, h: 260 },
+                { x: 1600, y: 380, w: 280, h: 36 }, { x: 1844, y: 380, w: 36, h: 260 },
+                { x: 520, y: 1264, w: 280, h: 36 }, { x: 520, y: 1040, w: 36, h: 260 },
+                { x: 1600, y: 1264, w: 280, h: 36 }, { x: 1844, y: 1040, w: 36, h: 260 }
+            ],
+            tasks: [
+                { id: 0, x: 260, y: 260, label: '📐 Hình Học Phẳng', ico: '📐', topic: 'geometry' },
+                { id: 1, x: 2140, y: 260, label: '∫ Tích Phân Ma Trận', ico: '∫', topic: 'tichphan' },
+                { id: 2, x: 260, y: 1420, label: '🎲 Xác Suất Cổ Điển', ico: '🎲', topic: 'xacsuat' },
+                { id: 3, x: 2140, y: 1420, label: '⚡ Mũ & Logarit', ico: '⚡', topic: 'mulog' },
+                { id: 4, x: 700, y: 220, label: '📈 Cực Trị Hàm Số', ico: '📈', topic: 'hamso' },
+                { id: 5, x: 1700, y: 220, label: '🧭 Vectơ Oxyz', ico: '🧭', topic: 'oxyz' },
+                { id: 6, x: 700, y: 1460, label: '🌊 PT Lượng Giác', ico: '🌊', topic: 'luonggiac' },
+                { id: 7, x: 1700, y: 1460, label: '📊 Cấp Số Cộng', ico: '📊', topic: 'capso' }
+            ],
+            vents: [{ x: 640, y: 500 }, { x: 1760, y: 500 }, { x: 1760, y: 1180 }, { x: 640, y: 1180 }]
+        }
+    ];
+
+    const PLAYER_COLS = ['#00f2ff', '#ff2d78', '#00ff9d', '#ffe500', '#bf5fff', '#ff8c00'];
+    const BOT_SKINS = ['goku', 'conan', 'shin', 'luffy', 'gojo', 'ironman', 'doremon', 'pika', 'j97', 'sontung'];
+    const BOT_NAMES = ['Bot Conan', 'Bot Goku', 'Bot Gojo', 'Bot Luffy', 'Bot Shin', 'Bot Stark'];
+    const ROLE_META = {
+        crew:      { label: '🎓 HỌC SINH',       col: '#00f2ff' },
+        detective: { label: '🕵️ THÁM TỬ ∇',      col: '#00ff9d' },
+        impostor:  { label: '💀 KẺ PHÁ HOẠI ×0', col: '#ff2d78' },
+        jester:    { label: '🃏 SỐ ẢO i',        col: '#ffe500' }
+    };
+
+    let actx = null;
+    function beep(freq, dur, type = 'sine', vol = 0.06) {
+        try {
+            if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+            if (actx.state === 'suspended') actx.resume();
+            const o = actx.createOscillator(), g = actx.createGain();
+            o.type = type; o.frequency.value = freq;
+            g.gain.setValueAtTime(vol, actx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+            o.connect(g); g.connect(actx.destination);
+            o.start(); o.stop(actx.currentTime + dur);
+        } catch (e) {}
+    }
+
+    function getMySkin() { return (window.MWAuth && MWAuth.get().skin) ? MWAuth.get().skin : { set: 'conan' }; }
+    function getMySkinLv() { const sk = getMySkin(); return (window.MWAuth && MWAuth.getSkinLevel) ? MWAuth.getSkinLevel(sk.set || 'none') : 1; }
+    function getMyName() {
+        const inp = ($('nameInp').value || '').trim();
+        if (inp) return inp.slice(0, 16);
+        if (window.MWAuth && MWAuth.get().name) return MWAuth.get().name.slice(0, 16);
+        return 'Học Sinh ' + ri(10, 99);
+    }
+
+    function renderLobbySkin() {
+        const sk = getMySkin(), lv = getMySkinLv();
+        if (window.MWAuth && MWAuth.get().name && !$('nameInp').value) $('nameInp').value = MWAuth.get().name;
+        const setObj = (window.MWSkins && MWSkins.SETS) ? MWSkins.SETS.find(s => s.id === sk.set) : null;
+        $('skinPrevName').textContent = `${setObj ? setObj.ico + ' ' + setObj.name : '🧮 Chiến Binh Toán'} [Cấp +${lv}]`;
+        const cv = $('skinPrevCv');
+        if (cv && window.MWSkins && MWSkins.drawCharacter) {
+            const c = cv.getContext('2d'); c.clearRect(0, 0, cv.width, cv.height);
+            MWSkins.drawCharacter(c, 48, 52, 23, sk, { time: performance.now() / 1000, moving: true, level: lv, alwaysShowLevel: true });
+        }
+    }
+    setTimeout(renderLobbySkin, 120);
+
+    document.querySelectorAll('.gtab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.gtab').forEach(b => b.classList.remove('on'));
+            btn.classList.add('on');
+            const t = btn.dataset.gt;
+            $('gt-mechs').style.display = t === 'mechs' ? 'block' : 'none';
+            $('gt-roles').style.display = t === 'roles' ? 'block' : 'none';
+            $('gt-rooms').style.display = t === 'rooms' ? 'block' : 'none';
+        });
+    });
+
+    let selMapIdx = 0;
+    function renderMapPickers() {
+        ['mapGridEntry', 'mapGridRoom'].forEach(gid => {
+            const box = $(gid); if (!box) return;
+            box.innerHTML = MAPS.map((m, i) => `<div class="map-card ${i === selMapIdx ? 'on' : ''}" data-mi="${i}"><b>${m.name}</b><small>${m.desc}</small></div>`).join('');
+            box.querySelectorAll('.map-card').forEach(el => {
+                el.addEventListener('click', () => {
+                    if (gid === 'mapGridRoom' && !isHost) return;
+                    selMapIdx = Number(el.dataset.mi);
+                    if (room) { room.mapIdx = selMapIdx; broadcast({ type: 'lobby', room }); }
+                    renderMapPickers();
+                });
+            });
+        });
+    }
+    renderMapPickers();
+
+    let toastT = null;
+    function showToast(msg) {
+        const el = $('toastEl'); el.textContent = msg; el.classList.add('show');
+        clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 2900);
+    }
+    function setStatus(el, msg, cls = '') { el.textContent = msg; el.className = 'status-txt ' + cls; }
+
+    // ================== MQTT NETWORKING ==================
+    const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
+    const TOPIC_PREFIX = 'mw/impostor2026v3/';
+    const myClientId = 'imp_' + Math.random().toString(36).slice(2, 10);
+
+    let mq = null, isHost = true, isOffline = true, roomCode = '', mySlot = 0;
+    let pubTopic = '', subTopic = '', joinRetry = null, joinTimeout = null;
+    let room = null, sim = null, rafId = null, lastTick = 0, netAcc = 0, hudAcc = 0;
+
+    function cleanupNet() {
+        clearInterval(joinRetry); clearTimeout(joinTimeout);
+        if (mq) {
+            try { if (isHost && pubTopic) mq.publish(pubTopic, JSON.stringify({ type: 'host_left' })); } catch (e) {}
+            try { mq.end(true); } catch (e) {}
+            mq = null;
+        }
+        pubTopic = ''; subTopic = '';
+    }
+    function broadcast(msg) {
+        if (isOffline || !isHost || !mq || !mq.connected || !pubTopic) return;
+        try { mq.publish(pubTopic, JSON.stringify(msg), { qos: 0 }); } catch (e) {}
+    }
+    function sendToHost(msg) {
+        if (isHost) handleClientMsg(mySlot, msg);
+        else if (mq && mq.connected && pubTopic) {
+            try { mq.publish(pubTopic, JSON.stringify({ ...msg, from: myClientId }), { qos: 0 }); } catch (e) {}
+        }
+    }
+    function connectBroker(onReady, onFail) {
+        if (typeof mqtt === 'undefined') { onFail('Không tải được thư viện mạng.'); return; }
+        let i = 0, done = false;
+        function tryNext() {
+            if (done) return;
+            if (i >= BROKERS.length) { onFail('Không kết nối được máy chủ. Thử chơi với 5 Bot!'); return; }
+            const url = BROKERS[i++];
+            let c;
+            try { c = mqtt.connect(url, { clientId: 'mwi_' + Math.random().toString(36).slice(2, 10), connectTimeout: 5500, reconnectPeriod: 1800, keepalive: 25, clean: true }); }
+            catch (e) { tryNext(); return; }
+            const gd = setTimeout(() => { if (!done) { try { c.end(true); } catch (e) {} tryNext(); } }, 6000);
+            c.on('connect', () => {
+                if (done) { if (subTopic) c.subscribe(subTopic); return; }
+                done = true; clearTimeout(gd); mq = c; onReady(c);
+            });
+            c.on('error', () => { if (!done) { clearTimeout(gd); try { c.end(true); } catch (e) {} tryNext(); } });
+        }
+        tryNext();
+    }
+
+    function openRoomUI() { $('entryPanel').style.display = 'none'; $('roomPanel').style.display = 'block'; renderRoomUI(); }
+    function renderRoomUI() {
+        if (!room) return;
+        selMapIdx = room.mapIdx || 0; renderMapPickers();
+        $('roomCodeDisp').textContent = isOffline ? 'BOT' : room.code;
+        $('hostControls').style.display = isHost ? 'flex' : 'none';
+        const g = $('slotsGrid'); g.innerHTML = '';
+        for (let s = 0; s < 6; s++) {
+            const p = room.players.find(x => x.slot === s);
+            const d = document.createElement('div');
+            d.className = 'slot-card' + (p ? ' filled' : '');
+            d.style.setProperty('--sc', PLAYER_COLS[s]);
+            if (p) {
+                const skObj = (window.MWSkins && MWSkins.SETS) ? MWSkins.SETS.find(k => k.id === (p.skin && p.skin.set)) : null;
+                d.innerHTML = `<div style="font-size:1.1rem">${skObj ? skObj.ico : '🕵️'}</div><b style="color:${PLAYER_COLS[s]}">${p.name}</b><div style="font-size:0.65rem;color:#94a3b8">${p.isBot ? '🤖 Bot' : (s === 0 ? '👑 Chủ phòng' : '👤 Đã vào')}</div>`;
+            } else {
+                d.innerHTML = `<div style="opacity:0.35;font-size:1rem">➕</div><div style="color:#64748b">Trống #${s + 1}</div>`;
+            }
+            g.appendChild(d);
+        }
+        $('addBotBtn').disabled = room.players.length >= 6;
+        $('startMatchBtn').disabled = room.players.length < 3;
+    }
+
+    $('createRoomBtn').addEventListener('click', () => {
+        cleanupNet(); isHost = true; isOffline = false; roomCode = String(ri(1000, 9999));
+        setStatus($('entryStatus'), '⏳ Đang tạo phòng Kẻ Phá Hoại 4–6P...');
+        connectBroker(c => {
+            subTopic = TOPIC_PREFIX + roomCode + '/c2h'; pubTopic = TOPIC_PREFIX + roomCode + '/h2c';
+            c.subscribe(subTopic, () => {
+                mySlot = 0;
+                room = { code: roomCode, mapIdx: selMapIdx, status: 'lobby', players: [{ slot: 0, id: myClientId, name: getMyName(), skin: getMySkin(), skinLv: getMySkinLv(), isBot: false }] };
+                openRoomUI(); setStatus($('roomStatus'), '✅ Phòng đã mở! Gửi mã cho 3–5 bạn bè hoặc thêm Bot.', 'ok');
+            });
+            c.on('message', (t, buf) => {
+                if (t !== subTopic) return;
+                let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+                if (d.type === 'join') {
+                    const ex = room.players.find(x => x.id === d.id);
+                    if (ex) { broadcast({ type: 'welcome', to: d.id, slot: ex.slot, room }); return; }
+                    if (room.status !== 'lobby') { broadcast({ type: 'err', to: d.id, msg: 'Ván đã bắt đầu!' }); return; }
+                    if (room.players.length >= 6) { broadcast({ type: 'err', to: d.id, msg: 'Phòng đã đủ 6 người!' }); return; }
+                    const used = new Set(room.players.map(x => x.slot));
+                    let sl = 0; while (used.has(sl)) sl++;
+                    room.players.push({ slot: sl, id: d.id, name: (d.name || 'Học Sinh').slice(0, 16), skin: d.skin || { set: 'conan' }, skinLv: d.skinLv || 1, isBot: false });
+                    room.players.sort((a, b) => a.slot - b.slot);
+                    broadcast({ type: 'welcome', to: d.id, slot: sl, room });
+                    broadcast({ type: 'lobby', room }); renderRoomUI();
+                } else if (d.type === 'act') {
+                    const pl = room.players.find(x => x.id === d.from);
+                    if (pl) handleClientMsg(pl.slot, d);
+                }
+            });
+        }, err => setStatus($('entryStatus'), '❌ ' + err, 'err'));
+    });
+
+    function joinByCode(code) {
+        if (code.length < 4) { setStatus($('entryStatus'), 'Nhập mã phòng 4 số!', 'err'); return; }
+        cleanupNet(); isHost = false; isOffline = false; roomCode = code;
+        let joined = false; setStatus($('entryStatus'), `⏳ Đang vào phòng ${code}...`);
+        connectBroker(c => {
+            subTopic = TOPIC_PREFIX + code + '/h2c'; pubTopic = TOPIC_PREFIX + code + '/c2h';
+            c.subscribe(subTopic, () => {
+                const sendJ = () => { try { c.publish(pubTopic, JSON.stringify({ type: 'join', id: myClientId, name: getMyName(), skin: getMySkin(), skinLv: getMySkinLv() })); } catch (e) {} };
+                sendJ();
+                joinRetry = setInterval(() => { if (!joined) sendJ(); }, 1200);
+                joinTimeout = setTimeout(() => { if (!joined) { cleanupNet(); setStatus($('entryStatus'), `❌ Không tìm thấy phòng ${code}!`, 'err'); } }, 10000);
+            });
+            c.on('message', (t, buf) => {
+                if (t !== subTopic) return;
+                let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+                if (d.to && d.to !== myClientId) return;
+                if (d.type === 'err') { setStatus($('entryStatus'), '❌ ' + d.msg, 'err'); cleanupNet(); }
+                else if (d.type === 'host_left') { exitToLobby('Chủ phòng đã đóng phòng.'); }
+                else if (d.type === 'welcome') { joined = true; clearInterval(joinRetry); clearTimeout(joinTimeout); mySlot = d.slot; room = d.room; openRoomUI(); setStatus($('roomStatus'), '✅ Đã vào phòng! Chờ chủ phòng bắt đầu...', 'ok'); }
+                else if (d.type === 'lobby') { room = d.room; if (room.status === 'lobby' && $('matchView').style.display === 'block') backToRoom(); renderRoomUI(); }
+                else if (d.type === 'start') { room = d.room; selMapIdx = room.mapIdx || 0; startMatchUI(); }
+                else if (d.type === 'state') { applyRemoteState(d.s); }
+                else if (d.type === 'parry_req' && d.slot === mySlot) { openParryModal(d.attacker, d.q); }
+                else if (d.type === 'toast') { showToast(d.msg); }
+                else if (d.type === 'end') { showResult(d.res); }
+            });
+        }, err => setStatus($('entryStatus'), '❌ ' + err, 'err'));
+    }
+
+    $('joinRoomBtn').addEventListener('click', () => joinByCode(($('codeInp').value || '').replace(/\D/g, '').trim()));
+    $('soloBotBtn').addEventListener('click', () => {
+        cleanupNet(); isHost = true; isOffline = true; roomCode = 'BOT'; mySlot = 0;
+        const players = [{ slot: 0, id: 'local', name: getMyName(), skin: getMySkin(), skinLv: getMySkinLv(), isBot: false }];
+        for (let i = 1; i < 6; i++) {
+            players.push({ slot: i, id: 'bot_' + i, name: BOT_NAMES[i % BOT_NAMES.length], skin: { set: BOT_SKINS[(i + ri(0, 4)) % BOT_SKINS.length] }, skinLv: ri(1, 6), isBot: true });
+        }
+        room = { code: 'BOT', mapIdx: selMapIdx, status: 'playing', players };
+        initSim(); startMatchUI();
+    });
+    $('addBotBtn').addEventListener('click', () => {
+        if (!isHost || !room || room.players.length >= 6) return;
+        const used = new Set(room.players.map(x => x.slot));
+        let sl = 0; while (used.has(sl)) sl++;
+        room.players.push({ slot: sl, id: 'bot_' + sl, name: BOT_NAMES[sl % BOT_NAMES.length], skin: { set: BOT_SKINS[(sl + ri(0, 5)) % BOT_SKINS.length] }, skinLv: ri(1, 6), isBot: true });
+        room.players.sort((a, b) => a.slot - b.slot);
+        broadcast({ type: 'lobby', room }); renderRoomUI();
+    });
+    $('copyCodeBtn').addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(roomCode); showToast('📋 Đã copy mã phòng: ' + roomCode); });
+    $('copyLinkBtn').addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(`${location.origin}${location.pathname}?join=${roomCode}`); showToast('🔗 Đã copy link mời!'); });
+    $('leaveRoomBtn').addEventListener('click', () => exitToLobby(''));
+    $('leaveMatchBtn').addEventListener('click', () => { if (confirm('Rời khỏi ván chơi?')) exitToLobby(''); });
+
+    function closeAllModals() {
+        ['taskOv', 'radarOv', 'camOv', 'parryOv', 'meetOv', 'guessOv', 'resOv'].forEach(id => $(id).classList.remove('show'));
+        sendToHost({ type: 'act', action: 'cam_watch', on: false });
+    }
+    function backToRoom() {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (window.MWBgm) MWBgm.stop();
+        $('matchView').style.display = 'none'; closeAllModals();
+        $('lobbyView').style.display = 'block'; openRoomUI();
+    }
+    function exitToLobby(msg) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        if (window.MWBgm) MWBgm.stop();
+        cleanupNet(); sim = null; room = null;
+        $('matchView').style.display = 'none'; closeAllModals();
+        $('lobbyView').style.display = 'block'; $('roomPanel').style.display = 'none'; $('entryPanel').style.display = 'block';
+        if (msg) setStatus($('entryStatus'), msg, 'err');
+    }
+
+    // ================== INPUT ==================
+    const keys = {};
+    let joyVec = { dx: 0, dy: 0 }, joyId = null;
+    window.addEventListener('keydown', e => {
+        const k = e.key.toLowerCase(); keys[k] = true;
+        if (e.key === 'Escape') {
+            $('taskOv').classList.remove('show'); $('radarOv').classList.remove('show');
+            $('guessOv').classList.remove('show');
+            if ($('camOv').classList.contains('show')) { $('camOv').classList.remove('show'); sendToHost({ type: 'act', action: 'cam_watch', on: false }); }
+        }
+        if (!sim || sim.ended || $('taskOv').classList.contains('show') || $('radarOv').classList.contains('show') || $('camOv').classList.contains('show') || $('parryOv').classList.contains('show') || $('meetOv').classList.contains('show')) return;
+        if (k === 'e') doUseAction();
+        else if (k === 'r') sendToHost({ type: 'act', action: 'report' });
+        else if (k === 'q') sendToHost({ type: 'act', action: 'kill' });
+        else if (k === 'c') sendToHost({ type: 'act', action: 'morph' });
+        else if (k === 'v') sendToHost({ type: 'act', action: 'lock_doors' });
+        else if (k === 'f') sendToHost({ type: 'act', action: 'sabotage' });
+        else if (k === 'g') sendToHost({ type: 'act', action: 'crisis' });
+    });
+    window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+
+    const joyZone = $('joyZone'), joyKnob = $('joyKnob');
+    function updateJoy(cx, cy) {
+        const r = joyZone.getBoundingClientRect();
+        const mx = r.left + r.width / 2, my = r.top + r.height / 2, maxR = r.width * 0.36;
+        let dx = cx - mx, dy = cy - my;
+        const d = Math.hypot(dx, dy);
+        if (d > maxR) { dx = (dx / d) * maxR; dy = (dy / d) * maxR; }
+        joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        joyVec = { dx: dx / maxR, dy: dy / maxR };
+    }
+    joyZone.addEventListener('pointerdown', e => { joyId = e.pointerId; joyZone.setPointerCapture(e.pointerId); updateJoy(e.clientX, e.clientY); });
+    joyZone.addEventListener('pointermove', e => { if (e.pointerId === joyId) updateJoy(e.clientX, e.clientY); });
+    const resetJoy = e => { if (e.pointerId === joyId) { joyId = null; joyKnob.style.transform = ''; joyVec = { dx: 0, dy: 0 }; } };
+    joyZone.addEventListener('pointerup', resetJoy); joyZone.addEventListener('pointercancel', resetJoy);
+
+    function getMoveInput() {
+        let dx = (keys['d'] || keys['arrowright'] ? 1 : 0) - (keys['a'] || keys['arrowleft'] ? 1 : 0);
+        let dy = (keys['s'] || keys['arrowdown'] ? 1 : 0) - (keys['w'] || keys['arrowup'] ? 1 : 0);
+        if (Math.hypot(joyVec.dx, joyVec.dy) > 0.08) { dx = joyVec.dx; dy = joyVec.dy; }
+        const l = Math.hypot(dx, dy);
+        return l > 1 ? { dx: dx / l, dy: dy / l } : { dx, dy };
+    }
+
+    // ================== SIMULATION ==================
+    function getCurMap() { return MAPS[selMapIdx] || MAPS[0]; }
+    function circleRectHit(cx, cy, cr, rect) {
+        const rx = clamp(cx, rect.x, rect.x + rect.w), ry = clamp(cy, rect.y, rect.y + rect.h);
+        return Math.hypot(cx - rx, cy - ry) < cr;
+    }
+
+    function initSim() {
+        const m = getCurMap();
+        const n = room.players.length;
+        const roles = ['impostor'];
+        if (n >= 4) roles.push('detective');
+        if (n >= 5) roles.push('jester');
+        while (roles.length < n) roles.push('crew');
+        for (let i = roles.length - 1; i > 0; i--) { const j = ri(0, i); [roles[i], roles[j]] = [roles[j], roles[i]]; }
+
+        const players = room.players.map((pl, i) => {
+            const ang = (i / n) * Math.PI * 2;
+            return {
+                slot: pl.slot, name: pl.name, color: PLAYER_COLS[pl.slot],
+                skin: pl.skin || { set: 'conan' }, skinLv: pl.skinLv || 1,
+                isBot: !!pl.isBot, role: roles[i], alive: true,
+                x: m.bell.x + Math.cos(ang) * 110, y: m.bell.y + Math.sin(ang) * 110,
+                vx: 0, vy: 0, mv: 0, inp: { dx: 0, dy: 0 },
+                killCd: 14, sabCd: 15, crisisCd: 24, morphCd: 18, lockCd: 16, ventCd: 0,
+                morphT: 0, morphSlot: -1,
+                confuseT: 0, boostT: 0, shield: false, limT: 0, camWatch: false, stepT: 0,
+                doneTasks: [], botAiT: 0, botGoal: null
+            };
+        });
+        const goodCount = players.filter(p => p.role === 'crew' || p.role === 'detective').length;
+        sim = {
+            time: 0, limit: 270, mapIdx: selMapIdx,
+            lightsOffT: 0, bellCd: 12,
+            doorsLockedT: 0,
+            crisisT: 0, crisisFixed: [false, false],
+            coopDone: false,
+            relic: null, relicT: 22, lastVentPos: null,
+            impGuessUsed: false,
+            tasksDone: 0, tasksTotal: Math.max(5, goodCount * 4),
+            trappedTask: -1,
+            players, bodies: [], prints: [], logs: [], effects: [],
+            meeting: null, parry: null, ended: false
+        };
+        addLog('🔔 Ván đấu bắt đầu! Hãy cảnh giác Phép Đồng Dạng (~) & Khóa Cửa Laser!');
+    }
+
+    function addLog(txt) {
+        if (!sim) return;
+        const mm = String(Math.floor(sim.time / 60)).padStart(2, '0');
+        const ss = String(Math.floor(sim.time % 60)).padStart(2, '0');
+        sim.logs.unshift(`[${mm}:${ss}] ${txt}`);
+        if (sim.logs.length > 8) sim.logs.pop();
+    }
+
+    function getRoomAt(x, y) {
+        const m = getCurMap();
+        for (const r of m.rooms) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r.name;
+        return '🚪 Hành Lang';
+    }
+
+    function genParryMath() {
+        const a = ri(4, 15), b = ri(3, 12);
+        const ops = [
+            { q: `${a} + ${b} = ?`, ans: a + b },
+            { q: `${a + b} − ${b} = ?`, ans: a },
+            { q: `${a > 9 ? 7 : a} × ${b > 9 ? 6 : b} = ?`, ans: (a > 9 ? 7 : a) * (b > 9 ? 6 : b) }
+        ];
+        const pk = ops[ri(0, 2)];
+        const s = new Set([pk.ans]);
+        while (s.size < 4) { const cand = pk.ans + ri(-5, 6); if (cand > 0 && cand !== pk.ans) s.add(cand); }
+        const opts = Array.from(s).sort(() => Math.random() - 0.5);
+        return { q: pk.q, opts, ansIdx: opts.indexOf(pk.ans) };
+    }
+
+    function genInequalityMath() {
+        const a = ri(2, 6), b = ri(2, 10), x0 = ri(3, 9);
+        const rhs = a * x0 + b;
+        const ok = `x > ${x0}`;
+        const opts = [ok, `x < ${x0}`, `x > ${x0 + 2}`, `x < ${x0 - 1}`].sort(() => Math.random() - 0.5);
+        return { q: `Phá khóa Laser! Giải bất đẳng thức: ${a}x + ${b} > ${rhs}`, opts, ansIdx: opts.indexOf(ok) };
+    }
+
+    function handleClientMsg(slot, msg) {
+        if (!sim || sim.ended) return;
+        const p = sim.players.find(x => x.slot === slot); if (!p) return;
+        const m = getCurMap();
+
+        if (msg.action === 'move' && !sim.meeting) {
+            p.inp = { dx: clamp(Number(msg.dx) || 0, -1, 1), dy: clamp(Number(msg.dy) || 0, -1, 1) };
+        } else if (msg.action === 'cam_watch') {
+            p.camWatch = !!msg.on;
+        } else if (msg.action === 'task_ok' && !sim.meeting) {
+            const tid = Number(msg.tid);
+            if (!p.doneTasks.includes(tid)) {
+                p.doneTasks.push(tid); p.boostT = 5.0;
+                if (p.role === 'crew' || p.role === 'detective') {
+                    sim.tasksDone++;
+                    addLog(`✅ ${p.name} giải xong ${m.tasks[tid]?.label || 'Trạm Toán'}`);
+                    if (sim.trappedTask === tid) {
+                        sim.trappedTask = -1; p.confuseT = 6.0;
+                        const tm = `🧪 ${p.name} dính Bẫy Đảo Phím 6 giây!`;
+                        showToast(tm); broadcast({ type: 'toast', msg: tm });
+                    }
+                    checkWin();
+                } else if (p.role === 'impostor') {
+                    sim.trappedTask = tid;
+                    if (slot === mySlot) showToast('🧪 Đã cài bẫy Đảo Phím vào trạm này!');
+                }
+            }
+        } else if (msg.action === 'coop_ok' && !sim.coopDone && !sim.meeting) {
+            sim.coopDone = true;
+            sim.tasksDone = Math.min(sim.tasksTotal, sim.tasksDone + Math.max(2, Math.round(sim.tasksTotal * 0.25)));
+            p.boostT = 6.0;
+            addLog(`🤝 ${p.name} hoàn thành Nhiệm Vụ Đôi Hệ PT (+25% năng lượng)!`);
+            const cm = `🤝 ${p.name} giải xong HỆ PHƯƠNG TRÌNH ĐÔI! +25% Năng Lượng!`;
+            showToast(cm); broadcast({ type: 'toast', msg: cm });
+            checkWin();
+        } else if (msg.action === 'unlock_doors' && sim.doorsLockedT > 0 && !sim.meeting) {
+            sim.doorsLockedT = 0;
+            const um = `🔓 ${p.name} đã giải Bất Đẳng Thức phá khóa toàn bộ Cửa Laser!`;
+            addLog(um); showToast(um); broadcast({ type: 'toast', msg: um });
+        } else if (msg.action === 'fix_core' && sim.crisisT > 0 && !sim.meeting) {
+            const cid = Number(msg.cid);
+            if ((cid === 0 || cid === 1) && !sim.crisisFixed[cid]) {
+                sim.crisisFixed[cid] = true;
+                addLog(`🛠️ ${p.name} đã ổn định ${m.cores[cid].label}!`);
+                if (sim.crisisFixed[0] && sim.crisisFixed[1]) {
+                    sim.crisisT = 0;
+                    const fm = '✅ KHỦNG HOẢNG CHIA CHO 0 (÷0) ĐÃ ĐƯỢC KHẮC PHỤC!';
+                    showToast(fm); broadcast({ type: 'toast', msg: fm });
+                } else {
+                    const fm = `🛠️ ${p.name} đã tắt 1 Lõi ÷0! Mau xử lý lõi còn lại!`;
+                    showToast(fm); broadcast({ type: 'toast', msg: fm });
+                }
+            }
+        } else if (msg.action === 'vent' && p.alive && p.role === 'impostor' && p.ventCd <= 0 && !sim.meeting) {
+            const vi = m.vents.findIndex(v => Math.hypot(v.x - p.x, v.y - p.y) < 58);
+            if (vi >= 0) {
+                const nxt = m.vents[(vi + 1) % m.vents.length];
+                p.x = nxt.x; p.y = nxt.y; p.ventCd = 2.0;
+                sim.lastVentPos = { x: p.x, y: p.y };
+                sim.effects.push({ x: p.x, y: p.y, r: 60, col: '#bf5fff', life: 0.45, max: 0.45 });
+                if (slot === mySlot) { beep(640, 0.1, 'sine', 0.07); showToast('🌀 Dịch chuyển qua Cổng ∞!'); }
+            }
+        } else if (msg.action === 'morph' && p.alive && p.role === 'impostor' && p.morphCd <= 0 && !sim.meeting) {
+            const cands = sim.players.filter(o => o !== p && o.alive);
+            if (cands.length) {
+                const tgt = cands[ri(0, cands.length - 1)];
+                p.morphSlot = tgt.slot; p.morphT = 10.0; p.morphCd = 34;
+                sim.effects.push({ x: p.x, y: p.y, r: 58, col: '#38bdf8', life: 0.45, max: 0.45 });
+                if (slot === mySlot) { beep(720, 0.12, 'triangle', 0.08); showToast(`🎭 Phép Đồng Dạng (~): Bạn đang giả dạng ${tgt.name} trong 10s!`); }
+            }
+        } else if (msg.action === 'lock_doors' && p.alive && p.role === 'impostor' && p.lockCd <= 0 && !sim.meeting) {
+            p.lockCd = 32; sim.doorsLockedT = 10.0;
+            addLog('🚪 CỬA LASER BẤT ĐẲNG THỨC ĐÃ BỊ KHÓA (10s)!');
+            const lm = '🚪 Kẻ Phá Hoại vừa KHÓA CỬA LASER 10 giây! Giải Bất Đẳng Thức để phá khóa!';
+            showToast(lm); broadcast({ type: 'toast', msg: lm }); beep(200, 0.2, 'square', 0.08);
+        } else if (msg.action === 'sabotage' && p.alive && p.role === 'impostor' && p.sabCd <= 0 && !sim.meeting) {
+            p.sabCd = 26; sim.lightsOffT = 14;
+            addLog('💡 HỆ THỐNG ĐIỆN BỊ PHÁ HOẠI! Tắt đèn 14 giây!');
+            const sm = '💡 TẮT ĐÈN! Kẻ Phá Hoại vừa cắt điện toàn bản đồ!';
+            showToast(sm); broadcast({ type: 'toast', msg: sm }); beep(180, 0.2, 'sawtooth', 0.08);
+        } else if (msg.action === 'crisis' && p.alive && p.role === 'impostor' && p.crisisCd <= 0 && sim.crisisT <= 0 && !sim.meeting) {
+            p.crisisCd = 42; sim.crisisT = 35; sim.crisisFixed = [false, false];
+            addLog('☢️ BÁO ĐỘNG ĐỎ: KHỦNG HOẢNG CHIA CHO 0 (÷0)!');
+            const cm = '☢️ KHỦNG HOẢNG CHIA CHO 0 (÷0)! Phải giải cả 2 Lõi trong 35 giây!';
+            showToast(cm); broadcast({ type: 'toast', msg: cm }); beep(140, 0.3, 'sawtooth', 0.1);
+        } else if (msg.action === 'kill' && p.alive && p.role === 'impostor' && p.killCd <= 0 && !sim.meeting && !sim.parry) {
+            let tgt = null, bd = 76;
+            for (const o of sim.players) {
+                if (o === p || !o.alive) continue;
+                const d = Math.hypot(o.x - p.x, o.y - p.y);
+                if (d < bd) { bd = d; tgt = o; }
+            }
+            if (tgt) {
+                p.killCd = 16;
+                if (tgt.shield) {
+                    tgt.shield = false;
+                    parrySuccess(p, tgt, '🛡️ Khiên Tuyệt Đối |x| đã đỡ trọn đòn ×0!');
+                    return;
+                }
+                if (tgt.isBot) {
+                    if (Math.random() < 0.26) parrySuccess(p, tgt); else executeKill(p, tgt);
+                } else {
+                    const pq = genParryMath();
+                    sim.parry = { attacker: p.slot, victim: tgt.slot, t: 3.2, ansIdx: pq.ansIdx };
+                    if (tgt.slot === mySlot) openParryModal(p.name, pq);
+                    else broadcast({ type: 'parry_req', slot: tgt.slot, attacker: p.name, q: pq });
+                }
+            }
+        } else if (msg.action === 'parry_ans' && sim.parry && sim.parry.victim === slot) {
+            const atk = sim.players.find(x => x.slot === sim.parry.attacker);
+            const vic = sim.players.find(x => x.slot === sim.parry.victim);
+            const ok = Number(msg.idx) === sim.parry.ansIdx;
+            sim.parry = null;
+            if (ok && atk && vic) parrySuccess(atk, vic);
+            else if (atk && vic) executeKill(atk, vic);
+        } else if (msg.action === 'report' && p.alive && !sim.meeting) {
+            const nearBody = sim.bodies.find(b => Math.hypot(b.x - p.x, b.y - p.y) < 92);
+            const nearBell = Math.hypot(m.bell.x - p.x, m.bell.y - p.y) < 82 && sim.bellCd <= 0;
+            if (nearBody || nearBell) {
+                startMeeting(p, nearBody ? `💀 ${p.name} phát hiện xác của ${nearBody.name}!` : `🔔 ${p.name} bấm Chuông Họp Khẩn Cấp!`);
+            }
+        } else if (msg.action === 'vote' && sim.meeting && p.alive) {
+            if (sim.meeting.votes[slot] === undefined) { sim.meeting.votes[slot] = msg.target; checkAllVoted(); }
+        } else if (msg.action === 'guess_role' && sim.meeting && p.alive && p.role === 'impostor' && !sim.impGuessUsed) {
+            sim.impGuessUsed = true;
+            const tgt = sim.players.find(x => x.slot === Number(msg.target) && x.alive);
+            if (tgt) {
+                if (tgt.role === msg.role) {
+                    tgt.alive = false;
+                    const gm = `⚖️ ĐOÁN TRÚNG! Kẻ Phá Hoại đoán đúng ${tgt.name} là ${ROLE_META[tgt.role].label} và loại ngay tại chỗ!`;
+                    sim.meeting.chat.push({ name: 'HỆ THỐNG', col: '#ff2d78', text: gm });
+                    addLog(gm); showToast(gm); broadcast({ type: 'toast', msg: gm });
+                    checkWin();
+                } else {
+                    p.alive = false;
+                    const gm = `💥 ĐOÁN SAI! ${tgt.name} KHÔNG phải ${ROLE_META[msg.role].label} — Kẻ Phá Hoại tự nổ tung!`;
+                    addLog(gm); showToast(gm); broadcast({ type: 'toast', msg: gm });
+                    endMatch('crew', gm);
+                }
+            }
+        } else if (msg.action === 'chat' && sim.meeting) {
+            const clean = String(msg.text || '').trim().slice(0, 80);
+            if (clean) { sim.meeting.chat.push({ name: p.name, col: p.color, text: clean }); if (sim.meeting.chat.length > 24) sim.meeting.chat.shift(); }
+        }
+    }
+
+    function parrySuccess(atk, vic, customMsg) {
+        const a = Math.atan2(atk.y - vic.y, atk.x - vic.x);
+        atk.vx = Math.cos(a) * 560; atk.vy = Math.sin(a) * 560;
+        sim.effects.push({ x: vic.x, y: vic.y, r: 95, col: '#00ff9d', life: 0.6, max: 0.6 });
+        const m = customMsg || `🛡️ ${vic.name} PHẢN ĐÒN THÀNH CÔNG! Đẩy văng hung thủ!`;
+        addLog(m); showToast(m); broadcast({ type: 'toast', msg: m });
+    }
+
+    function executeKill(atk, vic) {
+        vic.alive = false; vic.camWatch = false;
+        sim.bodies.push({ slot: vic.slot, name: vic.name, color: vic.color, x: vic.x, y: vic.y });
+        sim.effects.push({ x: vic.x, y: vic.y, r: 75, col: '#ff2d78', life: 0.55, max: 0.55 });
+        addLog(`💀 Ai đó vừa bị ×0 tại ${getRoomAt(vic.x, vic.y)}!`);
+        if (vic.slot === mySlot) showToast('👻 Bạn đã bị ×0! Hãy đi xuyên tường làm nốt Trạm Toán!');
+        checkWin();
+    }
+
+    function startMeeting(caller, reason) {
+        sim.parry = null; sim.bodies = []; sim.lightsOffT = 0; sim.crisisT = 0; sim.doorsLockedT = 0; sim.bellCd = 22;
+        const m = getCurMap();
+        sim.players.forEach((pl, i) => {
+            const a = (i / sim.players.length) * Math.PI * 2;
+            pl.x = m.bell.x + Math.cos(a) * 110; pl.y = m.bell.y + Math.sin(a) * 110;
+            pl.vx = 0; pl.vy = 0; pl.morphT = 0; pl.morphSlot = -1; pl.camWatch = false;
+        });
+        const chat = [{ name: 'HỆ THỐNG', col: '#ffe500', text: reason }];
+        const botLines = [
+            'Coi chừng Kẻ Phá Hoại vừa dùng Phép Đồng Dạng (~) biến hình đổ tội đó!',
+            'Lúc nãy cửa Laser bị khóa, tôi phải giải bất đẳng thức mới thoát ra được!',
+            'Có ai vừa soi Camera f(x) thấy ai chạy ở hành lang không?',
+            'Cẩn thận Số Ảo i đang diễn kịch để dụ cả nhóm vote nhầm nha!'
+        ];
+        sim.players.forEach(pl => {
+            if (pl.isBot && pl.alive) {
+                pl.botVoteT = 2.5 + Math.random() * 5.5;
+                if (Math.random() < 0.55) chat.push({ name: pl.name, col: pl.color, text: botLines[ri(0, botLines.length - 1)] });
+            }
+        });
+        sim.meeting = { reason, t: 26, votes: {}, chat };
+    }
+
+    function checkAllVoted() {
+        if (!sim || !sim.meeting) return;
+        if (sim.players.filter(p => p.alive).every(p => sim.meeting.votes[p.slot] !== undefined)) resolveMeeting();
+    }
+
+    function resolveMeeting() {
+        if (!sim || !sim.meeting) return;
+        const counts = {};
+        Object.values(sim.meeting.votes).forEach(v => { counts[v] = (counts[v] || 0) + 1; });
+        let topTarget = -1, topC = 0, tie = false;
+        Object.entries(counts).forEach(([k, c]) => {
+            if (c > topC) { topC = c; topTarget = Number(k); tie = false; }
+            else if (c === topC) tie = true;
+        });
+        sim.meeting = null;
+        if (!tie && topTarget >= 0) {
+            const vic = sim.players.find(p => p.slot === topTarget && p.alive);
+            if (vic) {
+                vic.alive = false;
+                const msg = `🚀 ${vic.name} đã bị bỏ phiếu loại! (${ROLE_META[vic.role].label})`;
+                addLog(msg); showToast(msg); broadcast({ type: 'toast', msg });
+                if (vic.role === 'jester') {
+                    endMatch('jester', `🃏 SỐ ẢO i (${vic.name}) đã lừa cả phòng họp bỏ phiếu loại mình và THẮNG ĐỘC LẬP!`);
+                    return;
+                }
+                checkWin(); return;
+            }
+        }
+        const sm = '⏭️ Không ai bị loại (Hòa phiếu hoặc Bỏ qua)!';
+        addLog(sm); showToast(sm); broadcast({ type: 'toast', msg: sm });
+    }
+
+    function checkWin() {
+        if (!sim || sim.ended) return;
+        if (sim.tasksDone >= sim.tasksTotal) { endMatch('crew', '⚡ Phe Học Sinh đã nạp đầy 100% Năng Lượng Toán Học!'); return; }
+        const imps = sim.players.filter(p => p.alive && p.role === 'impostor');
+        const others = sim.players.filter(p => p.alive && p.role !== 'impostor');
+        if (imps.length === 0) endMatch('crew', '🎉 Kẻ Phá Hoại (×0) đã bị loại bỏ hoàn toàn!');
+        else if (imps.length >= others.length) endMatch('impostor', '💀 Kẻ Phá Hoại (×0) đã áp đảo số lượng và kiểm soát học viện!');
+    }
+
+    function endMatch(winner, reason) {
+        if (!sim || sim.ended) return;
+        sim.ended = true; sim.meeting = null; sim.parry = null; sim.crisisT = 0; sim.doorsLockedT = 0;
+        const res = { winner, reason, players: sim.players.map(p => ({ slot: p.slot, name: p.name, color: p.color, role: p.role, alive: p.alive })) };
+        broadcast({ type: 'end', res }); showResult(res);
+    }
+
+    function stepSim(dt) {
+        sim.time += dt;
+        if (sim.lightsOffT > 0) sim.lightsOffT = Math.max(0, sim.lightsOffT - dt);
+        if (sim.doorsLockedT > 0) sim.doorsLockedT = Math.max(0, sim.doorsLockedT - dt);
+        if (sim.bellCd > 0) sim.bellCd = Math.max(0, sim.bellCd - dt);
+
+        if (sim.meeting) {
+            sim.meeting.t -= dt;
+            sim.players.forEach(pl => {
+                if (pl.isBot && pl.alive && sim.meeting.votes[pl.slot] === undefined) {
+                    pl.botVoteT -= dt;
+                    if (pl.botVoteT <= 0) {
+                        const cands = sim.players.filter(x => x.alive && x.slot !== pl.slot);
+                        sim.meeting.votes[pl.slot] = Math.random() < 0.35 ? -1 : cands[ri(0, cands.length - 1)].slot;
+                        checkAllVoted();
+                    }
+                }
+            });
+            if (sim.meeting && sim.meeting.t <= 0) resolveMeeting();
+            return;
+        }
+
+        if (sim.crisisT > 0) {
+            sim.crisisT -= dt;
+            if (sim.crisisT <= 0) { endMatch('impostor', '☢️ KHỦNG HOẢNG CHIA CHO 0 (÷0) PHÁT NỔ! Kẻ Phá Hoại thắng!'); return; }
+        }
+
+        if (sim.parry) {
+            sim.parry.t -= dt;
+            if (sim.parry.t <= 0) {
+                const atk = sim.players.find(x => x.slot === sim.parry.attacker);
+                const vic = sim.players.find(x => x.slot === sim.parry.victim);
+                sim.parry = null;
+                if (atk && vic) executeKill(atk, vic);
+            }
+        }
+
+        // Spawn Math Relics (Khiên |x| or Kính Lúp lim) every 35s
+        const m = getCurMap();
+        if (!sim.relic) {
+            sim.relicT -= dt;
+            if (sim.relicT <= 0) {
+                sim.relicT = 35;
+                const spot = m.tasks[ri(0, m.tasks.length - 1)];
+                sim.relic = { kind: Math.random() < 0.5 ? 'shield' : 'lim', x: clamp(spot.x + ri(-80, 80), 120, WORLD_W - 120), y: clamp(spot.y + ri(-80, 80), 120, WORLD_H - 120) };
+                const rm = `✨ Cổ Vật ${sim.relic.kind === 'shield' ? 'Khiên |x|' : 'Kính Lúp lim'} vừa xuất hiện trên bản đồ!`;
+                showToast(rm); broadcast({ type: 'toast', msg: rm });
+            }
+        }
+
+        const activeWalls = sim.doorsLockedT > 0 ? m.walls.concat(m.doors) : m.walls;
+
+        for (const p of sim.players) {
+            if (p.killCd > 0) p.killCd = Math.max(0, p.killCd - dt);
+            if (p.sabCd > 0) p.sabCd = Math.max(0, p.sabCd - dt);
+            if (p.crisisCd > 0) p.crisisCd = Math.max(0, p.crisisCd - dt);
+            if (p.morphCd > 0) p.morphCd = Math.max(0, p.morphCd - dt);
+            if (p.lockCd > 0) p.lockCd = Math.max(0, p.lockCd - dt);
+            if (p.ventCd > 0) p.ventCd = Math.max(0, p.ventCd - dt);
+            if (p.morphT > 0) { p.morphT = Math.max(0, p.morphT - dt); if (p.morphT === 0) p.morphSlot = -1; }
+            if (p.confuseT > 0) p.confuseT = Math.max(0, p.confuseT - dt);
+            if (p.boostT > 0) p.boostT = Math.max(0, p.boostT - dt);
+            if (p.limT > 0) p.limT = Math.max(0, p.limT - dt);
+
+            if (p.isBot) {
+                p.botAiT -= dt;
+                if (p.botAiT <= 0) {
+                    p.botAiT = 0.35;
+                    if (p.role === 'impostor' && p.alive) {
+                        let vic = null, bd = 380;
+                        for (const o of sim.players) {
+                            if (o === p || !o.alive) continue;
+                            const d = Math.hypot(o.x - p.x, o.y - p.y);
+                            if (d < bd) { bd = d; vic = o; }
+                        }
+                        if (vic && p.killCd <= 0) {
+                            if (p.morphCd <= 0 && bd < 260 && Math.random() < 0.35) handleClientMsg(p.slot, { action: 'morph' });
+                            const a = Math.atan2(vic.y - p.y, vic.x - p.x);
+                            p.inp = { dx: Math.cos(a), dy: Math.sin(a) };
+                            if (bd < 70) handleClientMsg(p.slot, { action: 'kill' });
+                        } else {
+                            if (p.crisisCd <= 0 && sim.crisisT <= 0 && Math.random() < 0.08) handleClientMsg(p.slot, { action: 'crisis' });
+                            else if (p.lockCd <= 0 && Math.random() < 0.07) handleClientMsg(p.slot, { action: 'lock_doors' });
+                            else if (p.sabCd <= 0 && Math.random() < 0.07) handleClientMsg(p.slot, { action: 'sabotage' });
+                            const t = m.tasks[ri(0, m.tasks.length - 1)];
+                            const a = Math.atan2(t.y - p.y, t.x - p.x);
+                            p.inp = { dx: Math.cos(a) * 0.85, dy: Math.sin(a) * 0.85 };
+                        }
+                    } else {
+                        const body = p.alive ? sim.bodies.find(b => Math.hypot(b.x - p.x, b.y - p.y) < 120) : null;
+                        if (body && p.role !== 'jester') handleClientMsg(p.slot, { action: 'report' });
+                        else if (sim.crisisT > 0 && p.alive) {
+                            const cid = !sim.crisisFixed[0] ? 0 : 1;
+                            const core = m.cores[cid];
+                            const a = Math.atan2(core.y - p.y, core.x - p.x);
+                            p.inp = { dx: Math.cos(a), dy: Math.sin(a) };
+                            if (Math.hypot(core.x - p.x, core.y - p.y) < 55 && Math.random() < 0.3) handleClientMsg(p.slot, { action: 'fix_core', cid });
+                        } else {
+                            if (!p.botGoal || Math.hypot(p.botGoal.x - p.x, p.botGoal.y - p.y) < 40) {
+                                const rem = m.tasks.filter(t => !p.doneTasks.includes(t.id));
+                                p.botGoal = rem.length ? rem[ri(0, rem.length - 1)] : m.tasks[ri(0, m.tasks.length - 1)];
+                            }
+                            const a = Math.atan2(p.botGoal.y - p.y, p.botGoal.x - p.x);
+                            p.inp = { dx: Math.cos(a), dy: Math.sin(a) };
+                            if (Math.hypot(p.botGoal.x - p.x, p.botGoal.y - p.y) < 48 && !p.doneTasks.includes(p.botGoal.id) && Math.random() < 0.25) {
+                                handleClientMsg(p.slot, { action: 'task_ok', tid: p.botGoal.id });
+                            }
+                        }
+                    }
+                }
+            } else if (p.slot === mySlot) {
+                p.inp = getMoveInput();
+            }
+
+            const inv = p.confuseT > 0 ? -1 : 1;
+            const spd = (p.alive ? 235 : 275) * (p.boostT > 0 ? 1.35 : 1);
+            const nx = clamp(p.x + (p.inp.dx * inv * spd + p.vx) * dt, 55, WORLD_W - 55);
+            const ny = clamp(p.y + (p.inp.dy * inv * spd + p.vy) * dt, 55, WORLD_H - 55);
+            if (p.alive) {
+                if (!activeWalls.some(w => circleRectHit(nx, p.y, 20, w))) p.x = nx;
+                if (!activeWalls.some(w => circleRectHit(p.x, ny, 20, w))) p.y = ny;
+            } else { p.x = nx; p.y = ny; }
+            p.vx *= Math.pow(0.05, dt); p.vy *= Math.pow(0.05, dt);
+            p.mv = Math.hypot(p.inp.dx, p.inp.dy) > 0.08 ? 1 : 0;
+
+            // Pick up Math Relic!
+            if (p.alive && sim.relic && Math.hypot(p.x - sim.relic.x, p.y - sim.relic.y) < 36) {
+                const k = sim.relic.kind; sim.relic = null;
+                if (k === 'shield') {
+                    p.shield = true;
+                    if (p.slot === mySlot) { beep(920, 0.1, 'sine', 0.08); showToast('🛡️ Bạn nhặt được Khiên Tuyệt Đối |x|! (Đỡ 1 đòn ×0)'); }
+                } else {
+                    p.limT = 8.0;
+                    if (p.slot === mySlot) { beep(840, 0.1, 'triangle', 0.08); showToast('🔍 Kính Lúp lim (8s): Mũi tên tím chỉ hướng xác / Cổng ∞!'); }
+                }
+            }
+
+            if (p.alive && p.mv) {
+                p.stepT += dt;
+                if (p.stepT >= 0.42) {
+                    p.stepT = 0;
+                    sim.prints.push({ x: p.x, y: p.y + 14, col: p.color, life: 12.0 });
+                    if (sim.prints.length > 75) sim.prints.shift();
+                }
+            }
+        }
+
+        for (let i = sim.prints.length - 1; i >= 0; i--) { sim.prints[i].life -= dt; if (sim.prints[i].life <= 0) sim.prints.splice(i, 1); }
+        for (let i = sim.effects.length - 1; i >= 0; i--) { sim.effects[i].life -= dt; if (sim.effects[i].life <= 0) sim.effects.splice(i, 1); }
+        if (sim.time >= sim.limit) endMatch('impostor', '⏱️ Hết giờ mà chưa nạp đủ năng lượng — Kẻ Phá Hoại thắng!');
+    }
+
+    function serializeState() {
+        return {
+            t: Math.round(sim.time * 10) / 10, lo: Math.round(sim.lightsOffT * 10) / 10, bc: Math.ceil(sim.bellCd),
+            dl: Math.round(sim.doorsLockedT * 10) / 10, cd: sim.coopDone ? 1 : 0, gu: sim.impGuessUsed ? 1 : 0,
+            ct: Math.round(sim.crisisT * 10) / 10, cf: sim.crisisFixed,
+            rl: sim.relic ? [sim.relic.kind, Math.round(sim.relic.x), Math.round(sim.relic.y)] : null,
+            lv: sim.lastVentPos ? [Math.round(sim.lastVentPos.x), Math.round(sim.lastVentPos.y)] : null,
+            td: sim.tasksDone, tt: sim.tasksTotal,
+            p: sim.players.map(p => [p.slot, p.name, p.color, p.skin?.set || 'conan', p.skinLv || 1, p.role, p.alive ? 1 : 0, Math.round(p.x), Math.round(p.y), p.mv, Math.ceil(p.killCd), Math.ceil(p.sabCd), Math.ceil(p.crisisCd), Math.ceil(p.morphCd), Math.ceil(p.lockCd), p.morphSlot, p.confuseT > 0 ? 1 : 0, p.boostT > 0 ? 1 : 0, p.shield ? 1 : 0, p.limT > 0 ? 1 : 0, p.camWatch ? 1 : 0, p.doneTasks]),
+            b: sim.bodies.map(b => [b.slot, b.name, b.color, Math.round(b.x), Math.round(b.y)]),
+            pr: sim.prints.slice(-50).map(x => [Math.round(x.x), Math.round(x.y), x.col, Math.round(x.life * 10) / 10]),
+            lg: sim.logs,
+            mt: sim.meeting ? { r: sim.meeting.reason, t: Math.ceil(sim.meeting.t), v: sim.meeting.votes, c: sim.meeting.chat } : null
+        };
+    }
+    function applyRemoteState(s) {
+        if (!sim) sim = { time: 0, limit: 270, mapIdx: selMapIdx, lightsOffT: 0, bellCd: 0, doorsLockedT: 0, coopDone: false, impGuessUsed: false, crisisT: 0, crisisFixed: [false, false], relic: null, lastVentPos: null, tasksDone: 0, tasksTotal: 12, players: [], bodies: [], prints: [], logs: [], effects: [], meeting: null, ended: false };
+        sim.time = s.t; sim.lightsOffT = s.lo; sim.bellCd = s.bc; sim.doorsLockedT = s.dl || 0; sim.coopDone = !!s.cd; sim.impGuessUsed = !!s.gu;
+        sim.crisisT = s.ct || 0; sim.crisisFixed = s.cf || [false, false];
+        sim.relic = s.rl ? { kind: s.rl[0], x: s.rl[1], y: s.rl[2] } : null;
+        sim.lastVentPos = s.lv ? { x: s.lv[0], y: s.lv[1] } : null;
+        sim.tasksDone = s.td; sim.tasksTotal = s.tt; sim.logs = s.lg || [];
+        const prev = new Map(sim.players.map(x => [x.slot, x]));
+        sim.players = s.p.map(a => {
+            const old = prev.get(a[0]);
+            return {
+                slot: a[0], name: a[1], color: a[2], skin: { set: a[3] }, skinLv: a[4], role: a[5], alive: !!a[6],
+                x: old ? old.x : a[7], y: old ? old.y : a[8], tx: a[7], ty: a[8],
+                mv: a[9], killCd: a[10], sabCd: a[11], crisisCd: a[12], morphCd: a[13], lockCd: a[14], morphSlot: a[15],
+                confuseT: a[16] ? 1 : 0, boostT: a[17] ? 1 : 0, shield: !!a[18], limT: a[19] ? 1 : 0, camWatch: !!a[20], doneTasks: a[21] || []
+            };
+        });
+        sim.bodies = s.b.map(a => ({ slot: a[0], name: a[1], color: a[2], x: a[3], y: a[4] }));
+        sim.prints = (s.pr || []).map(a => ({ x: a[0], y: a[1], col: a[2], life: a[3] }));
+        sim.meeting = s.mt ? { reason: s.mt.r, t: s.mt.t, votes: s.mt.v, chat: s.mt.c } : null;
+    }
+
+    // ================== INTERACTIONS & MODALS ==================
+    function genQuestionForTopic(topic) {
+        if (window.MWQuiz) {
+            if (topic === 'geometry' && MWQuiz.generateGeometry) return MWQuiz.generateGeometry();
+            if (MWQuiz.generateTHPT && topic && topic !== 'geometry') return MWQuiz.generateTHPT(topic);
+            return MWQuiz.generate({ visual: true });
+        }
+        return genParryMath();
+    }
+
+    function openRadarModal() {
+        const m = getCurMap();
+        $('radarGrid').innerHTML = m.rooms.map(r => {
+            const cnt = sim.players.filter(p => p.alive && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h).length;
+            return `<div class="radar-cell"><span>${r.name}</span><b style="color:${cnt > 0 ? '#00ff9d' : '#64748b'}">${cnt} người</b></div>`;
+        }).join('');
+        $('radarOv').classList.add('show'); beep(760, 0.08, 'sine', 0.06);
+    }
+    $('closeRadarBtn').addEventListener('click', () => $('radarOv').classList.remove('show'));
+    $('closeCamBtn').addEventListener('click', () => { $('camOv').classList.remove('show'); sendToHost({ type: 'act', action: 'cam_watch', on: false }); });
+
+    function doUseAction() {
+        if (!sim || sim.ended || sim.meeting) return;
+        const me = sim.players.find(p => p.slot === mySlot); if (!me) return;
+        const m = getCurMap();
+        // 1) Crisis ÷0 Core
+        if (sim.crisisT > 0 && me.alive) {
+            const coreIdx = m.cores.findIndex((c, idx) => !sim.crisisFixed[idx] && Math.hypot(c.x - me.x, c.y - me.y) < 74);
+            if (coreIdx >= 0) { openCoreModal(coreIdx, m.cores[coreIdx]); return; }
+        }
+        // 2) Locked Laser Door -> Solve Inequality to Break Lock!
+        if (sim.doorsLockedT > 0 && me.alive) {
+            const nearDoor = m.doors.some(d => circleRectHit(me.x, me.y, 44, d));
+            if (nearDoor) { openDoorUnlockModal(); return; }
+        }
+        // 3) Impostor Vent ∞
+        if (me.alive && me.role === 'impostor' && m.vents.some(v => Math.hypot(v.x - me.x, v.y - me.y) < 58)) {
+            sendToHost({ type: 'act', action: 'vent' }); return;
+        }
+        // 4) Security Camera Terminal f(x)
+        if (me.alive && Math.hypot(m.camTerm.x - me.x, m.camTerm.y - me.y) < 68) {
+            $('camOv').classList.add('show'); sendToHost({ type: 'act', action: 'cam_watch', on: true }); beep(680, 0.08, 'sine', 0.06); return;
+        }
+        // 5) Radar Table Σ
+        if (me.alive && Math.hypot(m.radar.x - me.x, m.radar.y - me.y) < 66) { openRadarModal(); return; }
+        // 6) Co-op Double Task (Hệ Phương Trình)
+        if (!sim.coopDone && me.alive && Math.hypot(m.coopTask.x - me.x, m.coopTask.y - me.y) < 72) {
+            const nearOthers = sim.players.filter(o => o !== me && o.alive && Math.hypot(o.x - m.coopTask.x, o.y - m.coopTask.y) < 130).length;
+            if (nearOthers > 0 || isOffline) { openCoopModal(); return; }
+            showToast('🤝 Cần thêm 1 đồng đội đứng gần Trạm Đôi để mở!'); return;
+        }
+        // 7) Emergency Bell
+        if (me.alive && sim.bellCd <= 0 && Math.hypot(m.bell.x - me.x, m.bell.y - me.y) < 82) {
+            sendToHost({ type: 'act', action: 'report' }); return;
+        }
+        // 8) Room-Specific Math Task Station
+        const nearTask = m.tasks.find(t => Math.hypot(t.x - me.x, t.y - me.y) < 68 && !me.doneTasks.includes(t.id));
+        if (nearTask) openTaskModal(nearTask, me.role === 'impostor');
+    }
+
+    function openDoorUnlockModal() {
+        const q = genInequalityMath();
+        $('taskTopicTag').textContent = '🚪 PHÁ KHÓA CỬA LASER';
+        $('taskTitle').textContent = '⚡ GIẢI BẤT ĐẲNG THỨC ĐỂ MỞ CỬA';
+        $('taskSvg').innerHTML = ''; $('taskQ').textContent = q.q;
+        const box = $('taskOpts'); box.innerHTML = '';
+        q.opts.forEach((opt, i) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'q-opt'; b.textContent = opt;
+            b.addEventListener('click', () => {
+                $('taskOv').classList.remove('show');
+                if (i === q.ansIdx) { beep(920, 0.1, 'sine', 0.08); sendToHost({ type: 'act', action: 'unlock_doors' }); }
+                else { beep(200, 0.15, 'sawtooth', 0.08); showToast('❌ Sai rồi! Cửa vẫn đang khóa!'); }
+            });
+            box.appendChild(b);
+        });
+        $('taskOv').classList.add('show');
+    }
+
+    function openCoopModal() {
+        const xVal = ri(2, 8), yVal = ri(2, 8);
+        const s1 = xVal + yVal, d1 = xVal - yVal;
+        $('taskTopicTag').textContent = '🤝 NHIỆM VỤ ĐÔI (+25% NĂNG LƯỢNG)';
+        $('taskTitle').textContent = 'Bước 1/2: Tìm x của Hệ Phương Trình';
+        $('taskSvg').innerHTML = '';
+        $('taskQ').textContent = `Giải hệ: { x + y = ${s1}  và  x − y = ${d1} }. Tìm x = ?`;
+        const s = new Set([xVal]); while (s.size < 4) { const c = xVal + ri(-3, 4); if (c > 0 && c !== xVal) s.add(c); }
+        const opts = Array.from(s).sort(() => Math.random() - 0.5);
+        const box = $('taskOpts'); box.innerHTML = '';
+        opts.forEach(opt => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'q-opt'; b.textContent = `x = ${opt}`;
+            b.addEventListener('click', () => {
+                if (opt === xVal) {
+                    beep(820, 0.08, 'sine', 0.07);
+                    $('taskTitle').textContent = `Bước 2/2: Với x = ${xVal}, tìm y = ?`;
+                    $('taskQ').textContent = `Thay x = ${xVal} vào x + y = ${s1}. Vậy y = ?`;
+                    const s2 = new Set([yVal]); while (s2.size < 4) { const c = yVal + ri(-3, 4); if (c > 0 && c !== yVal) s2.add(c); }
+                    const opts2 = Array.from(s2).sort(() => Math.random() - 0.5);
+                    box.innerHTML = '';
+                    opts2.forEach(o2 => {
+                        const b2 = document.createElement('button'); b2.type = 'button'; b2.className = 'q-opt'; b2.textContent = `y = ${o2}`;
+                        b2.addEventListener('click', () => {
+                            $('taskOv').classList.remove('show');
+                            if (o2 === yVal) { beep(980, 0.12, 'triangle', 0.09); sendToHost({ type: 'act', action: 'coop_ok' }); }
+                            else { beep(200, 0.15, 'sawtooth', 0.07); showToast('❌ Sai bước 2 rồi! Thử lại nhé!'); }
+                        });
+                        box.appendChild(b2);
+                    });
+                } else { $('taskOv').classList.remove('show'); beep(200, 0.15, 'sawtooth', 0.07); showToast('❌ Sai rồi! Thử lại Hệ PT nhé!'); }
+            });
+            box.appendChild(b);
+        });
+        $('taskOv').classList.add('show');
+    }
+
+    function openCoreModal(cid, core) {
+        const q = genParryMath();
+        $('taskTopicTag').textContent = '☢️ KHẨN CẤP: KHÓA LÕI CHIA CHO 0 (÷0)';
+        $('taskTitle').textContent = `🛠️ GIẢI KHÓA ${core.label}`;
+        $('taskSvg').innerHTML = ''; $('taskQ').textContent = q.q;
+        const box = $('taskOpts'); box.innerHTML = '';
+        q.opts.forEach((opt, i) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'q-opt'; b.textContent = opt;
+            b.addEventListener('click', () => {
+                $('taskOv').classList.remove('show');
+                if (i === q.ansIdx) { beep(920, 0.12, 'sine', 0.08); sendToHost({ type: 'act', action: 'fix_core', cid }); }
+                else { beep(200, 0.16, 'sawtooth', 0.08); showToast('❌ Sai rồi! Mau bấm lại để tắt Lõi ÷0!'); }
+            });
+            box.appendChild(b);
+        });
+        $('taskOv').classList.add('show');
+    }
+
+    function openTaskModal(task, isTrapMode) {
+        const q = genQuestionForTopic(task.topic);
+        $('taskTopicTag').textContent = TOPIC_NAMES[task.topic] || '⚡ Chuyên đề Toán Học';
+        $('taskTitle').textContent = isTrapMode ? `🧪 CÀI BẪY: ${task.label}` : `⚡ GIẢI ${task.label}`;
+        $('taskSvg').innerHTML = q.svg || ''; $('taskQ').textContent = q.q;
+        const box = $('taskOpts'); box.innerHTML = '';
+        q.opts.forEach((opt, i) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'q-opt'; b.textContent = opt;
+            b.addEventListener('click', () => {
+                $('taskOv').classList.remove('show');
+                if (i === q.ansIdx) {
+                    beep(880, 0.1, 'sine', 0.08);
+                    showToast(isTrapMode ? '🧪 Đã cài bẫy Đảo Phím thành công!' : '✅ Chính xác! +Tốc độ Vector 5s!');
+                    sendToHost({ type: 'act', action: 'task_ok', tid: task.id });
+                } else { beep(200, 0.15, 'sawtooth', 0.07); showToast('❌ Sai rồi! Thử lại trạm này nhé!'); }
+            });
+            box.appendChild(b);
+        });
+        $('taskOv').classList.add('show');
+    }
+    $('closeTaskBtn').addEventListener('click', () => $('taskOv').classList.remove('show'));
+
+    let parryTimerId = null;
+    function openParryModal(attackerName, q) {
+        ['taskOv', 'radarOv', 'camOv'].forEach(id => $(id).classList.remove('show'));
+        $('parryQ').textContent = q.q;
+        const fill = $('parryFill'); fill.style.width = '100%';
+        const box = $('parryOpts'); box.innerHTML = '';
+        const t0 = performance.now(); clearInterval(parryTimerId);
+        parryTimerId = setInterval(() => {
+            const left = Math.max(0, 1 - (performance.now() - t0) / 3100);
+            fill.style.width = (left * 100) + '%';
+            if (left <= 0) { clearInterval(parryTimerId); $('parryOv').classList.remove('show'); }
+        }, 60);
+        q.opts.forEach((opt, i) => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'q-opt'; b.textContent = opt;
+            b.addEventListener('click', () => { clearInterval(parryTimerId); $('parryOv').classList.remove('show'); sendToHost({ type: 'act', action: 'parry_ans', idx: i }); });
+            box.appendChild(b);
+        });
+        $('parryOv').classList.add('show'); beep(320, 0.16, 'sawtooth', 0.09);
+    }
+
+    let guessTargetSlot = -1;
+    $('guessDetBtn').addEventListener('click', () => { $('guessOv').classList.remove('show'); if (guessTargetSlot >= 0) sendToHost({ type: 'act', action: 'guess_role', target: guessTargetSlot, role: 'detective' }); });
+    $('guessJesBtn').addEventListener('click', () => { $('guessOv').classList.remove('show'); if (guessTargetSlot >= 0) sendToHost({ type: 'act', action: 'guess_role', target: guessTargetSlot, role: 'jester' }); });
+    $('closeGuessBtn').addEventListener('click', () => $('guessOv').classList.remove('show'));
+
+    $('useBtn').addEventListener('click', doUseAction);
+    $('reportBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'report' }));
+    $('killBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'kill' }));
+    $('morphBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'morph' }));
+    $('lockBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'lock_doors' }));
+    $('sabBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'sabotage' }));
+    $('crisisBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'crisis' }));
+    $('skipVoteBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'vote', target: -1 }));
+    document.querySelectorAll('.qchat').forEach(b => b.addEventListener('click', () => sendToHost({ type: 'act', action: 'chat', text: b.dataset.msg })));
+    function sendMeetChat() { const v = ($('meetChatInp').value || '').trim(); if (!v) return; $('meetChatInp').value = ''; sendToHost({ type: 'act', action: 'chat', text: v }); }
+    $('meetChatSend').addEventListener('click', sendMeetChat);
+    $('meetChatInp').addEventListener('keydown', e => { if (e.key === 'Enter') sendMeetChat(); });
+
+    // ================== 60FPS RENDERER + LIVE SECURITY CAMERAS ==================
+    const cv = $('gameCanvas'), ctx = cv.getContext('2d', { alpha: false });
+    const glyphCache = new Map();
+    function drawGlyphOn(c2, ch, size, col, x, y) {
+        const key = `${ch}|${size}|${col}`;
+        let c = glyphCache.get(key);
+        if (!c) {
+            c = document.createElement('canvas');
+            const pad = Math.ceil(size * 1.6); c.width = pad; c.height = pad;
+            const g = c.getContext('2d');
+            g.font = `800 ${size}px 'Chakra Petch', sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.fillStyle = col; g.fillText(ch, pad / 2, pad / 2);
+            glyphCache.set(key, c);
+        }
+        c2.drawImage(c, x - c.width / 2, y - c.height / 2);
+    }
+    const drawGlyph = (ch, size, col, x, y) => drawGlyphOn(ctx, ch, size, col, x, y);
+
+    function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+
+    function drawPlayerSprite(c2, p, nowSec, me) {
+        const morphed = p.morphSlot >= 0 ? sim.players.find(x => x.slot === p.morphSlot) : null;
+        const dispSkin = morphed ? morphed.skin : p.skin;
+        const dispName = morphed ? morphed.name : p.name;
+        const dispCol = morphed ? morphed.color : p.color;
+        if (window.MWSkins && MWSkins.drawCharacter) MWSkins.drawCharacter(c2, p.x, p.y, 20, dispSkin, { time: nowSec, moving: !!p.mv, level: p.skinLv || 1 });
+        else { c2.fillStyle = dispCol; c2.beginPath(); c2.arc(p.x, p.y, 18, 0, Math.PI * 2); c2.fill(); }
+        c2.font = '800 11px "Be Vietnam Pro", sans-serif'; c2.textAlign = 'center';
+        c2.fillStyle = p.slot === mySlot ? '#ffe500' : dispCol;
+        c2.fillText(dispName + (p.slot === mySlot && morphed ? ' (~)' : ''), p.x, p.y - 30);
+    }
+
+    function renderCameras(nowSec) {
+        if (!$('camOv').classList.contains('show') || !sim) return;
+        const m = getCurMap();
+        m.cams.forEach((cam, idx) => {
+            const cEl = $('camCv' + idx); if (!cEl) return;
+            const c2 = cEl.getContext('2d');
+            c2.fillStyle = m.floorA; c2.fillRect(0, 0, cEl.width, cEl.height);
+            c2.save();
+            c2.translate(cEl.width / 2, cEl.height / 2);
+            c2.scale(0.45, 0.45);
+            c2.translate(-cam.x, -cam.y);
+            m.walls.forEach(w => { c2.fillStyle = m.wallCol; c2.fillRect(w.x, w.y, w.w, w.h); });
+            if (sim.doorsLockedT > 0) m.doors.forEach(d => { c2.fillStyle = 'rgba(255,45,120,0.65)'; c2.fillRect(d.x, d.y, d.w, d.h); });
+            sim.bodies.forEach(b => drawGlyphOn(c2, '💀', 24, b.color, b.x, b.y));
+            sim.players.forEach(p => { if (p.alive) drawPlayerSprite(c2, p, nowSec, null); });
+            c2.restore();
+            // Scanline tint
+            c2.fillStyle = 'rgba(0,255,157,0.06)'; c2.fillRect(0, 0, cEl.width, cEl.height);
+        });
+    }
+
+    let camX = WORLD_W / 2, camY = WORLD_H / 2;
+    function render() {
+        const W = window.innerWidth, H = window.innerHeight;
+        ctx.fillStyle = '#030712'; ctx.fillRect(0, 0, W, H);
+        if (!sim) return;
+
+        const m = getCurMap();
+        const me = sim.players.find(p => p.slot === mySlot) || sim.players[0];
+        if (me) { camX += (me.x - camX) * 0.16; camY += (me.y - camY) * 0.16; }
+        const ox = W / 2 - camX, oy = H / 2 - camY;
+        const nowSec = performance.now() / 1000;
+        const anyoneWatchingCam = sim.players.some(p => p.alive && p.camWatch);
+
+        ctx.save();
+        ctx.translate(ox, oy);
+
+        // Floor & Grid
+        ctx.fillStyle = m.floorA; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.strokeStyle = 'rgba(0,242,255,0.045)'; ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let gx = 0; gx <= WORLD_W; gx += 80) { ctx.moveTo(gx, 0); ctx.lineTo(gx, WORLD_H); }
+        for (let gy = 0; gy <= WORLD_H; gy += 80) { ctx.moveTo(0, gy); ctx.lineTo(WORLD_W, gy); }
+        ctx.stroke();
+
+        // Rooms
+        m.rooms.forEach(r => {
+            ctx.fillStyle = r.col; ctx.fillRect(r.x, r.y, r.w, r.h);
+            ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 1.5; ctx.strokeRect(r.x, r.y, r.w, r.h);
+            ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.font = '800 18px "Chakra Petch", sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(r.name, r.x + r.w / 2, r.y + 32);
+        });
+        ctx.strokeStyle = m.wallGlow; ctx.lineWidth = 5; ctx.strokeRect(4, 4, WORLD_W - 8, WORLD_H - 8);
+
+        // Bell, Radar & Security Cam Terminal
+        ctx.fillStyle = 'rgba(255,229,0,0.14)'; ctx.strokeStyle = sim.bellCd > 0 ? '#64748b' : '#ffe500'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(m.bell.x, m.bell.y, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawGlyph('🔔', 26, '#ffe500', m.bell.x, m.bell.y);
+
+        ctx.fillStyle = 'rgba(0,242,255,0.14)'; ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 2.5;
+        ctx.fillRect(m.radar.x - 32, m.radar.y - 22, 64, 44); ctx.strokeRect(m.radar.x - 32, m.radar.y - 22, 64, 44);
+        drawGlyph('📡', 22, '#00f2ff', m.radar.x, m.radar.y);
+
+        ctx.fillStyle = 'rgba(0,255,157,0.14)'; ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = 2.5;
+        ctx.fillRect(m.camTerm.x - 32, m.camTerm.y - 22, 64, 44); ctx.strokeRect(m.camTerm.x - 32, m.camTerm.y - 22, 64, 44);
+        drawGlyph('📹', 22, '#00ff9d', m.camTerm.x, m.camTerm.y);
+
+        // 3 Hallway Security Camera Nodes (Blink Red LED when watched!)
+        m.cams.forEach(cm => {
+            ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cm.x, cm.y, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            if (anyoneWatchingCam && Math.sin(nowSec * 10) > 0) {
+                ctx.fillStyle = '#ff2d78'; ctx.beginPath(); ctx.arc(cm.x, cm.y, 6, 0, Math.PI * 2); ctx.fill();
+            }
+        });
+
+        // Co-op Double Task Station (Golden)
+        if (!sim.coopDone) {
+            const pulse = 0.7 + Math.sin(nowSec * 6) * 0.3;
+            ctx.fillStyle = `rgba(255,229,0,${(0.24 * pulse).toFixed(2)})`;
+            ctx.strokeStyle = '#ffe500'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(m.coopTask.x, m.coopTask.y, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawGlyph('🤝', 24, '#ffe500', m.coopTask.x, m.coopTask.y);
+        }
+
+        // Math Relic on Map (Khiên |x| or Kính Lúp lim)
+        if (sim.relic) {
+            const bob = Math.sin(nowSec * 6) * 4;
+            ctx.fillStyle = sim.relic.kind === 'shield' ? 'rgba(0,242,255,0.28)' : 'rgba(191,95,255,0.28)';
+            ctx.strokeStyle = sim.relic.kind === 'shield' ? '#00f2ff' : '#c084fc'; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.arc(sim.relic.x, sim.relic.y + bob, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawGlyph(sim.relic.kind === 'shield' ? '|x|' : 'lim', 16, '#fff', sim.relic.x, sim.relic.y + bob);
+        }
+
+        // Crisis ÷0 Cores
+        m.cores.forEach((c, idx) => {
+            const active = sim.crisisT > 0 && !sim.crisisFixed[idx];
+            const pulse = 0.65 + Math.sin(nowSec * 9) * 0.35;
+            ctx.fillStyle = active ? `rgba(255,45,120,${(0.35 * pulse).toFixed(2)})` : 'rgba(100,116,139,0.16)';
+            ctx.strokeStyle = active ? '#ffe500' : '#475569'; ctx.lineWidth = active ? 3.5 : 2;
+            ctx.beginPath(); ctx.arc(c.x, c.y, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawGlyph(active ? '☢️' : '÷0', 22, active ? '#ffe500' : '#94a3b8', c.x, c.y);
+        });
+
+        // Vents ∞
+        m.vents.forEach((v, idx) => {
+            ctx.save(); ctx.translate(v.x, v.y); ctx.rotate(nowSec * 1.8 + idx);
+            ctx.strokeStyle = '#bf5fff'; ctx.lineWidth = 2.5; ctx.setLineDash([8, 6]);
+            ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]); ctx.restore();
+            drawGlyph('∞', 20, '#e9d5ff', v.x, v.y);
+        });
+
+        // 8 Room-Specific Math Stations
+        m.tasks.forEach(t => {
+            const done = me && me.doneTasks.includes(t.id);
+            const pulse = 0.75 + Math.sin(nowSec * 5 + t.id) * 0.25;
+            ctx.fillStyle = done ? 'rgba(0,255,157,0.18)' : `rgba(0,242,255,${(0.24 * pulse).toFixed(2)})`;
+            ctx.strokeStyle = done ? '#00ff9d' : '#00f2ff'; ctx.lineWidth = 2.5;
+            ctx.fillRect(t.x - 26, t.y - 26, 52, 52); ctx.strokeRect(t.x - 26, t.y - 26, 52, 52);
+            drawGlyph(done ? '✓' : t.ico, 22, done ? '#00ff9d' : '#fff', t.x, t.y);
+        });
+
+        // Detective Footprints
+        if (me && (me.role === 'detective' || !me.alive)) {
+            sim.prints.forEach(pr => {
+                ctx.fillStyle = pr.col; ctx.globalAlpha = clamp(pr.life / 12, 0, 0.78);
+                ctx.beginPath(); ctx.arc(pr.x, pr.y, 5, 0, Math.PI * 2); ctx.fill();
+            });
+            ctx.globalAlpha = 1;
+        }
+
+        // Walls & Locked Laser Doors
+        m.walls.forEach(w => {
+            ctx.fillStyle = m.wallCol; ctx.fillRect(w.x, w.y, w.w, w.h);
+            ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(w.x, w.y, w.w, 6);
+            ctx.strokeStyle = m.wallGlow; ctx.lineWidth = 2; ctx.strokeRect(w.x, w.y, w.w, w.h);
+        });
+        if (sim.doorsLockedT > 0) {
+            m.doors.forEach(d => {
+                ctx.fillStyle = 'rgba(255,45,120,0.45)'; ctx.fillRect(d.x, d.y, d.w, d.h);
+                ctx.strokeStyle = '#ff2d78'; ctx.lineWidth = 3; ctx.strokeRect(d.x, d.y, d.w, d.h);
+                drawGlyph('🔒', 18, '#ffe500', d.x + d.w / 2, d.y + d.h / 2);
+            });
+        }
+
+        // Bodies
+        sim.bodies.forEach(b => {
+            ctx.fillStyle = 'rgba(255,45,120,0.28)'; ctx.beginPath(); ctx.arc(b.x, b.y, 24, 0, Math.PI * 2); ctx.fill();
+            drawGlyph('💀', 24, b.color, b.x, b.y);
+        });
+
+        // Players
+        sim.players.forEach(p => {
+            if (!p.alive && me && me.alive) return;
+            ctx.save();
+            if (!p.alive) ctx.globalAlpha = 0.45;
+            if (p.shield) {
+                ctx.strokeStyle = '#00f2ff'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 30, 0, Math.PI * 2); ctx.stroke();
+            }
+            if (p.boostT > 0) {
+                ctx.strokeStyle = '#00ff9d'; ctx.lineWidth = 2.2;
+                ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2); ctx.stroke();
+            }
+            drawPlayerSprite(ctx, p, nowSec, me);
+            ctx.restore();
+        });
+
+        // Directional Guide Arrow (Crisis -> lim Magnifier -> Nearest Unfinished Task)
+        if (me) {
+            let guideTgt = null, gCol = '#ffe500';
+            if (sim.crisisT > 0) {
+                const remCore = m.cores.find((c, idx) => !sim.crisisFixed[idx]);
+                if (remCore) { guideTgt = remCore; gCol = '#ff2d78'; }
+            } else if (me.limT > 0 && (sim.bodies.length || sim.lastVentPos)) {
+                guideTgt = sim.bodies[0] || sim.lastVentPos; gCol = '#c084fc';
+            } else {
+                let bd = Infinity;
+                m.tasks.forEach(t => {
+                    if (me.doneTasks.includes(t.id)) return;
+                    const d = Math.hypot(t.x - me.x, t.y - me.y);
+                    if (d < bd) { bd = d; guideTgt = t; }
+                });
+            }
+            if (guideTgt && Math.hypot(guideTgt.x - me.x, guideTgt.y - me.y) > 95) {
+                const a = Math.atan2(guideTgt.y - me.y, guideTgt.x - me.x);
+                ctx.save(); ctx.translate(me.x + Math.cos(a) * 44, me.y + Math.sin(a) * 44); ctx.rotate(a);
+                ctx.fillStyle = gCol; ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-6, -6); ctx.lineTo(-3, 0); ctx.lineTo(-6, 6); ctx.closePath(); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Visual Rings
+        sim.effects.forEach(e => {
+            const p = 1 - clamp(e.life / (e.max || 1), 0, 1);
+            ctx.strokeStyle = e.col; ctx.globalAlpha = Math.max(0, 1 - p); ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(e.x, e.y, e.r * (0.25 + p * 0.75), 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+        });
+
+        ctx.restore();
+
+        // Lights-Out Darkness
+        if (sim.lightsOffT > 0 && me && me.alive && me.role !== 'impostor') {
+            const grad = ctx.createRadialGradient(W / 2, H / 2, 75, W / 2, H / 2, 200);
+            grad.addColorStop(0, 'rgba(2,6,23,0.05)'); grad.addColorStop(1, 'rgba(2,6,23,0.95)');
+            ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+        }
+
+        // Crisis Red Edge Pulse
+        if (sim.crisisT > 0) {
+            ctx.strokeStyle = `rgba(255,45,120,${(0.35 + Math.sin(nowSec * 8) * 0.25).toFixed(2)})`;
+            ctx.lineWidth = 10; ctx.strokeRect(5, 5, W - 10, H - 10);
+        }
+
+        // Compact Minimap
+        const mw = 124, mh = 86, mx = W - mw - 10, my = 56;
+        ctx.save();
+        ctx.fillStyle = 'rgba(4,10,26,0.84)'; ctx.strokeStyle = 'rgba(0,242,255,0.45)'; ctx.lineWidth = 1.2;
+        ctx.fillRect(mx, my, mw, mh); ctx.strokeRect(mx, my, mw, mh);
+        const sx = mw / WORLD_W, sy = mh / WORLD_H;
+        m.tasks.forEach(t => { if (me && me.doneTasks.includes(t.id)) return; ctx.fillStyle = '#ffe500'; ctx.fillRect(mx + t.x * sx - 2, my + t.y * sy - 2, 4, 4); });
+        if (sim.crisisT > 0) m.cores.forEach((c, idx) => { if (sim.crisisFixed[idx]) return; ctx.fillStyle = '#ff2d78'; ctx.beginPath(); ctx.arc(mx + c.x * sx, my + c.y * sy, 4, 0, Math.PI * 2); ctx.fill(); });
+        if (me) { ctx.fillStyle = '#00ff9d'; ctx.beginPath(); ctx.arc(mx + me.x * sx, my + me.y * sy, 3.4, 0, Math.PI * 2); ctx.fill(); }
+        ctx.restore();
+
+        renderCameras(nowSec);
+    }
+
+    function updateHUD() {
+        if (!sim) return;
+        const m = getCurMap();
+        const me = sim.players.find(p => p.slot === mySlot);
+        const pct = Math.min(100, Math.round((sim.tasksDone / Math.max(1, sim.tasksTotal)) * 100));
+        $('taskBarFill').style.width = pct + '%'; $('taskBarTxt').textContent = pct + '%';
+        const rem = Math.max(0, Math.ceil(sim.limit - sim.time));
+        $('hudTimer').textContent = `⏱️ ${String(Math.floor(rem / 60)).padStart(2, '0')}:${String(rem % 60).padStart(2, '0')}`;
+
+        const cb = $('crisisBanner');
+        if (sim.crisisT > 0) {
+            cb.style.display = 'block';
+            const leftCores = (sim.crisisFixed[0] ? 0 : 1) + (sim.crisisFixed[1] ? 0 : 1);
+            cb.textContent = `☢️ KHỦNG HOẢNG CHIA CHO 0 (÷0)! CÒN ${Math.ceil(sim.crisisT)}s — CẦN TẮT ${leftCores} LÕI!`;
+        } else cb.style.display = 'none';
+
+        if (me) {
+            const rm = ROLE_META[me.role] || ROLE_META.crew;
+            $('hudRole').textContent = rm.label; $('hudRole').style.setProperty('--rc', rm.col);
+            $('hudRoomName').textContent = getRoomAt(me.x, me.y);
+            $('ghostBanner').style.display = me.alive ? 'none' : 'block';
+            const hr = $('hudRelic');
+            if (me.shield) { hr.style.display = 'inline-block'; hr.textContent = '🛡️ |x|'; }
+            else if (me.limT > 0) { hr.style.display = 'inline-block'; hr.textContent = '🔍 lim'; }
+            else hr.style.display = 'none';
+
+            const isImp = me.role === 'impostor' && me.alive;
+            ['killBtn', 'morphBtn', 'lockBtn', 'sabBtn', 'crisisBtn'].forEach(id => $(id).style.display = isImp ? 'flex' : 'none');
+
+            const nearCore = sim.crisisT > 0 && me.alive && m.cores.some((c, idx) => !sim.crisisFixed[idx] && Math.hypot(c.x - me.x, c.y - me.y) < 74);
+            const nearDoor = sim.doorsLockedT > 0 && me.alive && m.doors.some(d => circleRectHit(me.x, me.y, 44, d));
+            const nearTask = m.tasks.find(t => Math.hypot(t.x - me.x, t.y - me.y) < 68 && !me.doneTasks.includes(t.id));
+            const nearCoop = !sim.coopDone && me.alive && Math.hypot(m.coopTask.x - me.x, m.coopTask.y - me.y) < 72;
+            const nearVent = isImp && m.vents.some(v => Math.hypot(v.x - me.x, v.y - me.y) < 58);
+            const nearCam = me.alive && Math.hypot(m.camTerm.x - me.x, m.camTerm.y - me.y) < 68;
+            const nearRadar = me.alive && Math.hypot(m.radar.x - me.x, m.radar.y - me.y) < 66;
+            const nearBell = me.alive && sim.bellCd <= 0 && Math.hypot(m.bell.x - me.x, m.bell.y - me.y) < 82;
+            $('useBtn').disabled = !(nearCore || nearDoor || nearTask || nearCoop || nearVent || nearCam || nearRadar || nearBell);
+            $('useLbl').textContent = nearCore ? 'TẮT LÕI ÷0' : (nearDoor ? 'PHÁ KHÓA' : (nearVent ? 'CỔNG ∞' : (nearCam ? 'CAMERA' : (nearRadar ? 'RADAR Σ' : (nearCoop ? 'HỆ PT ĐÔI' : (nearBell ? 'CHUÔNG' : (nearTask ? (isImp ? 'CÀI BẪY' : 'LÀM TRẠM') : 'PHÍM E')))))));
+
+            const nearBody = me.alive && sim.bodies.some(b => Math.hypot(b.x - me.x, b.y - me.y) < 92);
+            $('reportBtn').disabled = !(nearBody || nearBell);
+
+            if (isImp) {
+                const nearTgt = sim.players.some(o => o !== me && o.alive && Math.hypot(o.x - me.x, o.y - me.y) < 76);
+                $('killBtn').disabled = me.killCd > 0 || !nearTgt; $('killLbl').textContent = me.killCd > 0 ? `${Math.ceil(me.killCd)}s` : 'NHÂN 0';
+                $('morphBtn').disabled = me.morphCd > 0; $('morphLbl').textContent = me.morphCd > 0 ? `${Math.ceil(me.morphCd)}s` : 'ĐỒNG DẠNG ~';
+                $('lockBtn').disabled = me.lockCd > 0; $('lockLbl').textContent = me.lockCd > 0 ? `${Math.ceil(me.lockCd)}s` : 'KHÓA CỬA';
+                $('sabBtn').disabled = me.sabCd > 0; $('sabLbl').textContent = me.sabCd > 0 ? `${Math.ceil(me.sabCd)}s` : 'TẮT ĐÈN';
+                $('crisisBtn').disabled = me.crisisCd > 0 || sim.crisisT > 0; $('crisisLbl').textContent = me.crisisCd > 0 ? `${Math.ceil(me.crisisCd)}s` : 'PHÍM G';
+            }
+        }
+
+        if (sim.meeting) {
+            if (!$('meetOv').classList.contains('show')) {
+                ['taskOv', 'radarOv', 'camOv', 'parryOv'].forEach(id => $(id).classList.remove('show'));
+                $('meetOv').classList.add('show'); beep(520, 0.18, 'triangle', 0.09);
+            }
+            $('meetTitle').textContent = sim.meeting.reason;
+            $('meetTimer').textContent = `⏱️ ${Math.max(0, Math.ceil(sim.meeting.t))}s`;
+            $('evidenceBox').innerHTML = '<b>🔎 Bằng chứng tự động:</b><br>' + (sim.logs.slice(0, 5).join('<br>') || 'Chưa có hành động.');
+            const myVoted = me && sim.meeting.votes[mySlot] !== undefined;
+            const canGuessAny = me && me.alive && me.role === 'impostor' && !sim.impGuessUsed;
+            $('skipVoteBtn').disabled = !me || !me.alive || myVoted;
+            $('voteList').innerHTML = sim.players.map(p => {
+                const vCount = Object.values(sim.meeting.votes).filter(v => v === p.slot).length;
+                const canVote = me && me.alive && p.alive && p.slot !== mySlot && !myVoted;
+                const gBtn = (canGuessAny && p.alive && p.slot !== mySlot) ? `<button class="guess-btn" data-gs="${p.slot}" data-gn="${p.name}">🎯 Đoán Vai</button>` : '';
+                return `<div class="vote-row ${p.alive ? '' : 'dead'}"><span><b style="color:${p.color}">${p.name}</b> ${p.alive ? '' : '💀'} ${vCount > 0 ? `<small style="color:#ffe500">(${vCount})</small>` : ''}</span><div style="display:flex;gap:4px">${gBtn}<button class="vote-btn" data-vs="${p.slot}" ${canVote ? '' : 'disabled'}>Vote</button></div></div>`;
+            }).join('');
+            $('voteList').querySelectorAll('.vote-btn').forEach(b => b.addEventListener('click', () => sendToHost({ type: 'act', action: 'vote', target: Number(b.dataset.vs) })));
+            $('voteList').querySelectorAll('.guess-btn').forEach(b => b.addEventListener('click', () => {
+                guessTargetSlot = Number(b.dataset.gs);
+                $('guessTargetName').textContent = `Đoán vai của ${b.dataset.gn}: Đúng = loại ngay · Sai = bạn tự nổ tung!`;
+                $('guessOv').classList.add('show');
+            }));
+            $('meetChatBox').innerHTML = sim.meeting.chat.map(c => `<div><b style="color:${c.col}">${c.name}:</b> ${c.text}</div>`).join('');
+            $('meetChatBox').scrollTop = $('meetChatBox').scrollHeight;
+        } else { $('meetOv').classList.remove('show'); $('guessOv').classList.remove('show'); }
+    }
+
+    let guestMoveAcc = 0;
+    function gameLoop(now) {
+        rafId = requestAnimationFrame(gameLoop);
+        try {
+            const dt = Math.min(0.05, Math.max(0, (now - lastTick) / 1000));
+            lastTick = now;
+            if (sim) {
+                if (isHost && !sim.ended) {
+                    stepSim(dt);
+                    netAcc += dt;
+                    if (!isOffline && netAcc >= 0.10) { netAcc = 0; broadcast({ type: 'state', s: serializeState() }); }
+                } else if (!isHost) {
+                    sim.players.forEach(p => { if (p.tx !== undefined) { p.x += (p.tx - p.x) * Math.min(1, dt * 14); p.y += (p.ty - p.y) * Math.min(1, dt * 14); } });
+                    guestMoveAcc += dt;
+                    if (guestMoveAcc >= 0.085 && !sim.meeting) {
+                        guestMoveAcc = 0;
+                        const inp = getMoveInput();
+                        sendToHost({ type: 'act', action: 'move', dx: Math.round(inp.dx * 100) / 100, dy: Math.round(inp.dy * 100) / 100 });
+                    }
+                }
+                hudAcc += dt;
+                if (hudAcc >= 0.12) { hudAcc = 0; updateHUD(); }
+                render();
+            }
+        } catch (err) { console.error('[Impostor v3 loop guard]', err); }
+    }
+
+    function startMatchUI() {
+        if (window.MWBgm) { MWBgm.mountButton(); MWBgm.start('normal'); }
+        $('lobbyView').style.display = 'none'; $('matchView').style.display = 'block'; closeAllModals();
+        resize(); lastTick = performance.now();
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(gameLoop);
+        setTimeout(() => {
+            const me = sim && sim.players.find(p => p.slot === mySlot);
+            if (me) showToast(`🎭 Vai trò của bạn: ${ROLE_META[me.role].label}!`);
+        }, 250);
+    }
+
+    $('startMatchBtn').addEventListener('click', () => {
+        if (!isHost || !room) return;
+        room.status = 'playing'; room.mapIdx = selMapIdx;
+        initSim(); broadcast({ type: 'start', room }); startMatchUI();
+    });
+
+    function showResult(res) {
+        if (window.MWBgm) MWBgm.stop();
+        closeAllModals();
+        const me = res.players.find(p => p.slot === mySlot);
+        const iWon = me && ((res.winner === 'crew' && (me.role === 'crew' || me.role === 'detective')) || (res.winner === 'impostor' && me.role === 'impostor') || (res.winner === 'jester' && me.role === 'jester'));
+        $('resEmoji').textContent = res.winner === 'crew' ? '🏆' : (res.winner === 'jester' ? '🃏' : '💀');
+        $('resTitle').textContent = res.winner === 'crew' ? 'PHE HỌC SINH CHIẾN THẮNG!' : (res.winner === 'jester' ? 'SỐ ẢO i LỪA CẢ BÀN THẮNG!' : 'KẺ PHÁ HOẠI ×0 CHIẾN THẮNG!');
+        const coinsEarn = iWon ? 65 : 22, rpDelta = iWon ? 35 : -5;
+        if (window.MWAuth) {
+            const u = MWAuth.get(); u.coins = (u.coins || 0) + coinsEarn;
+            MWAuth.recordActivity({ icon: iWon ? '🕵️' : '💀', text: `${iWon ? 'Thắng' : 'Chơi'} Kẻ Phá Hoại Toán Học`, xp: iWon ? 70 : 25 });
+            if (MWAuth.addRP) MWAuth.addRP(rpDelta, 'Math Impostor');
+        }
+        $('resSub').textContent = `${res.reason} · Thưởng +${coinsEarn}🪙 & ${rpDelta >= 0 ? '+' : ''}${rpDelta} RP`;
+        $('resRolesList').innerHTML = res.players.map(p => `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);font-size:0.78rem"><span><b style="color:${p.color}">${p.name}</b> ${p.alive ? '' : '💀'}</span><span style="font-weight:800;color:${ROLE_META[p.role].col}">${ROLE_META[p.role].label}</span></div>`).join('');
+        $('rematchBtn').style.display = isHost && !isOffline ? 'inline-flex' : 'none';
+        $('resOv').classList.add('show');
+    }
+
+    $('rematchBtn').addEventListener('click', () => { if (!isHost || !room) return; room.status = 'lobby'; broadcast({ type: 'lobby', room }); backToRoom(); });
+    $('exitResBtn').addEventListener('click', () => exitToLobby(''));
+
+    const qJoin = new URLSearchParams(location.search).get('join');
+    if (qJoin && /^\d{4}$/.test(qJoin)) { $('codeInp').value = qJoin; setTimeout(() => joinByCode(qJoin), 300); }
+})();
+</script>
+</body>
+</html>
