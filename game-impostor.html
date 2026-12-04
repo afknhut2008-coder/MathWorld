@@ -1804,6 +1804,21 @@
     $('sabBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'sabotage' }));
     $('crisisBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'crisis' }));
     $('skipVoteBtn').addEventListener('click', () => sendToHost({ type: 'act', action: 'vote', target: -1 }));
+    let lastVoteSig = '', lastChatSig = '', lastLogSig = '';
+    $('voteList').addEventListener('click', e => {
+        const vb = e.target.closest('.vote-btn');
+        if (vb && !vb.disabled) {
+            beep(660, 0.08, 'sine', 0.07);
+            sendToHost({ type: 'act', action: 'vote', target: Number(vb.dataset.vs) });
+            return;
+        }
+        const gb = e.target.closest('.guess-btn');
+        if (gb && !gb.disabled) {
+            guessTargetSlot = Number(gb.dataset.gs);
+            $('guessTargetName').textContent = `Đoán vai của ${gb.dataset.gn}: Đúng = loại ngay · Sai = bạn tự nổ tung!`;
+            $('guessOv').classList.add('show');
+        }
+    });
     document.querySelectorAll('.qchat').forEach(b => b.addEventListener('click', () => sendToHost({ type: 'act', action: 'chat', text: b.dataset.msg })));
     function sendMeetChat() { const v = ($('meetChatInp').value || '').trim(); if (!v) return; $('meetChatInp').value = ''; sendToHost({ type: 'act', action: 'chat', text: v }); }
     $('meetChatSend').addEventListener('click', sendMeetChat);
@@ -2131,28 +2146,35 @@
             if (!$('meetOv').classList.contains('show')) {
                 ['taskOv', 'radarOv', 'camOv', 'parryOv'].forEach(id => $(id).classList.remove('show'));
                 $('meetOv').classList.add('show'); beep(520, 0.18, 'triangle', 0.09);
+                lastVoteSig = ''; lastChatSig = ''; lastLogSig = '';
             }
             $('meetTitle').textContent = sim.meeting.reason;
             $('meetTimer').textContent = `⏱️ ${Math.max(0, Math.ceil(sim.meeting.t))}s`;
-            $('evidenceBox').innerHTML = '<b>🔎 Bằng chứng tự động:</b><br>' + (sim.logs.slice(0, 5).join('<br>') || 'Chưa có hành động.');
+            const logSig = sim.logs.slice(0, 5).join('|');
+            if (logSig !== lastLogSig) {
+                lastLogSig = logSig;
+                $('evidenceBox').innerHTML = '<b>🔎 Bằng chứng tự động:</b><br>' + (sim.logs.slice(0, 5).join('<br>') || 'Chưa có hành động.');
+            }
             const myVoted = me && sim.meeting.votes[mySlot] !== undefined;
             const canGuessAny = me && me.alive && me.role === 'impostor' && !sim.impGuessUsed;
             $('skipVoteBtn').disabled = !me || !me.alive || myVoted;
-            $('voteList').innerHTML = sim.players.map(p => {
-                const vCount = Object.values(sim.meeting.votes).filter(v => v === p.slot).length;
-                const canVote = me && me.alive && p.alive && p.slot !== mySlot && !myVoted;
-                const gBtn = (canGuessAny && p.alive && p.slot !== mySlot) ? `<button class="guess-btn" data-gs="${p.slot}" data-gn="${p.name}">🎯 Đoán Vai</button>` : '';
-                return `<div class="vote-row ${p.alive ? '' : 'dead'}"><span><b style="color:${p.color}">${p.name}</b> ${p.alive ? '' : '💀'} ${vCount > 0 ? `<small style="color:#ffe500">(${vCount})</small>` : ''}</span><div style="display:flex;gap:4px">${gBtn}<button class="vote-btn" data-vs="${p.slot}" ${canVote ? '' : 'disabled'}>Vote</button></div></div>`;
-            }).join('');
-            $('voteList').querySelectorAll('.vote-btn').forEach(b => b.addEventListener('click', () => sendToHost({ type: 'act', action: 'vote', target: Number(b.dataset.vs) })));
-            $('voteList').querySelectorAll('.guess-btn').forEach(b => b.addEventListener('click', () => {
-                guessTargetSlot = Number(b.dataset.gs);
-                $('guessTargetName').textContent = `Đoán vai của ${b.dataset.gn}: Đúng = loại ngay · Sai = bạn tự nổ tung!`;
-                $('guessOv').classList.add('show');
-            }));
-            $('meetChatBox').innerHTML = sim.meeting.chat.map(c => `<div><b style="color:${c.col}">${c.name}:</b> ${c.text}</div>`).join('');
-            $('meetChatBox').scrollTop = $('meetChatBox').scrollHeight;
-        } else { $('meetOv').classList.remove('show'); $('guessOv').classList.remove('show'); }
+            const voteSig = JSON.stringify({ v: sim.meeting.votes, a: sim.players.map(p => p.alive ? 1 : 0), g: canGuessAny ? 1 : 0 });
+            if (voteSig !== lastVoteSig) {
+                lastVoteSig = voteSig;
+                $('voteList').innerHTML = sim.players.map(p => {
+                    const vCount = Object.values(sim.meeting.votes).filter(v => v === p.slot).length;
+                    const canVote = me && me.alive && p.alive && p.slot !== mySlot && !myVoted;
+                    const gBtn = (canGuessAny && p.alive && p.slot !== mySlot) ? `<button type="button" class="guess-btn" data-gs="${p.slot}" data-gn="${p.name}">🎯 Đoán Vai</button>` : '';
+                    return `<div class="vote-row ${p.alive ? '' : 'dead'}"><span><b style="color:${p.color}">${p.name}</b> ${p.alive ? '' : '💀'} ${vCount > 0 ? `<small style="color:#ffe500">(${vCount})</small>` : ''}</span><div style="display:flex;gap:4px">${gBtn}<button type="button" class="vote-btn" data-vs="${p.slot}" ${canVote ? '' : 'disabled'}>Vote</button></div></div>`;
+                }).join('');
+            }
+            const chatSig = String(sim.meeting.chat.length) + '|' + (sim.meeting.chat[sim.meeting.chat.length - 1]?.text || '');
+            if (chatSig !== lastChatSig) {
+                lastChatSig = chatSig;
+                $('meetChatBox').innerHTML = sim.meeting.chat.map(c => `<div><b style="color:${c.col}">${c.name}:</b> ${c.text}</div>`).join('');
+                $('meetChatBox').scrollTop = $('meetChatBox').scrollHeight;
+            }
+        } else { $('meetOv').classList.remove('show'); $('guessOv').classList.remove('show'); lastVoteSig = ''; lastChatSig = ''; lastLogSig = ''; }
     }
 
     let guestMoveAcc = 0;
