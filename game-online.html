@@ -51,7 +51,7 @@
             gap: 8px; padding: 8px 14px;
             background: rgba(4, 9, 22, 0.9);
             border-bottom: 1px solid var(--border-soft);
-            backdrop-filter: blur(10px);
+            
             z-index: 30; flex-shrink: 0;
         }
         .brand {
@@ -273,7 +273,7 @@
         .emote-btn {
             background: rgba(4, 10, 24, 0.75); border: 1px solid rgba(255,255,255,0.16);
             color: #fff; border-radius: 10px; padding: 4px 8px; font-size: 0.75rem;
-            cursor: pointer; backdrop-filter: blur(6px);
+            cursor: pointer; 
         }
         .emote-btn:hover { border-color: var(--cyan); background: rgba(0,242,255,0.18); }
 
@@ -412,7 +412,7 @@
         /* ===== GAME OVER MODAL ===== */
         .modal-bg {
             position: fixed; inset: 0; background: rgba(2,6,23,0.86);
-            backdrop-filter: blur(8px); display: none;
+             display: none;
             align-items: center; justify-content: center; z-index: 120; padding: 16px;
         }
         .modal-bg.show { display: flex; }
@@ -499,6 +499,7 @@
                         <button class="btn btn-primary" id="createRoomBtn" type="button">🌐 TẠO PHÒNG ONLINE (2–4 NGƯỜI)</button>
                         <div style="height:8px"></div>
                         <button class="btn btn-gold" id="soloBotBtn" type="button">🤖 CHƠI THỬ NGAY VỚI BOT (OFFLINE)</button>
+                            <button class="btn btn-gold" id="solo2v2BotBtn" type="button">🤝 CHƠI 2v2 VỚI 3 BOT</button>
                     </div>
 
                     <div class="box">
@@ -577,6 +578,7 @@
             </div>
             <div class="hud-stats">
                 <span class="hud-pill">⏱️ <b id="hudTime">00:00</b></span>
+                <span class="hud-pill" id="hudMateInfo" style="display:none;color:#00ff9d;border-color:rgba(0,255,157,0.4)">🤝 Đồng đội: 0🪙</span>
                 <span class="hud-pill" id="hudModeTag">⚔️ FFA</span>
             </div>
         </div>
@@ -612,6 +614,7 @@
                         <button class="sp-btn" id="rageBtn" type="button" title="Tăng 50% tốc độ & công cho toàn quân trong 6s" style="border-color:rgba(255,140,0,0.55);color:#ffb703">🔥 Cuồng nộ (50🪙)</button>
                         <button class="sp-btn" id="freezeBtn" type="button" title="Đóng băng toàn bộ lính địch trong 3.5s" style="border-color:rgba(125,211,252,0.55);color:#7dd3fc">❄️ Đóng băng (60🪙)</button>
                         <button class="sp-btn ult" id="ultBtn" type="button" title="Gây sát thương toàn bộ lính địch">⚡ Mưa d/dx (100🪙)</button>
+                        <button class="sp-btn" id="sendGoldBtn" type="button" style="display:none;border-color:rgba(0,255,157,0.55);color:#00ff9d" title="Chuyển 30 Vàng cho đồng đội 2v2">💸 Gửi 30🪙</button>
                     </div>
                 </div>
                 <div class="unit-bar" id="unitBar"></div>
@@ -1008,6 +1011,22 @@
     });
 
     // Offline Solo with Bots
+        const _s2v2 = $('solo2v2BotBtn');
+    if (_s2v2) _s2v2.addEventListener('click', () => {
+        cleanupNetwork(); isHost = true; isOffline = true; roomCode = '2V2'; mySlot = 0;
+        const myName = getMyName();
+        const players = [
+            { slot: 0, id: 'local', name: myName, color: PLAYER_COLORS[0], team: 0, isBot: false },
+            { slot: 1, id: 'bot_1', name: 'Bot Gauss', color: PLAYER_COLORS[1], team: 1, isBot: true },
+            { slot: 2, id: 'bot_2', name: 'Bot Euler (Đồng đội)', color: PLAYER_COLORS[2], team: 0, isBot: true },
+            { slot: 3, id: 'bot_3', name: 'Bot Newton', color: PLAYER_COLORS[3], team: 1, isBot: true }
+        ];
+        room = { code: '2V2', mode: '2v2', diff: 'all', status: 'playing', players };
+        assignTeams();
+        initSimulation(); startMatchUI();
+        showToast('🤝 2v2: Pháo Đài chung 5.200 HP — Tiền & Mua lính độc lập!');
+    });
+
     $('soloBotBtn').addEventListener('click', () => {
         cleanupNetwork();
         isHost = true; isOffline = true; roomCode = 'BOT';
@@ -1203,7 +1222,7 @@
     function initSimulation() {
         const shared = isShared2v2();
         const pos = getBasePositions(room.players.length, room.mode);
-        const startHp = shared ? 2800 : 1500;
+        const startHp = shared ? 5200 : 2600;
         const teamPrimarySeen = new Set();
         const bases = room.players.map((p, idx) => {
             const pPos = shared ? (p.team === 0 ? { x: 125, y: 310 } : { x: 875, y: 310 }) : pos[idx];
@@ -1220,6 +1239,8 @@
                 y: pPos.y,
                 hp: startHp,
                 maxHp: startHp,
+                shieldT: 0,
+                shieldUsed: false,
                 lv: 1,
                 gold: 40,
                 income: 3,
@@ -1285,6 +1306,16 @@
                         b.eliteCharge = (b.eliteCharge || 0) + 1;
                         sim.effects.push({ kind: 'text', x: b.x, y: b.y - 68, text: '👑 +1 LÍNH TINH ANH!', color: '#ffe500', life: 1.2, max: 1.2 });
                     }
+                    // ⚡ Combo x5 -> Free Elite Mage ∫! Combo x8 -> Free Elite Titan Σ!
+                    if (b.streak === 5) {
+                        spawnUnit(b, UNIT_MAP.mage, true);
+                        const cMsg = `🔥 COMBO x5! ${b.name} triệu hồi miễn phí Pháp Sư ∫ Tinh Anh!`;
+                        showToast(cMsg); broadcast({ type: 'toast', msg: cMsg });
+                    } else if (b.streak === 8) {
+                        spawnUnit(b, UNIT_MAP.titan, true);
+                        const cMsg = `👑 COMBO x8 SIÊU ĐỈNH! ${b.name} triệu hồi miễn phí Chiến Xa Σ Tinh Anh!`;
+                        showToast(cMsg); broadcast({ type: 'toast', msg: cMsg });
+                    }
 
                     // 🤝 2v2 Team Synergy: both teammates answer right within 3.5s!
                     if (isShared2v2() && (sim.teamSynCd[b.team] || 0) <= 0) {
@@ -1325,12 +1356,12 @@
                 if (b.gold < cost || tower.lv >= 5) return;
                 b.gold -= cost;
                 tower.lv += 1;
-                tower.maxHp += isShared2v2() ? 450 : 350;
-                tower.hp = Math.min(tower.maxHp, tower.hp + (isShared2v2() ? 500 : 400));
+                tower.maxHp += isShared2v2() ? 800 : 500;
+                tower.hp = Math.min(tower.maxHp, tower.hp + (isShared2v2() ? 850 : 550));
                 if (isShared2v2()) {
                     sim.bases.forEach(m => { if (m.team === b.team) m.income += 2; });
                     syncSharedTowers(b.team);
-                    const upMsg = `🏰 ${b.name} nâng PHÁO ĐÀI ĐỘI lên Cấp ${tower.lv} (+450 HP & +2🪙/s cả đội)!`;
+                    const upMsg = `🏰 ${b.name} nâng PHÁO ĐÀI ĐỘI lên Cấp ${tower.lv} (+800 HP & +2🪙/s cả đội)!`;
                     showToast(upMsg); broadcast({ type: 'toast', msg: upMsg });
                 } else {
                     b.income += 2;
@@ -1359,6 +1390,15 @@
                 sim.effects.push({ kind: 'ring', x: WORLD_W / 2, y: WORLD_H / 2, r: 240, color: '#7dd3fc', life: 0.6, max: 0.6 });
                 const notice = `❄️ ${b.name} tung ĐÓNG BĂNG lim (${hits} lính địch bị đóng băng 3.5s)!`;
                 showToast(notice); broadcast({ type: 'toast', msg: notice });
+            } else if (msg.action === 'send_gold' && isShared2v2()) {
+                if (b.gold < 30) return;
+                const mate = sim.bases.find(x => x.team === b.team && x.slot !== b.slot && x.alive);
+                if (!mate) return;
+                b.gold -= 30;
+                mate.gold += 30;
+                sim.effects.push({ kind: 'text', x: b.x, y: b.y - 60, text: '💸 +30🪙 ĐỒNG ĐỘI!', color: '#00ff9d', life: 1.0, max: 1.0 });
+                const gm = `💸 ${b.name} vừa bơm 30🪙 cho đồng đội ${mate.name}!`;
+                showToast(gm); broadcast({ type: 'toast', msg: gm });
             } else if (msg.action === 'ult') {
                 if (b.gold < 100 || b.ultCd > 0) return;
                 b.gold -= 100;
@@ -1511,6 +1551,7 @@
             if (b.rageBuff > 0) b.rageBuff = Math.max(0, b.rageBuff - dt);
             if (b.freezeCd > 0) b.freezeCd = Math.max(0, b.freezeCd - dt);
             if (b.turretCd > 0) b.turretCd = Math.max(0, b.turretCd - dt);
+            if (b.shieldT > 0) b.shieldT = Math.max(0, b.shieldT - dt);
 
             // Ensure valid target (in 2v2 always primary enemy fortress!)
             const curT = sim.bases.find(x => x.slot === b.targetSlot && x.alive && x.team !== b.team && (!isShared2v2() || !x.sharedSecondary));
@@ -1739,7 +1780,29 @@
     function hitBase(owner, base, dmg) {
         const target = isShared2v2() ? getTeamTower(base.team) : base;
         if (!target || !target.alive) return;
+        if (target.shieldT > 0) {
+            sim.effects.push({ kind: 'text', x: target.x + ri(-14, 14), y: target.y - 36, text: '🛡️ |x|', color: '#00f2ff', life: 0.45, max: 0.45 });
+            return;
+        }
         target.hp -= dmg;
+        // 🛡️ Emergency Fortress Shield |x| at 50% HP (1 time per match!)
+        if (!target.shieldUsed && target.hp > 0 && target.hp <= target.maxHp * 0.5) {
+            target.shieldUsed = true;
+            target.shieldT = 4.0;
+            const healAmt = isShared2v2() ? 450 : 250;
+            target.hp = Math.min(target.maxHp, target.hp + healAmt);
+            sim.units.forEach(u => {
+                if (u.team !== target.team && Math.hypot(u.x - target.x, u.y - target.y) < 190) {
+                    const a = Math.atan2(u.y - target.y, u.x - target.x);
+                    u.x = Math.max(20, Math.min(WORLD_W - 20, u.x + Math.cos(a) * 110));
+                    u.y = Math.max(20, Math.min(WORLD_H - 20, u.y + Math.sin(a) * 110));
+                    u.freezeT = Math.max(u.freezeT || 0, 1.5);
+                }
+            });
+            sim.effects.push({ kind: 'ring', x: target.x, y: target.y, r: 175, color: '#00f2ff', life: 0.7, max: 0.7 });
+            const sm = `🛡️ KHIÊN TUYỆT ĐỐI |x| KÍCH HOẠT! Pháo Đài ${isShared2v2() ? (target.team === 0 ? 'ĐỘI A' : 'ĐỘI B') : target.name} bất tử 4s & hồi +${healAmt} HP!`;
+            showToast(sm); broadcast({ type: 'toast', msg: sm });
+        }
         if (owner) owner.dmgDealt += dmg;
         sim.effects.push({ kind: 'text', x: target.x + ri(-18, 18), y: target.y - 30, text: `-${dmg}`, color: '#ff2d78', life: 0.65, max: 0.65 });
         if (target.hp <= 0 && target.alive) {
@@ -1768,7 +1831,7 @@
             dg: sim.doubleGold ? 1 : 0,
             ch: sim.chest ? [Math.round(sim.chest.x), Math.round(sim.chest.y)] : null,
             sh: sh ? [sh.team, Math.round(sh.prog * 100), Math.ceil(sh.cd), sh.color] : null,
-            b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '', Math.ceil(b.rageCd || 0), Math.ceil(b.freezeCd || 0), b.sharedSecondary ? 1 : 0, b.eliteCharge || 0]),
+            b: sim.bases.map(b => [b.slot, b.name, b.color, b.team, Math.round(b.x), Math.round(b.y), Math.round(b.hp), b.maxHp, b.lv, Math.floor(b.gold), b.income, b.streak, b.solved, Math.ceil(b.ultCd), b.targetSlot, b.alive ? 1 : 0, b.emoteT > 0 ? b.emote : '', Math.ceil(b.rageCd || 0), Math.ceil(b.freezeCd || 0), b.sharedSecondary ? 1 : 0, b.eliteCharge || 0, Math.ceil(b.shieldT || 0)]),
             u: sim.units.map(u => [u.id, u.type, u.owner, u.team, u.color, Math.round(u.x), Math.round(u.y), Math.round(u.hp), u.maxHp, u.hitFlash > 0 ? 1 : 0, u.facing || 1, u.elite ? 1 : 0, (u.freezeT || 0) > 0 ? 1 : 0, u.raging ? 1 : 0]),
             p: sim.projectiles.map(p => {
                 const dx = p.tx - p.x, dy = p.ty - p.y, d = Math.hypot(dx, dy) || 1;
@@ -1795,7 +1858,7 @@
             streak: a[11], solved: a[12], ultCd: a[13], targetSlot: a[14],
             alive: !!a[15], emote: a[16], emoteT: a[16] ? 1 : 0,
             rageCd: a[17] || 0, freezeCd: a[18] || 0,
-            sharedSecondary: !!a[19], eliteCharge: a[20] || 0
+            sharedSecondary: !!a[19], eliteCharge: a[20] || 0, shieldT: a[21] || 0
         }));
         const prevMap = new Map(sim.units.map(u => [u.id, u]));
         sim.units = s.u.map(a => {
@@ -1996,6 +2059,11 @@
             rageBtn.textContent = (me.rageCd || 0) > 0 ? `🔥 Cuồng nộ (${Math.ceil(me.rageCd)}s)` : '🔥 Cuồng nộ (50🪙)';
             rageBtn.disabled = !me.alive || (me.rageCd || 0) > 0 || me.gold < 50;
         }
+        const sgBtn = $('sendGoldBtn');
+        if (sgBtn) {
+            sgBtn.style.display = isShared2v2() ? 'inline-block' : 'none';
+            sgBtn.disabled = !me.alive || me.gold < 30;
+        }
         const freezeBtn = $('freezeBtn');
         if (freezeBtn) {
             freezeBtn.textContent = (me.freezeCd || 0) > 0 ? `❄️ Đóng băng (${Math.ceil(me.freezeCd)}s)` : '❄️ Đóng băng (60🪙)';
@@ -2003,6 +2071,18 @@
         }
 
         // Target buttons (in 2v2 show 1 shared Enemy Fortress badge; in FFA allow picking any enemy!)
+                const mateEl = $('hudMateInfo');
+        if (mateEl) {
+            if (isShared2v2()) {
+                const mate = sim.bases.find(x => x.team === me.team && x.slot !== me.slot);
+                if (mate) {
+                    mateEl.style.display = 'inline-flex';
+                    mateEl.textContent = `🤝 ${mate.name}: ${Math.floor(mate.gold)}🪙 · ${mate.spawned} lính`;
+                }
+            } else {
+                mateEl.style.display = 'none';
+            }
+        }
         if (isShared2v2()) {
             const sig2 = '2v2:' + me.team;
             if (targetRow.dataset.sig !== sig2) {
@@ -2032,6 +2112,7 @@
     $('ultBtn').addEventListener('click', () => { sfx.ult(); sendToHost({ type: 'act', action: 'ult' }); });
     $('rageBtn').addEventListener('click', () => { sfx.ult(); sendToHost({ type: 'act', action: 'rage' }); });
     $('freezeBtn').addEventListener('click', () => { sfx.ult(); sendToHost({ type: 'act', action: 'freeze' }); });
+    $('sendGoldBtn').addEventListener('click', () => { sfx.ok(); sendToHost({ type: 'act', action: 'send_gold' }); });
     document.querySelectorAll('.emote-btn').forEach(b => {
         b.addEventListener('click', () => sendToHost({ type: 'act', action: 'emote', text: b.dataset.em }));
     });
@@ -2131,7 +2212,7 @@
 
     function resizeCanvas() {
         const rect = canvas.parentElement.getBoundingClientRect();
-        const dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
         let w = Math.max(1, Math.round(rect.width * dpr));
         let h = Math.max(1, Math.round(rect.height * dpr));
         if (liteMode && w > 1000) {
@@ -2252,6 +2333,11 @@
                 return;
             }
 
+            if (b.shieldT > 0) {
+                ctx.strokeStyle = '#00f2ff';
+                ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(0, 0, rad + 14, 0, Math.PI * 2); ctx.stroke();
+            }
             // Defense range aura
             ctx.strokeStyle = b.color;
             ctx.globalAlpha = 0.13;

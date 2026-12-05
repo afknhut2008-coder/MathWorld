@@ -137,7 +137,7 @@
             padding: 5px 10px; border-radius: 99px;
             background: rgba(4, 10, 26, 0.84); border: 1px solid rgba(255,255,255,0.16);
             font: 700 0.76rem 'JetBrains Mono', monospace; color: #fff;
-            backdrop-filter: blur(8px);
+            
         }
         .hpill.gold { border-color: rgba(255,229,0,0.5); color: var(--gold); }
         .hpill.pink { border-color: rgba(255,45,120,0.5); color: #ff6b9a; }
@@ -165,7 +165,7 @@
             border: 2px solid rgba(255,255,255,0.22); background: rgba(6, 12, 30, 0.86);
             color: #fff; font: 800 0.72rem 'Chakra Petch', sans-serif;
             display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-            cursor: pointer; backdrop-filter: blur(8px); transition: transform 0.1s;
+            cursor: pointer;  transition: transform 0.1s;
         }
         .abtn:active { transform: scale(0.92); }
         .abtn:disabled { opacity: 0.45; }
@@ -194,7 +194,7 @@
         /* MATH CHEST QUIZ POPUP */
         .ov {
             position: fixed; inset: 0; z-index: 60; display: none;
-            background: rgba(2, 6, 23, 0.78); backdrop-filter: blur(6px);
+            background: rgba(2, 6, 23, 0.78); 
             align-items: center; justify-content: center; padding: 14px;
         }
         .ov.show { display: flex; }
@@ -1378,7 +1378,7 @@
     }
 
     function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.35);
         cv.width = Math.round(window.innerWidth * dpr);
         cv.height = Math.round(window.innerHeight * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

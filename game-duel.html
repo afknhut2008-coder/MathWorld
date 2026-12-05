@@ -50,7 +50,7 @@
             gap: 8px; padding: 8px 14px;
             background: rgba(4, 9, 22, 0.92);
             border-bottom: 1px solid var(--border);
-            backdrop-filter: blur(10px);
+            
             z-index: 30; flex-shrink: 0;
         }
         .brand {
@@ -211,7 +211,7 @@
         .clash-ov {
             position: absolute; inset: 0; display: none;
             align-items: center; justify-content: center;
-            background: rgba(2, 6, 23, 0.62); backdrop-filter: blur(4px);
+            background: rgba(2, 6, 23, 0.62); 
             z-index: 35; padding: 14px;
         }
         .clash-ov.show { display: flex; animation: clashIn 0.18s ease-out; }
@@ -345,7 +345,7 @@
         /* RESULT MODAL */
         .modal-bg {
             position: fixed; inset: 0; background: rgba(2,6,23,0.88);
-            backdrop-filter: blur(8px); display: none;
+             display: none;
             align-items: center; justify-content: center; z-index: 120; padding: 16px;
         }
         .modal-bg.show { display: flex; }
@@ -2281,7 +2281,7 @@
 
     function resizeCanvas() {
         const r = canvas.parentElement.getBoundingClientRect();
-        let dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+        let dpr = liteMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.35);
         let w = Math.max(1, Math.round(r.width * dpr));
         let h = Math.max(1, Math.round(r.height * dpr));
         // Cap backing buffer width in Lite Mode so 1080p/2K PC monitors stay locked at 60fps

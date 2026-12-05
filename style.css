@@ -121,7 +121,7 @@ button.cs-section-header {
 /* ========== GLASS CARDS ========== */
 .glass-card {
     background: var(--glass);
-    backdrop-filter: blur(20px);
+    
     border: 1px solid var(--border);
     border-radius: 20px;
     padding: 25px;
@@ -491,7 +491,7 @@ input[type="number"].rev-input:focus {
     cursor: pointer;
     transition: all 0.3s ease;
     box-shadow: -4px 0 20px rgba(0,242,255,0.1), inset 0 0 20px rgba(0,242,255,0.04);
-    backdrop-filter: blur(10px);
+    
     user-select: none;
 }
 .cs-toggle-btn:hover {
@@ -519,7 +519,7 @@ input[type="number"].rev-input:focus {
     width: min(420px, 92vw);
     height: 100vh;
     background: rgba(2, 6, 23, 0.97);
-    backdrop-filter: blur(30px);
+    
     border-left: 1px solid var(--border-bright);
     z-index: 600;
     overflow-y: auto;
@@ -687,7 +687,7 @@ input[type="number"].rev-input:focus {
     border-radius: 12px;
     padding: 12px 15px;
     box-shadow: 0 8px 40px rgba(0,0,0,0.6), 0 0 20px rgba(0,242,255,0.1);
-    backdrop-filter: blur(20px);
+    
 }
 .field-tooltip .tt-label {
     font-family: var(--font-orb);
@@ -735,7 +735,7 @@ input[type="number"].rev-input:focus {
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.35s ease;
-    backdrop-filter: blur(2px);
+    
 }
 .cs-overlay.visible {
     opacity: 1;
@@ -874,7 +874,7 @@ input[type="number"].rev-input:focus {
     text-align: center;
     border-left: 3px solid var(--neon-green);
     transition: all 0.25s ease;
-    backdrop-filter: blur(4px);
+    
 }
 .stat-card:hover {
     transform: translateY(-5px);
@@ -1113,7 +1113,7 @@ input[type="number"].rev-input:focus {
 
 nav {
     background: rgba(2, 6, 23, 0.85);
-    backdrop-filter: blur(12px);
+    
     border-bottom: 1px solid rgba(0, 242, 255, 0.2);
     position: sticky;
     top: 0;
