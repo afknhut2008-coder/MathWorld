@@ -342,7 +342,7 @@
                     <button class="btn btn-cyan" id="joinRoomBtn" type="button">🚪 VÀO PHÒNG</button>
                     <button class="btn btn-pink" id="soloBotBtn" type="button">🤖 CHƠI NGAY VỚI 5 BOT</button>
                 </div>
-                <div style="font-size:0.74rem;color:var(--muted);font-weight:700;margin-top:6px">🗺️ CHỌN BẢN ĐỒ RỘNG 2400×1680 (8 TRẠM TOÁN + CAMERA + NHIỆM VỤ ĐÔI):</div>
+                <div style="font-size:0.74rem;color:var(--muted);font-weight:700;margin-top:6px">🗺️ CHỌN BẢN ĐỒ RỘNG 3600×2520 (10 TRẠM TOÁN · NHIỀU NGÁCH & HÀNH LANG · CAMERA · NHIỆM VỤ ĐÔI):</div>
                 <div class="map-grid" id="mapGridEntry"></div>
                 <div class="status-txt" id="entryStatus"></div>
             </div>
@@ -542,7 +542,7 @@
             </div>
             <div class="hud-group">
                 <span class="hpill" id="hudRoomName" style="color:var(--cyan)">🏛️ Sảnh Σ</span>
-                <span class="hpill" id="hudTimer">⏱️ 04:30</span>
+                <span class="hpill" id="hudTimer">⏱️ 05:00</span>
                 <button class="hpill" id="leaveMatchBtn" type="button" style="cursor:pointer;border-color:rgba(255,45,120,0.5);color:#ff85b3">✕</button>
             </div>
         </div>
@@ -678,7 +678,7 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
     // ================== 3 LARGE MAPS (2400 x 1680) ==================
-    const WORLD_W = 2400, WORLD_H = 1680;
+    const WORLD_W = 3600, WORLD_H = 2520;
     const TOPIC_NAMES = {
         geometry:  '📐 Chuyên đề Hình Học',
         tichphan:  '∫ Chuyên đề Nguyên Hàm & Tích Phân',
@@ -692,121 +692,171 @@
 
     const MAPS = [
         {
-            id: 'academy', name: '🏛️ Học Viện Số Học', desc: '8 phòng chuyên đề, Nhiệm Vụ Đôi, Camera f(x) & Radar Σ',
+            id: 'academy', name: '🏛️ Học Viện Số Học (Mega)', desc: '3600×2520 · 11 phòng & ngách khuất, 10 Trạm Toán, 6 Cổng ∞',
             floorA: '#0b142c', wallCol: '#1e3a8a', wallGlow: '#38bdf8',
-            bell: { x: 1200, y: 840 }, radar: { x: 1200, y: 690 },
-            camTerm: { x: 1200, y: 990 },
-            coopTask: { x: 1200, y: 400, label: '🤝 Hệ Phương Trình (Đôi)' },
-            cams: [{ x: 740, y: 840 }, { x: 1200, y: 480 }, { x: 1660, y: 840 }],
+            bell: { x: 1800, y: 1260 }, radar: { x: 1800, y: 1090 },
+            camTerm: { x: 1800, y: 1430 },
+            coopTask: { x: 1800, y: 560, label: '🤝 Hệ Phương Trình (Đôi)' },
+            cams: [{ x: 1120, y: 1260 }, { x: 1800, y: 740 }, { x: 2480, y: 1260 }],
             doors: [
-                { x: 720, y: 380, w: 32, h: 110 }, { x: 1648, y: 380, w: 32, h: 110 },
-                { x: 720, y: 1190, w: 32, h: 110 }, { x: 1648, y: 1190, w: 32, h: 110 }
+                { x: 1040, y: 560, w: 34, h: 150 }, { x: 2526, y: 560, w: 34, h: 150 },
+                { x: 1040, y: 1810, w: 34, h: 150 }, { x: 2526, y: 1810, w: 34, h: 150 },
+                { x: 1680, y: 840, w: 240, h: 32 }, { x: 1680, y: 1648, w: 240, h: 32 }
             ],
-            cores: [{ id: 0, x: 240, y: 840, label: '☢️ Lõi ÷0 Tây' }, { id: 1, x: 2160, y: 840, label: '☢️ Lõi ÷0 Đông' }],
+            cores: [{ id: 0, x: 280, y: 1260, label: '☢️ Lõi ÷0 Tây' }, { id: 1, x: 3320, y: 1260, label: '☢️ Lõi ÷0 Đông' }],
             rooms: [
-                { name: '🏛️ Sảnh Chuông Σ', x: 860, y: 580, w: 680, h: 520, col: 'rgba(0,242,255,0.06)' },
-                { name: '📐 Phòng Hình Học △', x: 100, y: 100, w: 620, h: 520, col: 'rgba(16,185,129,0.07)' },
-                { name: '∫ Phòng Giải Tích', x: 1680, y: 100, w: 620, h: 520, col: 'rgba(191,95,255,0.07)' },
-                { name: '🎲 Phòng Xác Suất', x: 100, y: 1060, w: 620, h: 520, col: 'rgba(255,229,0,0.06)' },
-                { name: '⚡ Trạm Mũ–Log Δ', x: 1680, y: 1060, w: 620, h: 520, col: 'rgba(255,45,120,0.07)' },
-                { name: '📈 Thư Viện Hàm Số', x: 860, y: 100, w: 680, h: 360, col: 'rgba(56,189,248,0.06)' },
-                { name: '🌊 Phòng Lượng Giác', x: 860, y: 1220, w: 680, h: 360, col: 'rgba(0,255,157,0.06)' }
+                { name: '🏛️ Sảnh Chuông Σ', x: 1320, y: 860, w: 960, h: 800, col: 'rgba(0,242,255,0.06)' },
+                { name: '📐 Phòng Hình Học △', x: 100, y: 100, w: 940, h: 740, col: 'rgba(16,185,129,0.07)' },
+                { name: '∫ Phòng Giải Tích', x: 2560, y: 100, w: 940, h: 740, col: 'rgba(191,95,255,0.07)' },
+                { name: '🎲 Phòng Xác Suất', x: 100, y: 1680, w: 940, h: 740, col: 'rgba(255,229,0,0.06)' },
+                { name: '⚡ Trạm Mũ–Log Δ', x: 2560, y: 1680, w: 940, h: 740, col: 'rgba(255,45,120,0.07)' },
+                { name: '📈 Thư Viện Hàm Số', x: 1260, y: 100, w: 1080, h: 560, col: 'rgba(56,189,248,0.06)' },
+                { name: '🌊 Phòng Lượng Giác', x: 1260, y: 1860, w: 1080, h: 560, col: 'rgba(0,255,157,0.06)' },
+                { name: '🧭 Kho Oxyz Tây', x: 100, y: 960, w: 840, h: 600, col: 'rgba(99,102,241,0.07)' },
+                { name: '📊 Kho Thống Kê Đông', x: 2660, y: 960, w: 840, h: 600, col: 'rgba(249,115,22,0.07)' }
             ],
             walls: [
-                { x: 720, y: 100, w: 32, h: 280 }, { x: 720, y: 490, w: 32, h: 170 },
-                { x: 1648, y: 100, w: 32, h: 280 }, { x: 1648, y: 490, w: 32, h: 170 },
-                { x: 720, y: 1020, w: 32, h: 170 }, { x: 720, y: 1300, w: 32, h: 280 },
-                { x: 1648, y: 1020, w: 32, h: 170 }, { x: 1648, y: 1300, w: 32, h: 280 },
-                { x: 100, y: 620, w: 260, h: 30 }, { x: 470, y: 620, w: 282, h: 30 },
-                { x: 1648, y: 620, w: 282, h: 30 }, { x: 2040, y: 620, w: 260, h: 30 },
-                { x: 100, y: 1030, w: 260, h: 30 }, { x: 470, y: 1030, w: 282, h: 30 },
-                { x: 1648, y: 1030, w: 282, h: 30 }, { x: 2040, y: 1030, w: 260, h: 30 }
+                // Vertical room dividers with doorways
+                { x: 1040, y: 100, w: 34, h: 460 }, { x: 1040, y: 710, w: 34, h: 170 },
+                { x: 2526, y: 100, w: 34, h: 460 }, { x: 2526, y: 710, w: 34, h: 170 },
+                { x: 1040, y: 1640, w: 34, h: 170 }, { x: 1040, y: 1960, w: 34, h: 460 },
+                { x: 2526, y: 1640, w: 34, h: 170 }, { x: 2526, y: 1960, w: 34, h: 460 },
+                // Horizontal room dividers
+                { x: 100, y: 840, w: 380, h: 32 }, { x: 640, y: 840, w: 434, h: 32 },
+                { x: 2526, y: 840, w: 434, h: 32 }, { x: 3120, y: 840, w: 380, h: 32 },
+                { x: 100, y: 1648, w: 380, h: 32 }, { x: 640, y: 1648, w: 434, h: 32 },
+                { x: 2526, y: 1648, w: 434, h: 32 }, { x: 3120, y: 1648, w: 380, h: 32 },
+                // Central hall enclosure with 4 entrances
+                { x: 1320, y: 840, w: 360, h: 32 }, { x: 1920, y: 840, w: 360, h: 32 },
+                { x: 1320, y: 1648, w: 360, h: 32 }, { x: 1920, y: 1648, w: 360, h: 32 },
+                { x: 1320, y: 840, w: 32, h: 280 }, { x: 1320, y: 1400, w: 32, h: 280 },
+                { x: 2248, y: 840, w: 32, h: 280 }, { x: 2248, y: 1400, w: 32, h: 280 },
+                // Inner alcoves & blind corners inside rooms!
+                { x: 460, y: 260, w: 30, h: 340 }, { x: 460, y: 260, w: 240, h: 30 },
+                { x: 3110, y: 260, w: 30, h: 340 }, { x: 2900, y: 260, w: 240, h: 30 },
+                { x: 460, y: 1920, w: 30, h: 340 }, { x: 460, y: 2230, w: 240, h: 30 },
+                { x: 3110, y: 1920, w: 30, h: 340 }, { x: 2900, y: 2230, w: 240, h: 30 },
+                // Side corridor baffles (ngách ẩn nấp)
+                { x: 520, y: 1080, w: 30, h: 360 }, { x: 3050, y: 1080, w: 30, h: 360 },
+                { x: 1520, y: 260, w: 30, h: 240 }, { x: 2050, y: 260, w: 30, h: 240 },
+                { x: 1520, y: 2020, w: 30, h: 240 }, { x: 2050, y: 2020, w: 30, h: 240 }
             ],
             tasks: [
-                { id: 0, x: 310, y: 280, label: '📐 Trạm Hình Học', ico: '📐', topic: 'geometry' },
-                { id: 1, x: 2080, y: 280, label: '∫ Trạm Tích Phân', ico: '∫', topic: 'tichphan' },
-                { id: 2, x: 310, y: 1380, label: '🎲 Trạm Xác Suất', ico: '🎲', topic: 'xacsuat' },
-                { id: 3, x: 2080, y: 1380, label: '⚡ Trạm Mũ–Log', ico: '⚡', topic: 'mulog' },
-                { id: 4, x: 1200, y: 210, label: '📈 Trạm Hàm Số', ico: '📈', topic: 'hamso' },
-                { id: 5, x: 1200, y: 1440, label: '🌊 Trạm Lượng Giác', ico: '🌊', topic: 'luonggiac' },
-                { id: 6, x: 520, y: 840, label: '🧭 Trạm Oxyz', ico: '🧭', topic: 'oxyz' },
-                { id: 7, x: 1880, y: 840, label: '📊 Trạm Thống Kê', ico: '📊', topic: 'capso' }
+                { id: 0, x: 270, y: 260, label: '📐 Trạm Hình Học A', ico: '📐', topic: 'geometry' },
+                { id: 1, x: 760, y: 640, label: '📐 Ngách Hình Học B', ico: '📐', topic: 'geometry' },
+                { id: 2, x: 3320, y: 260, label: '∫ Trạm Tích Phân A', ico: '∫', topic: 'tichphan' },
+                { id: 3, x: 2820, y: 640, label: '∫ Ngách Giải Tích B', ico: '∫', topic: 'tichphan' },
+                { id: 4, x: 270, y: 2240, label: '🎲 Trạm Xác Suất', ico: '🎲', topic: 'xacsuat' },
+                { id: 5, x: 3320, y: 2240, label: '⚡ Trạm Mũ–Log', ico: '⚡', topic: 'mulog' },
+                { id: 6, x: 1800, y: 240, label: '📈 Trạm Hàm Số', ico: '📈', topic: 'hamso' },
+                { id: 7, x: 1800, y: 2280, label: '🌊 Trạm Lượng Giác', ico: '🌊', topic: 'luonggiac' },
+                { id: 8, x: 720, y: 1260, label: '🧭 Trạm Oxyz Tây', ico: '🧭', topic: 'oxyz' },
+                { id: 9, x: 2880, y: 1260, label: '📊 Trạm Thống Kê Đông', ico: '📊', topic: 'capso' }
             ],
-            vents: [{ x: 190, y: 190 }, { x: 2210, y: 190 }, { x: 2210, y: 1490 }, { x: 190, y: 1490 }]
+            vents: [
+                { x: 190, y: 190 }, { x: 3410, y: 190 },
+                { x: 3410, y: 2330 }, { x: 190, y: 2330 },
+                { x: 740, y: 1050 }, { x: 2860, y: 1470 }
+            ]
         },
         {
-            id: 'space', name: '🚀 Trạm Không Gian Oxyz', desc: 'Tàu vũ trụ rộng lớn, 4 cửa laser & 3 mắt Camera hành lang',
+            id: 'space', name: '🚀 Trạm Không Gian Oxyz (Mega)', desc: '3600×2520 · Tàu vũ trụ nhiều khoang hẹp & ngách phục kích',
             floorA: '#080e20', wallCol: '#312e81', wallGlow: '#c084fc',
-            bell: { x: 1200, y: 840 }, radar: { x: 1200, y: 690 },
-            camTerm: { x: 1200, y: 990 },
-            coopTask: { x: 1200, y: 340, label: '🤝 Hệ PT Lò Phản Ứng (Đôi)' },
-            cams: [{ x: 675, y: 840 }, { x: 1200, y: 460 }, { x: 1725, y: 840 }],
+            bell: { x: 1800, y: 1260 }, radar: { x: 1800, y: 1090 },
+            camTerm: { x: 1800, y: 1430 },
+            coopTask: { x: 1800, y: 480, label: '🤝 Hệ PT Lò Phản Ứng (Đôi)' },
+            cams: [{ x: 1040, y: 1260 }, { x: 1800, y: 740 }, { x: 2560, y: 1260 }],
             doors: [
-                { x: 660, y: 720, w: 30, h: 240 }, { x: 1710, y: 720, w: 30, h: 240 },
-                { x: 1100, y: 450, w: 200, h: 30 }, { x: 1100, y: 1200, w: 200, h: 30 }
+                { x: 1020, y: 1120, w: 32, h: 280 }, { x: 2548, y: 1120, w: 32, h: 280 },
+                { x: 1660, y: 700, w: 280, h: 32 }, { x: 1660, y: 1788, w: 280, h: 32 }
             ],
-            cores: [{ id: 0, x: 260, y: 840, label: '☢️ Lò ÷0 Trái' }, { id: 1, x: 2140, y: 840, label: '☢️ Lò ÷0 Phải' }],
+            cores: [{ id: 0, x: 300, y: 1260, label: '☢️ Lò ÷0 Trái' }, { id: 1, x: 3300, y: 1260, label: '☢️ Lò ÷0 Phải' }],
             rooms: [
-                { name: '🛸 Khoang Chỉ Huy', x: 880, y: 580, w: 640, h: 520, col: 'rgba(191,95,255,0.08)' },
-                { name: '⚛️ Lò Phản Ứng Tây', x: 120, y: 360, w: 540, h: 960, col: 'rgba(0,242,255,0.07)' },
-                { name: '📡 Khoang Radar Đông', x: 1740, y: 360, w: 540, h: 960, col: 'rgba(255,45,120,0.07)' },
-                { name: '🌌 Động Cơ Bắc', x: 760, y: 90, w: 880, h: 360, col: 'rgba(0,255,157,0.06)' },
-                { name: '🔋 Khoang Pin Nam', x: 760, y: 1230, w: 880, h: 360, col: 'rgba(255,229,0,0.06)' }
+                { name: '🛸 Khoang Chỉ Huy', x: 1320, y: 840, w: 960, h: 840, col: 'rgba(191,95,255,0.08)' },
+                { name: '⚛️ Lò Phản Ứng Tây', x: 100, y: 460, w: 920, h: 1600, col: 'rgba(0,242,255,0.07)' },
+                { name: '📡 Khoang Radar Đông', x: 2580, y: 460, w: 920, h: 1600, col: 'rgba(255,45,120,0.07)' },
+                { name: '🌌 Động Cơ Bắc', x: 1120, y: 100, w: 1360, h: 600, col: 'rgba(0,255,157,0.06)' },
+                { name: '🔋 Khoang Pin Nam', x: 1120, y: 1820, w: 1360, h: 600, col: 'rgba(255,229,0,0.06)' }
             ],
             walls: [
-                { x: 660, y: 340, w: 30, h: 380 }, { x: 660, y: 960, w: 30, h: 380 },
-                { x: 1710, y: 340, w: 30, h: 380 }, { x: 1710, y: 960, w: 30, h: 380 },
-                { x: 840, y: 450, w: 260, h: 30 }, { x: 1300, y: 450, w: 260, h: 30 },
-                { x: 840, y: 1200, w: 260, h: 30 }, { x: 1300, y: 1200, w: 260, h: 30 }
+                { x: 1020, y: 420, w: 32, h: 700 }, { x: 1020, y: 1400, w: 32, h: 700 },
+                { x: 2548, y: 420, w: 32, h: 700 }, { x: 2548, y: 1400, w: 32, h: 700 },
+                { x: 1200, y: 700, w: 460, h: 32 }, { x: 1940, y: 700, w: 460, h: 32 },
+                { x: 1200, y: 1788, w: 460, h: 32 }, { x: 1940, y: 1788, w: 460, h: 32 },
+                // Spaceship inner bulkheads & narrow corridors
+                { x: 460, y: 680, w: 340, h: 30 }, { x: 460, y: 1810, w: 340, h: 30 },
+                { x: 460, y: 980, w: 30, h: 560 },
+                { x: 2800, y: 680, w: 340, h: 30 }, { x: 2800, y: 1810, w: 340, h: 30 },
+                { x: 3110, y: 980, w: 30, h: 560 },
+                { x: 1480, y: 240, w: 30, h: 300 }, { x: 2090, y: 240, w: 30, h: 300 },
+                { x: 1480, y: 1980, w: 30, h: 300 }, { x: 2090, y: 1980, w: 30, h: 300 }
             ],
             tasks: [
-                { id: 0, x: 340, y: 520, label: '🧭 Tọa Độ Oxyz A', ico: '🧭', topic: 'oxyz' },
-                { id: 1, x: 340, y: 1160, label: '∫ Tích Phân Lò B', ico: '∫', topic: 'tichphan' },
-                { id: 2, x: 2060, y: 520, label: '🌊 Sóng Lượng Giác', ico: '🌊', topic: 'luonggiac' },
-                { id: 3, x: 2060, y: 1160, label: '🎲 Xác Suất Radar', ico: '🎲', topic: 'xacsuat' },
-                { id: 4, x: 960, y: 200, label: '⚡ Mũ–Log Động Cơ', ico: '⚡', topic: 'mulog' },
-                { id: 5, x: 1440, y: 200, label: '📈 Đạo Hàm Tăng Tốc', ico: '📈', topic: 'hamso' },
-                { id: 6, x: 960, y: 1440, label: '📐 Hình Học Khoang', ico: '📐', topic: 'geometry' },
-                { id: 7, x: 1440, y: 1440, label: '📊 Thống Kê Pin', ico: '📊', topic: 'capso' }
+                { id: 0, x: 280, y: 600, label: '🧭 Tọa Độ Oxyz A', ico: '🧭', topic: 'oxyz' },
+                { id: 1, x: 280, y: 1920, label: '∫ Tích Phân Lò B', ico: '∫', topic: 'tichphan' },
+                { id: 2, x: 3320, y: 600, label: '🌊 Sóng Lượng Giác', ico: '🌊', topic: 'luonggiac' },
+                { id: 3, x: 3320, y: 1920, label: '🎲 Xác Suất Radar', ico: '🎲', topic: 'xacsuat' },
+                { id: 4, x: 1320, y: 240, label: '⚡ Mũ–Log Động Cơ', ico: '⚡', topic: 'mulog' },
+                { id: 5, x: 2280, y: 240, label: '📈 Đạo Hàm Tăng Tốc', ico: '📈', topic: 'hamso' },
+                { id: 6, x: 1320, y: 2280, label: '📐 Hình Học Khoang', ico: '📐', topic: 'geometry' },
+                { id: 7, x: 2280, y: 2280, label: '📊 Thống Kê Pin', ico: '📊', topic: 'capso' },
+                { id: 8, x: 740, y: 1260, label: '🧭 Ngách Oxyz Tây', ico: '🧭', topic: 'oxyz' },
+                { id: 9, x: 2860, y: 1260, label: '∫ Ngách Tích Phân Đông', ico: '∫', topic: 'tichphan' }
             ],
-            vents: [{ x: 200, y: 840 }, { x: 2200, y: 840 }, { x: 1200, y: 160 }, { x: 1200, y: 1520 }]
+            vents: [
+                { x: 200, y: 1260 }, { x: 3400, y: 1260 },
+                { x: 1800, y: 180 }, { x: 1800, y: 2340 },
+                { x: 680, y: 560 }, { x: 2920, y: 1960 }
+            ]
         },
         {
-            id: 'matrix', name: '🏰 Mê Cung Ma Trận', desc: '4 khu đối xứng, khóa cửa laser & phục kích cực gắt',
+            id: 'matrix', name: '🏰 Mê Cung Ma Trận (Mega)', desc: '3600×2520 · Mê cung nhiều ngách xoắn ốc cực dễ lật kèo',
             floorA: '#07151a', wallCol: '#0f766e', wallGlow: '#00ff9d',
-            bell: { x: 1200, y: 840 }, radar: { x: 1200, y: 690 },
-            camTerm: { x: 1200, y: 990 },
-            coopTask: { x: 1200, y: 380, label: '🤝 Hệ PT Ma Trận (Đôi)' },
-            cams: [{ x: 640, y: 840 }, { x: 1200, y: 480 }, { x: 1760, y: 840 }],
+            bell: { x: 1800, y: 1260 }, radar: { x: 1800, y: 1090 },
+            camTerm: { x: 1800, y: 1430 },
+            coopTask: { x: 1800, y: 540, label: '🤝 Hệ PT Ma Trận (Đôi)' },
+            cams: [{ x: 960, y: 1260 }, { x: 1800, y: 740 }, { x: 2640, y: 1260 }],
             doors: [
-                { x: 520, y: 640, w: 36, h: 400 }, { x: 1844, y: 640, w: 36, h: 400 },
-                { x: 800, y: 380, w: 800, h: 36 }, { x: 800, y: 1264, w: 800, h: 36 }
+                { x: 960, y: 1040, w: 34, h: 440 }, { x: 2606, y: 1040, w: 34, h: 440 },
+                { x: 1540, y: 680, w: 520, h: 34 }, { x: 1540, y: 1806, w: 520, h: 34 }
             ],
-            cores: [{ id: 0, x: 1200, y: 180, label: '☢️ Lõi ÷0 Bắc' }, { id: 1, x: 1200, y: 1500, label: '☢️ Lõi ÷0 Nam' }],
+            cores: [{ id: 0, x: 1800, y: 220, label: '☢️ Lõi ÷0 Bắc' }, { id: 1, x: 1800, y: 2300, label: '☢️ Lõi ÷0 Nam' }],
             rooms: [
-                { name: '💠 Lõi Ma Trận', x: 900, y: 590, w: 600, h: 500, col: 'rgba(0,255,157,0.08)' },
-                { name: '📐 Khu Tây Bắc', x: 100, y: 100, w: 720, h: 640, col: 'rgba(0,242,255,0.05)' },
-                { name: '∫ Khu Đông Bắc', x: 1580, y: 100, w: 720, h: 640, col: 'rgba(255,229,0,0.05)' },
-                { name: '🎲 Khu Tây Nam', x: 100, y: 940, w: 720, h: 640, col: 'rgba(191,95,255,0.05)' },
-                { name: '⚡ Khu Đông Nam', x: 1580, y: 940, w: 720, h: 640, col: 'rgba(255,45,120,0.05)' }
+                { name: '💠 Lõi Ma Trận', x: 1340, y: 860, w: 920, h: 800, col: 'rgba(0,255,157,0.08)' },
+                { name: '📐 Mê Cung Tây Bắc', x: 100, y: 100, w: 1120, h: 980, col: 'rgba(0,242,255,0.05)' },
+                { name: '∫ Mê Cung Đông Bắc', x: 2380, y: 100, w: 1120, h: 980, col: 'rgba(255,229,0,0.05)' },
+                { name: '🎲 Mê Cung Tây Nam', x: 100, y: 1440, w: 1120, h: 980, col: 'rgba(191,95,255,0.05)' },
+                { name: '⚡ Mê Cung Đông Nam', x: 2380, y: 1440, w: 1120, h: 980, col: 'rgba(255,45,120,0.05)' }
             ],
             walls: [
-                { x: 520, y: 380, w: 280, h: 36 }, { x: 520, y: 380, w: 36, h: 260 },
-                { x: 1600, y: 380, w: 280, h: 36 }, { x: 1844, y: 380, w: 36, h: 260 },
-                { x: 520, y: 1264, w: 280, h: 36 }, { x: 520, y: 1040, w: 36, h: 260 },
-                { x: 1600, y: 1264, w: 280, h: 36 }, { x: 1844, y: 1040, w: 36, h: 260 }
+                // 4 corner labyrinth spirals (nhiều ngách chữ L & chữ U)
+                { x: 420, y: 360, w: 460, h: 34 }, { x: 420, y: 360, w: 34, h: 440 }, { x: 740, y: 620, w: 34, h: 360 },
+                { x: 2720, y: 360, w: 460, h: 34 }, { x: 3146, y: 360, w: 34, h: 440 }, { x: 2826, y: 620, w: 34, h: 360 },
+                { x: 420, y: 2126, w: 460, h: 34 }, { x: 420, y: 1720, w: 34, h: 440 }, { x: 740, y: 1540, w: 34, h: 360 },
+                { x: 2720, y: 2126, w: 460, h: 34 }, { x: 3146, y: 1720, w: 34, h: 440 }, { x: 2826, y: 1540, w: 34, h: 360 },
+                // Outer ring corridors
+                { x: 1180, y: 380, w: 34, h: 460 }, { x: 2386, y: 380, w: 34, h: 460 },
+                { x: 1180, y: 1680, w: 34, h: 460 }, { x: 2386, y: 1680, w: 34, h: 460 },
+                { x: 1340, y: 680, w: 200, h: 34 }, { x: 2060, y: 680, w: 200, h: 34 },
+                { x: 1340, y: 1806, w: 200, h: 34 }, { x: 2060, y: 1806, w: 200, h: 34 }
             ],
             tasks: [
-                { id: 0, x: 260, y: 260, label: '📐 Hình Học Phẳng', ico: '📐', topic: 'geometry' },
-                { id: 1, x: 2140, y: 260, label: '∫ Tích Phân Ma Trận', ico: '∫', topic: 'tichphan' },
-                { id: 2, x: 260, y: 1420, label: '🎲 Xác Suất Cổ Điển', ico: '🎲', topic: 'xacsuat' },
-                { id: 3, x: 2140, y: 1420, label: '⚡ Mũ & Logarit', ico: '⚡', topic: 'mulog' },
-                { id: 4, x: 700, y: 220, label: '📈 Cực Trị Hàm Số', ico: '📈', topic: 'hamso' },
-                { id: 5, x: 1700, y: 220, label: '🧭 Vectơ Oxyz', ico: '🧭', topic: 'oxyz' },
-                { id: 6, x: 700, y: 1460, label: '🌊 PT Lượng Giác', ico: '🌊', topic: 'luonggiac' },
-                { id: 7, x: 1700, y: 1460, label: '📊 Cấp Số Cộng', ico: '📊', topic: 'capso' }
+                { id: 0, x: 240, y: 240, label: '📐 Hình Học Phẳng', ico: '📐', topic: 'geometry' },
+                { id: 1, x: 3360, y: 240, label: '∫ Tích Phân Ma Trận', ico: '∫', topic: 'tichphan' },
+                { id: 2, x: 240, y: 2280, label: '🎲 Xác Suất Cổ Điển', ico: '🎲', topic: 'xacsuat' },
+                { id: 3, x: 3360, y: 2280, label: '⚡ Mũ & Logarit', ico: '⚡', topic: 'mulog' },
+                { id: 4, x: 960, y: 220, label: '📈 Cực Trị Hàm Số', ico: '📈', topic: 'hamso' },
+                { id: 5, x: 2640, y: 220, label: '🧭 Vectơ Oxyz', ico: '🧭', topic: 'oxyz' },
+                { id: 6, x: 960, y: 2300, label: '🌊 PT Lượng Giác', ico: '🌊', topic: 'luonggiac' },
+                { id: 7, x: 2640, y: 2300, label: '📊 Cấp Số Cộng', ico: '📊', topic: 'capso' },
+                { id: 8, x: 580, y: 600, label: '📐 Ngách Hình Học', ico: '📐', topic: 'geometry' },
+                { id: 9, x: 3020, y: 1920, label: '⚡ Ngách Mũ–Log', ico: '⚡', topic: 'mulog' }
             ],
-            vents: [{ x: 640, y: 500 }, { x: 1760, y: 500 }, { x: 1760, y: 1180 }, { x: 640, y: 1180 }]
+            vents: [
+                { x: 580, y: 500 }, { x: 3020, y: 500 },
+                { x: 3020, y: 2020 }, { x: 580, y: 2020 },
+                { x: 1800, y: 360 }, { x: 1800, y: 2160 }
+            ]
         }
     ];
 
@@ -1142,7 +1192,7 @@
         });
         const goodCount = players.filter(p => p.role === 'crew' || p.role === 'detective').length;
         sim = {
-            time: 0, limit: 270, mapIdx: selMapIdx,
+            time: 0, limit: 300, mapIdx: selMapIdx,
             lightsOffT: 0, bellCd: 12,
             doorsLockedT: 0,
             crisisT: 0, crisisFixed: [false, false],
@@ -1543,7 +1593,7 @@
             }
 
             const inv = p.confuseT > 0 ? -1 : 1;
-            const spd = (p.alive ? 235 : 275) * (p.boostT > 0 ? 1.35 : 1);
+            const spd = (p.alive ? 265 : 310) * (p.boostT > 0 ? 1.35 : 1);
             const nx = clamp(p.x + (p.inp.dx * inv * spd + p.vx) * dt, 55, WORLD_W - 55);
             const ny = clamp(p.y + (p.inp.dy * inv * spd + p.vy) * dt, 55, WORLD_H - 55);
             if (p.alive) {
@@ -1596,7 +1646,7 @@
         };
     }
     function applyRemoteState(s) {
-        if (!sim) sim = { time: 0, limit: 270, mapIdx: selMapIdx, lightsOffT: 0, bellCd: 0, doorsLockedT: 0, coopDone: false, impGuessUsed: false, crisisT: 0, crisisFixed: [false, false], relic: null, lastVentPos: null, tasksDone: 0, tasksTotal: 12, players: [], bodies: [], prints: [], logs: [], effects: [], meeting: null, ended: false };
+        if (!sim) sim = { time: 0, limit: 300, mapIdx: selMapIdx, lightsOffT: 0, bellCd: 0, doorsLockedT: 0, coopDone: false, impGuessUsed: false, crisisT: 0, crisisFixed: [false, false], relic: null, lastVentPos: null, tasksDone: 0, tasksTotal: 12, players: [], bodies: [], prints: [], logs: [], effects: [], meeting: null, ended: false };
         sim.time = s.t; sim.lightsOffT = s.lo; sim.bellCd = s.bc; sim.doorsLockedT = s.dl || 0; sim.coopDone = !!s.cd; sim.impGuessUsed = !!s.gu;
         sim.crisisT = s.ct || 0; sim.crisisFixed = s.cf || [false, false];
         sim.relic = s.rl ? { kind: s.rl[0], x: s.rl[1], y: s.rl[2] } : null;
@@ -2075,15 +2125,22 @@
             ctx.lineWidth = 10; ctx.strokeRect(5, 5, W - 10, H - 10);
         }
 
-        // Compact Minimap
-        const mw = 124, mh = 86, mx = W - mw - 10, my = 56;
+        // Enhanced Minimap with Walls & Alcoves (156x110)
+        const mw = W < 520 ? 128 : 160, mh = Math.round(mw * (WORLD_H / WORLD_W));
+        const mx = W - mw - 10, my = 54;
         ctx.save();
-        ctx.fillStyle = 'rgba(4,10,26,0.84)'; ctx.strokeStyle = 'rgba(0,242,255,0.45)'; ctx.lineWidth = 1.2;
+        ctx.fillStyle = 'rgba(4,10,26,0.86)'; ctx.strokeStyle = 'rgba(0,242,255,0.5)'; ctx.lineWidth = 1.4;
         ctx.fillRect(mx, my, mw, mh); ctx.strokeRect(mx, my, mw, mh);
         const sx = mw / WORLD_W, sy = mh / WORLD_H;
+        ctx.fillStyle = 'rgba(148,163,184,0.38)';
+        m.walls.forEach(w => ctx.fillRect(mx + w.x * sx, my + w.y * sy, Math.max(1.5, w.w * sx), Math.max(1.5, w.h * sy)));
+        if (sim.doorsLockedT > 0) {
+            ctx.fillStyle = '#ff2d78';
+            m.doors.forEach(d => ctx.fillRect(mx + d.x * sx, my + d.y * sy, Math.max(2, d.w * sx), Math.max(2, d.h * sy)));
+        }
         m.tasks.forEach(t => { if (me && me.doneTasks.includes(t.id)) return; ctx.fillStyle = '#ffe500'; ctx.fillRect(mx + t.x * sx - 2, my + t.y * sy - 2, 4, 4); });
         if (sim.crisisT > 0) m.cores.forEach((c, idx) => { if (sim.crisisFixed[idx]) return; ctx.fillStyle = '#ff2d78'; ctx.beginPath(); ctx.arc(mx + c.x * sx, my + c.y * sy, 4, 0, Math.PI * 2); ctx.fill(); });
-        if (me) { ctx.fillStyle = '#00ff9d'; ctx.beginPath(); ctx.arc(mx + me.x * sx, my + me.y * sy, 3.4, 0, Math.PI * 2); ctx.fill(); }
+        if (me) { ctx.fillStyle = '#00ff9d'; ctx.beginPath(); ctx.arc(mx + me.x * sx, my + me.y * sy, 3.6, 0, Math.PI * 2); ctx.fill(); }
         ctx.restore();
 
         renderCameras(nowSec);
