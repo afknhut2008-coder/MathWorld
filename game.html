@@ -394,6 +394,7 @@
             <div style="font:700 0.72rem 'Chakra Petch',monospace;color:var(--cyan);margin-bottom:6px">⚔️ KHO VŨ KHÍ ĐANG MANG (<span id="wCount">0</span>/6)</div>
             <div class="wslots" id="wSlots"></div>
             <div class="wslot-menu" id="wSlotMenu"></div>
+            <div id="ownedItemsWrap" style="display:none;margin-bottom:10px"><div style="font:700 0.7rem 'Chakra Petch',monospace;color:var(--gold);margin-bottom:5px">🧩 TRANG BỊ NỘI TẠI ĐÃ MUA (<span id="itemCount">0</span>)</div><div id="ownedItemsList" style="display:flex;flex-wrap:wrap;gap:5px"></div></div>
             <div class="syn-strip" id="synStrip"></div>
 
             <div class="stats-strip" id="statsStrip"></div>
@@ -960,7 +961,8 @@
                     crit: c.crit, pickup: c.pickup, invuln: 0,
                     synDmg: 0, synAtk: 0, synCrit: 0, synSpd: 0, synArmor: 0,
                     lv: 1, xp: 0, xpNeed: 20, mat: c.mat,
-                    weapons: initWps
+                    weapons: initWps,
+                    ownedItems: []
                 };
             })(),
             spawns: [],   // warning X markers before enemy spawns
@@ -1900,13 +1902,16 @@
             }
             const info = of.isWeapon ? WEAPONS[of.id] : of.item;
             const sy = of.isWeapon && SYNERGIES[info.tag] ? SYNERGIES[info.tag] : null;
+            const kindBadge = of.isWeapon
+                ? '<span style="color:#00ff9d;font-weight:800">⚔️ VŨ KHÍ</span> · '
+                : '<span style="color:#ffe500;font-weight:800">🧩 TRANG BỊ</span> · ';
             const tagHtml = sy ? ` · <span style="color:${sy.color}">${sy.ico} ${sy.name}</span>` : '';
             const canMergeDirect = of.isWeapon && p.weapons.length >= 6 && p.weapons.some(w => w.id === of.id && w.tier === of.tier && w.tier < 4);
             const canBuy = p.mat >= of.price && (!of.isWeapon || p.weapons.length < 6 || canMergeDirect);
             c.innerHTML = `
                 <div class="s-card-top">
                     <span class="s-ico">${info.ico}</span>
-                    <div><div class="s-name">${info.name}</div><div class="s-tier">${TIER_NAMES[(of.tier || 1) - 1]}${tagHtml}</div></div>
+                    <div><div class="s-name">${info.name}</div><div class="s-tier">${kindBadge}${TIER_NAMES[(of.tier || 1) - 1]}${tagHtml}</div></div>
                 </div>
                 <div class="s-desc">${String(info.desc || '').includes('|')
                     ? `<span style="color:#00ff9d">${info.desc.split('|')[0].trim()}</span><br><span style="color:#ff6b9a">${info.desc.split('|')[1].trim()}</span>`
@@ -1922,12 +1927,16 @@
                 if (of.isWeapon) {
                     if (canMergeDirect) {
                         const m = p.weapons.find(w => w.id === of.id && w.tier === of.tier && w.tier < 4);
-                        if (m) m.tier++;
+                        if (m) { m.tier++; showToast(`⬆️ Đã ghép ${info.ico} ${info.name} lên Cấp ${m.tier}!`); }
                     } else {
-                        p.weapons.push({ id: of.id, tier: of.tier, cd: 0, ang: 0, thrust: 0 });
+                        p.weapons.push({ id: of.id, tier: of.tier, cd: 0, ang: 0, thrust: 0, wx: p.x, wy: p.y });
+                        showToast(`⚔️ Đã trang bị ${info.ico} ${info.name} (${p.weapons.length}/6)!`);
                     }
                 } else {
                     of.item.apply(p);
+                    if (!p.ownedItems) p.ownedItems = [];
+                    p.ownedItems.push({ ico: info.ico, name: info.name, tier: of.tier || 1 });
+                    showToast(`🧩 Đã kích hoạt trang bị: ${info.ico} ${info.name}!`);
                 }
                 of.bought = true;
                 beep(820, 0.06, 'sine', 0.08);
@@ -1944,7 +1953,7 @@
             const w = p.weapons[i];
             const el = document.createElement('div');
             if (w) {
-                const def = WEAPONS[w.id];
+                const def = WEAPONS[w.id] || { ico: "⚔️", name: w.id, exclusive: false };
                 const isEx = !!def.exclusive;
                 el.className = 'wslot';
                 el.style.setProperty('--tc', isEx ? '#ffe500' : TIER_COLORS[w.tier - 1]);
@@ -2010,6 +2019,19 @@
             }
         } else {
             menu.className = 'wslot-menu';
+        }
+
+        // Render bought Passive Items so nothing ever looks "missing" after buying!
+        const oiWrap = $('ownedItemsWrap'), oiList = $('ownedItemsList');
+        if (oiWrap && oiList) {
+            const list = p.ownedItems || [];
+            if (list.length > 0) {
+                oiWrap.style.display = 'block';
+                $('itemCount').textContent = list.length;
+                oiList.innerHTML = list.map(it => `<span class="st-chip" style="border-color:${TIER_COLORS[(it.tier || 1) - 1]};color:#fff">${it.ico} ${it.name}</span>`).join('');
+            } else {
+                oiWrap.style.display = 'none';
+            }
         }
 
         // Stats strip (includes active Synergy bonuses!)
@@ -2430,14 +2452,13 @@
             const aimLeft = Math.cos(ang) < 0;
             ctx.rotate(ang);
             if (aimLeft) ctx.scale(1, -1);
-            if (!isEx && meta && meta.kind) {
-                const sc = 0.92 + (tier - 1) * 0.14;
-                ctx.scale(sc, sc);
-                drawMathWeaponSprite(meta.kind, meta.tag || 'alg', tier);
-            } else {
-                const sz = 22 + (tier - 1) * 4;
-                drawSprite(ico || '🗡️', sz, 0, 0);
-            }
+            // Bright neon backing ring + crisp weapon icon so every bought weapon stands out clearly!
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.strokeStyle = tCol;
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 13 + (tier - 1) * 1.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            const sz = 20 + (tier - 1) * 3;
+            drawSprite(ico || '🗡️', sz, 0, 0);
             ctx.restore();
         }
 
@@ -2506,8 +2527,13 @@
 
         // 6 Orbiting Weapons — Floating & Evolved Tier Skins!
         p.weapons.forEach((w, idx) => {
-            if (w.wx === undefined) return;
             const def = WEAPONS[w.id];
+            if (!def) return;
+            if (w.wx === undefined) {
+                const oa = (idx / Math.max(1, p.weapons.length)) * Math.PI * 2 + nowSec * 1.2;
+                w.wx = p.x + Math.cos(oa) * 38;
+                w.wy = p.y + Math.sin(oa) * 38;
+            }
             const bob = Math.sin(nowSec * 5 + idx * 1.3) * 2.5;
             const tx = w.wx + Math.cos(w.ang) * (w.thrust * 30);
             const ty = w.wy + Math.sin(w.ang) * (w.thrust * 30) + bob;
